@@ -17,7 +17,7 @@ Chưa điền Firebase thì trang vẫn chạy, dữ liệu lưu trong trình du
 
 ## Bước 1. Tạo dự án Firebase
 
-1. Vào **console.firebase.google.com**, đăng nhập bằng `nguyenvandai271010@gmail.com`.
+1. Vào **console.firebase.google.com**, đăng nhập bằng `nguyenvandai2710210@gmail.com`.
 2. Bấm **Tạo dự án** (Create a project), đặt tên `so-biet-minh`. Có thể tắt Google Analytics. Bấm **Tạo**.
 
 ## Bước 2. Lấy cấu hình và dán vào trang
@@ -53,7 +53,7 @@ Tải toàn bộ thư mục lên lại Netlify (kéo thả cả thư mục) ho�
 
 ## Bước 6. Thiết lập quản trị
 
-1. Mở trang, bấm biểu tượng người ở góc phải → **Đăng nhập bằng Google** bằng `nguyenvandai271010@gmail.com`.
+1. Mở trang, bấm biểu tượng người ở góc phải → **Đăng nhập bằng Google** bằng `nguyenvandai2710210@gmail.com`.
 2. Mở **Quản trị** (trong menu tài khoản):
    - **Mã học sinh**: tạo dãy mã (ví dụ HS01–HS40) và bật “Chỉ cho phép nhận mã có trong danh sách”.
    - **Nội dung**: sửa thông báo chung, tiêu đề trang chủ, tư liệu, câu chuyện, dẫn chứng, trích dẫn.

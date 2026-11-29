@@ -4,7 +4,7 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
-    function isAdmin() { return signedIn() && request.auth.token.email == 'nguyenvandai271010@gmail.com' && request.auth.token.email_verified == true; }
+    function isAdmin() { return signedIn() && request.auth.token.email == 'nguyenvandai2710210@gmail.com' && request.auth.token.email_verified == true; }
     function me(uid) { return signedIn() && request.auth.uid == uid; }
     function notBanned() { return !exists(/databases/$(database)/documents/biCam/$(request.auth.uid)); }
     function changedOnly(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }

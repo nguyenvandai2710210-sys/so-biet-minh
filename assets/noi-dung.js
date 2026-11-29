@@ -2,7 +2,7 @@
    Quản trị viên có thể ghi đè từng danh sách trong trang Quản trị (khi đã kết nối Firebase). */
 window.ND = {
   phienBan: "2.3",
-  email: "nguyenvandai271010@gmail.com",
+  email: "nguyenvandai2710210@gmail.com",
   trangChu: {
     dong1: "Bạn giỏi thật,",
     dong2: "hay chỉ tưởng là giỏi?",
