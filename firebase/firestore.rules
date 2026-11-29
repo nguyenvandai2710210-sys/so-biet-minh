@@ -1,0 +1,149 @@
+rules_version = '2';
+// Quy tắc bảo mật của Sổ Biết Mình.
+// Dán toàn bộ nội dung này vào Firebase Console → Firestore Database → Quy tắc (Rules) → Xuất bản (Publish).
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isAdmin() { return signedIn() && request.auth.token.email == 'nguyenvandai271010@gmail.com' && request.auth.token.email_verified == true; }
+    function me(uid) { return signedIn() && request.auth.uid == uid; }
+    function notBanned() { return !exists(/databases/$(database)/documents/biCam/$(request.auth.uid)); }
+    function changedOnly(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
+    function likeOk() {
+      return changedOnly(['thich'])
+        && request.resource.data.thich.toSet().difference(resource.data.thich.toSet()).hasOnly([request.auth.uid])
+        && resource.data.thich.toSet().difference(request.resource.data.thich.toSet()).hasOnly([request.auth.uid]);
+    }
+    function cfg() { return /databases/$(database)/documents/cauHinh/chung; }
+
+    // Nội dung do quản trị viên chỉnh sửa
+    match /noiDung/{id} { allow read: if true; allow write: if isAdmin(); }
+    match /cauHinh/{id} { allow read: if true; allow write: if isAdmin(); }
+    match /biCam/{uid} { allow read: if me(uid) || isAdmin(); allow write: if isAdmin(); }
+
+    // Mã học sinh
+    match /maHopLe/{ma} { allow read, write: if isAdmin(); }
+    match /maHocSinh/{ma} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid
+        && (!exists(cfg()) || get(cfg()).data.get('batBuocMa', false) != true || exists(/databases/$(database)/documents/maHopLe/$(ma)));
+      allow delete: if isAdmin();
+      allow update: if false;
+    }
+
+    // Hồ sơ công khai và dữ liệu riêng
+    match /users/{uid} {
+      allow read: if signedIn();
+      allow create: if me(uid) && request.resource.data.get('ma', '') == '';
+      allow update: if isAdmin() || (me(uid) && (
+        request.resource.data.get('ma', '') == resource.data.get('ma', '')
+        || getAfter(/databases/$(database)/documents/maHocSinh/$(request.resource.data.ma)).data.uid == request.auth.uid));
+      allow delete: if isAdmin();
+      match /rieng/{doc} { allow read, write: if me(uid); }
+      match /thongBao/{id} {
+        allow read, update, delete: if me(uid);
+        allow create: if signedIn() && request.resource.data.tu == request.auth.uid && notBanned();
+      }
+    }
+    match /nghienCuu/{uid} { allow read: if signedIn(); allow write: if me(uid); allow delete: if me(uid) || isAdmin(); }
+
+    // Tệp nhỏ (ảnh đã nén) lưu dạng chữ
+    match /tep/{id} {
+      allow get: if signedIn() && (resource.data.congKhai == true || resource.data.chu == request.auth.uid || isAdmin());
+      allow create: if signedIn() && request.resource.data.chu == request.auth.uid;
+      allow delete: if signedIn() && (resource.data.chu == request.auth.uid || isAdmin());
+    }
+
+    // Bảng tin
+    match /baiDang/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn() && notBanned() && request.resource.data.tacGia == request.auth.uid
+        && request.resource.data.thich.size() == 0 && request.resource.data.soBL == 0;
+      allow update: if signedIn() && (
+        (resource.data.tacGia == request.auth.uid && changedOnly(['noiDung', 'anh', 'video']))
+        || (notBanned() && likeOk())
+        || (changedOnly(['soBL']) && (request.resource.data.soBL == resource.data.soBL + 1 || request.resource.data.soBL == resource.data.soBL - 1)));
+      allow delete: if signedIn() && (resource.data.tacGia == request.auth.uid || isAdmin());
+      match /binhLuan/{c} {
+        allow read: if signedIn();
+        allow create: if signedIn() && notBanned() && request.resource.data.tacGia == request.auth.uid;
+        allow delete: if signedIn() && (resource.data.tacGia == request.auth.uid || isAdmin());
+      }
+    }
+
+    // Diễn đàn
+    match /dienDan/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn() && notBanned() && request.resource.data.tacGia == request.auth.uid && request.resource.data.ghim == false;
+      allow update: if signedIn() && (
+        isAdmin()
+        || (resource.data.tacGia == request.auth.uid && changedOnly(['tieuDe', 'noiDung', 'danhMuc']))
+        || likeOk()
+        || (changedOnly(['soTraLoi', 'capNhat']) && (request.resource.data.soTraLoi == resource.data.soTraLoi + 1 || request.resource.data.soTraLoi == resource.data.soTraLoi - 1)));
+      allow delete: if signedIn() && (resource.data.tacGia == request.auth.uid || isAdmin());
+      match /traLoi/{r} {
+        allow read: if signedIn();
+        allow create: if signedIn() && notBanned() && request.resource.data.tacGia == request.auth.uid;
+        allow delete: if signedIn() && (resource.data.tacGia == request.auth.uid || isAdmin());
+      }
+    }
+
+    // Bảng động viên (không hiện tên trên trang)
+    match /dongVien/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn() && notBanned() && request.resource.data.chu == request.auth.uid;
+      allow delete: if signedIn() && (resource.data.chu == request.auth.uid || isAdmin());
+    }
+
+    // Bạn bè
+    match /banBe/{id} {
+      allow read: if signedIn() && request.auth.uid in resource.data.members;
+      allow create: if signedIn() && notBanned()
+        && request.resource.data.tu == request.auth.uid && request.resource.data.trangThai == 'cho'
+        && request.resource.data.members.size() == 2
+        && request.auth.uid in request.resource.data.members && request.resource.data.den in request.resource.data.members
+        && request.resource.data.den != request.auth.uid
+        && id == request.resource.data.members[0] + '_' + request.resource.data.members[1];
+      allow update: if signedIn() && resource.data.den == request.auth.uid && resource.data.trangThai == 'cho'
+        && request.resource.data.trangThai == 'ban' && changedOnly(['trangThai', 'at']);
+      allow delete: if signedIn() && (request.auth.uid in resource.data.members || isAdmin());
+    }
+
+    // Tin nhắn
+    match /hoiThoai/{id} {
+      allow get: if signedIn() && (resource == null || request.auth.uid in resource.data.members);
+      allow list: if signedIn() && request.auth.uid in resource.data.members;
+      allow create: if signedIn() && notBanned() && request.auth.uid in request.resource.data.members
+        && request.resource.data.taoBoi == request.auth.uid && request.resource.data.members.size() <= 50;
+      allow update: if signedIn() && request.auth.uid in resource.data.members && (
+        changedOnly(['tinCuoi', 'capNhat', 'daDoc'])
+        || (resource.data.loai == 'nhom' && changedOnly(['members', 'ten'])));
+      match /tin/{m} {
+        allow read: if signedIn() && request.auth.uid in get(/databases/$(database)/documents/hoiThoai/$(id)).data.members;
+        allow create: if signedIn() && notBanned() && request.resource.data.tu == request.auth.uid
+          && request.auth.uid in get(/databases/$(database)/documents/hoiThoai/$(id)).data.members;
+        allow delete: if signedIn() && resource.data.tu == request.auth.uid;
+      }
+    }
+
+    // Báo cáo vi phạm
+    match /baoCao/{id} {
+      allow create: if signedIn() && request.resource.data.tu == request.auth.uid;
+      allow read, delete: if isAdmin();
+    }
+
+    // Góp ý tưởng văn học: ai đăng nhập cũng gửi được, chờ quản trị duyệt rồi mới hiện công khai
+    match /gopY/{id} {
+      allow create: if signedIn() && notBanned()
+        && request.resource.data.tacGia == request.auth.uid
+        && request.resource.data.trangThai == 'cho'
+        && request.resource.data.keys().hasOnly(['tacGia', 'loai', 'tieuDe', 'noiDung', 'nguon', 'trangThai', 'at'])
+        && request.resource.data.loai in ['dc', 'td', 'y', 'khac']
+        && request.resource.data.tieuDe is string && request.resource.data.tieuDe.size() <= 120
+        && request.resource.data.noiDung is string && request.resource.data.noiDung.size() <= 2000
+        && request.resource.data.nguon is string && request.resource.data.nguon.size() <= 300;
+      allow read: if resource.data.trangThai == 'duyet' || (signedIn() && resource.data.tacGia == request.auth.uid) || isAdmin();
+      allow update: if isAdmin();
+      allow delete: if isAdmin() || (signedIn() && resource.data.tacGia == request.auth.uid && resource.data.trangThai == 'cho');
+    }
+  }
+}

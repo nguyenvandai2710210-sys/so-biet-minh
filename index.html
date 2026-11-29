@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sổ Biết Mình</title>
+<meta name="description" content="Nhật ký tự nhận biết khi học cùng trí tuệ nhân tạo tạo sinh – đề tài nghiên cứu khoa học THPT Chuyên Lê Quý Đôn – Nam Nha Trang.">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <filter id="lgFilter" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+    <feImage id="lgMap" x="0" y="0" width="160" height="160" preserveAspectRatio="none" result="map"/>
+    <feDisplacementMap in="SourceGraphic" in2="map" scale="56" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+</svg>
+
+<header class="gnav" id="gnav">
+  <div class="in">
+    <a class="brand" href="#trang-chu"><i class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lgBk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8a3d"/><stop offset=".38" stop-color="#ff3d7f"/><stop offset=".7" stop-color="#a95cff"/><stop offset="1" stop-color="#3d8bff"/></linearGradient></defs><rect width="32" height="32" rx="8.5" fill="url(#lgBk)"/><path d="M5.5 9.4c3.9-.7 7.4.1 10.5 2.4v13c-3.1-2.2-6.6-3-10.5-2.3z" fill="#fff"/><path d="M26.5 9.4c-3.9-.7-7.4.1-10.5 2.4v13c3.1-2.2 6.6-3 10.5-2.3z" fill="#fff" fill-opacity=".82"/><path d="M8.3 13.4c2-.1 3.8.4 5.4 1.3M8.3 16.6c2-.1 3.8.4 5.4 1.3M18.3 14.7c1.6-.9 3.4-1.4 5.4-1.3M18.3 17.9c1.6-.9 3.4-1.4 5.4-1.3" stroke="#c2b5ff" stroke-width="1.2" stroke-linecap="round" fill="none"/></svg></i><span>Sổ Biết Mình</span></a>
+    <nav class="groups" id="groups" aria-label="Các nhóm chức năng"></nav>
+    <div class="nav-right">
+      <a class="coin-pill" id="coinPill" href="#vi-xu" title="Ví xu"><span class="coin">★</span><span id="coinNum">0</span></a>
+      <button class="icon-btn" id="bellBtn" type="button" aria-label="Thông báo" hidden></button>
+      <button class="icon-btn" id="searchBtn" type="button" aria-label="Tìm kiếm" title="Tìm kiếm (phím /)"></button>
+      <button class="icon-btn" id="meBtn" type="button" aria-label="Cài đặt và tài khoản" title="Cài đặt"></button>
+      <button class="icon-btn menu-btn" id="menuBtn" type="button" aria-label="Mở danh mục"></button>
+    </div>
+  </div>
+</header>
+<div id="flyoutRoot"></div>
+<div class="lnav" id="lnav" hidden><div class="in"><span class="gt" id="lnavTitle"></span><div class="tabs" id="lnavTabs"></div></div></div>
+<div class="banner" id="banner" hidden></div>
+
+<main id="main">
+
+<!-- ===================== TRANG CHỦ ===================== -->
+<section class="view" id="v-trang-chu">
+  <section class="hero" id="hero">
+    <div class="hero-stick">
+      <canvas id="heroCanvas" aria-hidden="true"></canvas>
+      <div class="hero-copy">
+        <p class="eyebrow">Đề tài nghiên cứu khoa học · THPT Chuyên Lê Quý Đôn – Nam Nha Trang</p>
+        <h1><span id="heroL1">Bạn giỏi thật,</span><br><span class="grad" id="heroL2">hay chỉ tưởng là giỏi?</span></h1>
+        <div class="stage-text">
+          <p data-k="0" id="heroDesc">Mối liên hệ giữa việc sử dụng <b>trí tuệ nhân tạo tạo sinh</b> và sự tự nhận biết xu hướng <b>quá tự tin</b> trong học tập của học sinh.</p>
+          <p data-k="1" class="off">Ánh sáng của máy có thể làm <b>cái bóng của bạn</b> cao hơn chính bạn.</p>
+          <p data-k="2" class="off">Khi đèn tắt, <b>bạn thật sự cao bao nhiêu?</b></p>
+          <p data-k="3" class="off"><b>Biết mình</b> là bước đầu tiên của mọi tiến bộ.</p>
+        </div>
+        <div class="cta">
+          <a class="btn" href="#bang-cua-ban">Bắt đầu ghi nhật ký</a>
+          <a class="lnk-hero" href="#cach-dung">Xem cách sử dụng ›</a>
+        </div>
+      </div>
+      <div class="scroll-cue" id="scrollCue"><i></i><span>Cuộn để xem</span></div>
+    </div>
+  </section>
+  <section class="band">
+    <div class="in">
+      <header class="sec-head reveal"><p class="kicker b">Khám phá</p><h2>Mọi thứ bạn cần, gọn trong sáu nhóm.</h2></header>
+      <div class="bento" id="homeBento"></div>
+    </div>
+  </section>
+</section>
+
+<!-- ===================== NGHIÊN CỨU ===================== -->
+<section class="view" id="v-cach-dung">
+  <section class="band alt">
+    <div class="in">
+      <header class="sec-head reveal">
+        <p class="kicker b">Cách sử dụng</p>
+        <h2>Bốn bước. Mỗi ngày vài phút.</h2>
+        <p class="lede">Trang giúp bạn so sánh <b>điểm bạn nghĩ mình sẽ được</b> với <b>điểm bạn thật sự đạt</b>, và xem việc dùng trí tuệ nhân tạo tạo sinh có làm khoảng cách đó lớn hơn hay không.</p>
+      </header>
+      <ol class="steps reveal">
+        <li class="card spot lift up"><span class="n">1</span><h3>Tạo hồ sơ</h3><p>Đăng nhập bằng Google (nếu trường đã bật) và nhập <b>mã tham gia</b> do nhóm nghiên cứu cấp. Không ghi họ tên thật.</p></li>
+        <li class="card spot lift up"><span class="n">2</span><h3>Dự đoán trước khi thi</h3><p>Trước bài kiểm tra, ghi môn học, mức bạn đã dùng trí tuệ nhân tạo khi ôn, điểm bạn dự đoán và bạn chắc chắn đến đâu.</p></li>
+        <li class="card spot lift up"><span class="n">3</span><h3>Nhập điểm thật</h3><p>Khi có điểm, nhập điểm thật vào bài đã ghi. Trang tự tính <b>độ lệch tự tin</b>. Bài kiểm tra từ thẻ ghi nhớ được ghi tự động.</p></li>
+        <li class="card spot lift up"><span class="n">4</span><h3>Giữ lửa mỗi ngày</h3><p>Ghi mức dùng trí tuệ nhân tạo khi làm bài tập để giữ <b>ngọn lửa</b>, nuôi thú cưng bằng thời gian tự học và nhận xu đổi quà.</p></li>
+      </ol>
+      <div class="card formula spot reveal">
+        <p class="hint">Chỉ số chính của đề tài</p>
+        <p class="eq">Độ lệch tự tin = <span class="grad">Điểm dự đoán − Điểm thật</span></p>
+        <div class="cases">
+          <div class="case c-over"><b>Lớn hơn 0,5</b><span>Quá tự tin: bạn nghĩ mình làm tốt hơn thực tế.</span></div>
+          <div class="case c-ok"><b>Từ −0,5 đến 0,5</b><span>Tự đánh giá chính xác: bạn hiểu rõ năng lực của mình.</span></div>
+          <div class="case c-under"><b>Nhỏ hơn −0,5</b><span>Thiếu tự tin: bạn làm tốt hơn mình nghĩ.</span></div>
+        </div>
+      </div>
+      <div class="defs reveal">
+        <div class="card spot lift up"><h3>Trí tuệ nhân tạo tạo sinh là gì?</h3><p>Là các công cụ <b>tự tạo ra câu trả lời, bài giải hay đoạn văn</b> khi bạn đặt câu hỏi, ví dụ ChatGPT, Gemini, Copilot. Trên trang này, chúng được viết tắt là <b>TTNT</b>.</p></div>
+        <div class="card spot lift up"><h3>Mức dùng TTNT tính thế nào?</h3><p>Là <b>phần trăm bài làm có sự trợ giúp của TTNT</b>. Ví dụ: bài có 10 câu, bạn nhờ TTNT gợi ý hoặc giải 3 câu thì mức dùng là <b>30%</b>. Tự làm hoàn toàn là 0%.</p></div>
+      </div>
+    </div>
+  </section>
+</section>
+
+<section class="view" id="v-bang-cua-ban">
+  <section class="band">
+    <div class="in">
+      <header class="sec-head reveal">
+        <p class="kicker">Bảng của bạn</p>
+        <h2>Bạn đang tự đánh giá mình thế nào?</h2>
+        <p class="lede">Các con số chỉ tính từ những bài đã có điểm thật.</p>
+      </header>
+      <form class="card profile" id="fProfile" novalidate>
+        <label>Mã tham gia<input id="pMa" type="text" maxlength="20" placeholder="Ví dụ: HS07" autocomplete="off"></label>
+        <label>Lớp<input id="pLop" type="text" maxlength="20" placeholder="Ví dụ: 11 Toán" autocomplete="off"></label>
+        <div class="grow">
+          <button class="btn sm" type="submit" style="align-self:flex-start">Lưu hồ sơ nghiên cứu</button>
+          <p class="msg" id="pMsg" role="status">Dùng mã do nhóm nghiên cứu cấp, không dùng tên thật.</p>
+        </div>
+      </form>
+      <div class="tiles4">
+        <div class="tile spot lift"><span class="t">Độ lệch trung bình</span><span class="v" id="tGap">–</span><span class="s" id="tGapSub">Chưa có bài nào có điểm thật</span></div>
+        <div class="tile spot lift"><span class="t">Sai số tự đánh giá</span><span class="v" id="tAbs">–</span><span class="s">Càng gần 0 càng tốt</span></div>
+        <div class="tile spot lift"><span class="t">Chuỗi ngày tự lực</span><span class="v good" id="tStreak">0</span><span class="s" id="tStreakSub">ngày liên tiếp</span></div>
+        <div class="tile spot lift"><span class="t">Bài kiểm tra đã ghi</span><span class="v" id="tCount">0</span><span class="s" id="tCountSub">0 bài đang chờ điểm</span></div>
+      </div>
+      <p class="card insight" id="insight"></p>
+      <div class="charts2" style="margin-top:16px">
+        <div class="card spot">
+          <div class="card-head"><h3>Dự đoán và điểm thật theo mức dùng TTNT</h3>
+            <div class="legend"><span><i style="background:transparent;border:2px solid var(--c-blue)"></i>Điểm dự đoán</span><span><i style="background:var(--c-blue)"></i>Điểm thật</span></div></div>
+          <div class="chart" id="myBars"></div>
+        </div>
+        <div class="card spot">
+          <div class="card-head"><h3>Tỉ lệ các lần tự đánh giá</h3></div>
+          <div id="myDonut"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</section>
+
+<section class="view" id="v-bai-kiem-tra">
+  <section class="band alt">
+    <div class="in">
+      <header class="sec-head reveal">
+        <p class="kicker b">Nhật ký bài kiểm tra</p>
+        <h2>Dự đoán trước. So sánh sau.</h2>
+        <p class="lede">Ghi dự đoán <b>trước khi biết điểm</b>, nếu không kết quả sẽ không còn chính xác. Chưa có điểm thì để trống ô điểm thật.</p>
+      </header>
+      <div class="two">
+        <form class="card" id="fTest" novalidate>
+          <h3>Ghi một bài kiểm tra</h3>
+          <div class="row">
+            <label>Môn học<select id="tMon"></select></label>
+            <label>Ngày kiểm tra<input id="tNgay" type="date"></label>
+          </div>
+          <div class="lab">Mức dùng TTNT khi ôn bài này
+            <div class="rangeval"><b id="tTtntVal">0%</b><span id="tTtntLab">Hoàn toàn tự làm</span></div>
+            <input id="tTtnt" type="range" min="0" max="100" step="10" value="0" aria-label="Mức dùng TTNT khi ôn bài, phần trăm">
+          </div>
+          <label>Điểm bạn dự đoán (0–10)<input id="tDuDoan" type="number" min="0" max="10" step="0.25" inputmode="decimal" placeholder="Ví dụ: 8"></label>
+          <div class="lab">Bạn chắc chắn về dự đoán này đến đâu?
+            <div class="seg" role="radiogroup" aria-label="Mức tự tin">
+              <label><input type="radio" name="tutin" value="1"><span>1</span></label>
+              <label><input type="radio" name="tutin" value="2"><span>2</span></label>
+              <label><input type="radio" name="tutin" value="3" checked><span>3</span></label>
+              <label><input type="radio" name="tutin" value="4"><span>4</span></label>
+              <label><input type="radio" name="tutin" value="5"><span>5</span></label>
+            </div>
+            <span class="hint" id="tTuTinLab">3 · Tạm chắc chắn</span>
+          </div>
+          <label>Điểm thật (để trống nếu chưa có)<input id="tThucTe" type="number" min="0" max="10" step="0.25" inputmode="decimal" placeholder="Chưa có điểm"></label>
+          <button class="btn" type="submit">Lưu bài kiểm tra</button>
+          <p class="msg" id="tMsg" role="status"></p>
+        </form>
+        <div class="stack">
+          <div class="card spot">
+            <div class="card-head"><h3>Dự đoán so với thực tế</h3>
+              <div class="legend"><span><i style="background:var(--ink);border-radius:50%"></i>Điểm thật</span><span><i style="border:2px solid var(--muted);background:transparent;border-radius:50%"></i>Dự đoán</span><span><i style="background:var(--c-over)"></i>Quá tự tin</span><span><i style="background:var(--c-under)"></i>Thiếu tự tin</span></div>
+            </div>
+            <div class="chart" id="gapChart"></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>Các bài đã ghi</h3><p class="hint">Mới nhất ở trên</p></div>
+            <div class="tests" id="testList"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</section>
+
+<section class="view" id="v-tong-quan">
+  <section class="band">
+    <div class="in">
+      <header class="sec-head reveal">
+        <p class="kicker b">Tổng quan nghiên cứu</p>
+        <h2>Dùng TTNT càng nhiều, có càng quá tự tin?</h2>
+        <p class="lede">Gộp dữ liệu của tất cả các bạn tham gia (chỉ hiện mã) để tìm <b>hệ số tương quan</b> giữa mức dùng TTNT khi ôn bài và độ lệch tự tin.</p>
+      </header>
+      <div class="demo-note" id="demoNote" hidden>Đang xem <b>dữ liệu minh hoạ do máy tạo ngẫu nhiên</b> để giải thích cách đọc biểu đồ. Đây không phải kết quả nghiên cứu.</div>
+      <div class="tiles3">
+        <div class="tile spot lift"><span class="t">Bạn tham gia có dữ liệu</span><span class="v" id="oN">0</span><span class="s">bạn</span></div>
+        <div class="tile spot lift"><span class="t">Lượt kiểm tra có điểm thật</span><span class="v" id="oT">0</span><span class="s">mỗi lượt là một điểm trên biểu đồ</span></div>
+        <div class="tile spot lift"><span class="t">Hệ số tương quan r</span><span class="v" id="oR">–</span><span class="s" id="oP">cần ít nhất 5 lượt</span></div>
+      </div>
+      <div class="charts2">
+        <div class="card spot">
+          <div class="card-head"><h3>Dự đoán và điểm thật theo mức dùng TTNT</h3>
+            <div class="legend"><span><i style="background:transparent;border:2px solid var(--c-blue)"></i>Điểm dự đoán</span><span><i style="background:var(--c-blue)"></i>Điểm thật</span></div></div>
+          <div class="chart" id="allBars"></div>
+          <p class="hint" style="margin-top:10px">Khoảng cách giữa hai cột trong cùng một nhóm chính là độ lệch tự tin trung bình của nhóm đó.</p>
+        </div>
+        <div class="card spot">
+          <div class="card-head"><h3>Tỉ lệ các lần tự đánh giá</h3></div>
+          <div id="allDonut"></div>
+        </div>
+      </div>
+      <div class="two wide">
+        <div class="card spot">
+          <div class="card-head"><h3>Mức dùng TTNT và độ lệch tự tin</h3><p class="hint">Mỗi chấm là một bài kiểm tra</p></div>
+          <div class="chart" id="scatter"></div>
+          <p class="insight" id="oInterp" style="margin-top:12px"></p>
+        </div>
+        <div class="card">
+          <h3 style="margin-bottom:12px">Công cụ</h3>
+          <div class="chips" style="gap:10px">
+            <button class="btn-soft" type="button" id="demoBtn">Xem dữ liệu minh hoạ</button>
+            <button class="btn-soft" type="button" id="csvBtn">Tải bảng dữ liệu</button>
+          </div>
+          <div id="localTools" style="margin-top:16px" hidden>
+            <p class="hint">Khi chưa đăng nhập, dữ liệu chỉ nằm trong trình duyệt này. Để gộp dữ liệu của nhiều bạn mà không cần tài khoản: mỗi bạn bấm “Xuất tệp của bạn” rồi gửi cho nhóm, nhóm bấm “Thêm tệp của các bạn”.</p>
+            <div class="chips" style="gap:10px;margin-top:10px">
+              <button class="btn-soft" type="button" id="exportMe">Xuất tệp của bạn</button>
+              <label class="btn-soft" style="position:relative;overflow:hidden;flex-direction:row;color:var(--link);font-size:15px">Thêm tệp của các bạn<input type="file" id="importFile" accept=".json,application/json" multiple style="position:absolute;inset:0;opacity:0;cursor:pointer"></label>
+            </div>
+            <div class="chips" id="importedList" style="margin-top:10px"></div>
+          </div>
+          <p class="msg" id="oMsg"></p>
+        </div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <div class="card-head"><h3>Theo từng bạn tham gia</h3><p class="hint">Tương quan không có nghĩa là nguyên nhân. Cần thêm phỏng vấn và khảo sát để giải thích.</p></div>
+        <div class="tbl"><table>
+          <thead><tr><th>Mã</th><th>Lớp</th><th class="num">Số bài</th><th class="num">TTNT trung bình</th><th class="num">Độ lệch trung bình</th></tr></thead>
+          <tbody id="oTable"></tbody>
+        </table></div>
+      </div>
+    </div>
+  </section>
+</section>
+
+<!-- ===================== TỰ LỰC ===================== -->
+<section class="view" id="v-chuoi-ngay">
+  <section class="band">
+    <div class="in">
+      <header class="sec-head reveal">
+        <p class="kicker g">Chuỗi ngày tự lực</p>
+        <h2>Giữ lửa. Mỗi ngày một chút.</h2>
+        <p class="lede">Chọn mức mục tiêu, rồi mỗi ngày ghi lại bạn đã dùng TTNT bao nhiêu phần trăm khi làm bài tập. Ngày nào dùng <b>không vượt mục tiêu</b>, ngọn lửa cháy thêm một ngày: <b>3 ngày lửa vàng, 10 ngày lửa cam, 30 ngày lửa đỏ, 100 ngày lửa tím, 365 ngày lửa xanh</b>.</p>
+      </header>
+      <div class="streak">
+        <div class="card flamebox spot" id="flameBox">
+          <div class="fstage" id="fStage">
+            <i class="fglow" aria-hidden="true"></i>
+            <svg class="flame" viewBox="0 0 200 240" role="img" aria-label="Ngọn lửa chuỗi ngày">
+              <defs>
+                <linearGradient id="flOuter" x1="0" y1="1" x2="0" y2="0"><stop offset="0" style="stop-color:var(--f1)"/><stop offset=".7" style="stop-color:var(--f2)"/><stop offset="1" style="stop-color:var(--f3)"/></linearGradient>
+                <linearGradient id="flInner" x1="0" y1="1" x2="0" y2="0"><stop offset="0" style="stop-color:var(--f2)"/><stop offset="1" style="stop-color:#fffdf2"/></linearGradient>
+                <radialGradient id="flCore" cx=".5" cy=".75" r=".5"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+              </defs>
+              <g class="smoke" fill="none" stroke-linecap="round">
+                <path d="M100 196c-10-18 10-30 0-48s10-30 0-48"/><path d="M88 200c-8-14 6-24-2-38s6-24-2-38"/><path d="M112 200c8-14-6-24 2-38s-6-24 2-38"/>
+              </g>
+              <g class="size">
+                <g class="fl">
+                  <path class="outer" d="M100 14c8 34 34 56 50 80 14 21 22 40 22 62 0 42-32 74-72 74s-72-32-72-74c0-28 13-50 29-66 3 17 11 28 22 32-3-40 7-76 21-108z" fill="url(#flOuter)"/>
+                  <path class="inner" d="M100 106c5 20 19 32 28 46 7 11 11 21 11 31 0 24-17 41-39 41s-39-17-39-41c0-15 7-27 17-36 2 10 6 16 12 18-2-24 2-43 10-59z" fill="url(#flInner)"/>
+                  <ellipse class="core" cx="100" cy="196" rx="24" ry="22" fill="url(#flCore)"/>
+                </g>
+              </g>
+              <g class="embers"><circle cx="92" cy="150" r="3.2"/><circle cx="110" cy="140" r="2.6"/><circle cx="100" cy="120" r="2.2"/><circle cx="84" cy="170" r="2.4"/><circle cx="118" cy="168" r="2.8"/><circle cx="104" cy="160" r="2"/><circle cx="96" cy="130" r="1.8"/></g>
+            </svg>
+          </div>
+          <div><div class="fnum" id="fNum">0</div><div class="fname" id="fName">Chưa nhóm lửa</div></div>
+          <div class="fbar"><div class="tr"><i id="fBar" style="width:0"></i></div><span class="hint" id="fNext">Còn 3 ngày nữa để có lửa vàng</span></div>
+          <div class="rstats"><div><b id="sBest">0</b><span>Dài nhất</span></div><div><b id="sDays">0</b><span>Ngày đã ghi</span></div></div>
+          <div class="goalbox">
+            <span class="lab">Mục tiêu mỗi ngày: dùng TTNT không quá</span>
+            <div class="seg" role="radiogroup" aria-label="Mục tiêu">
+              <label><input type="radio" name="muctieu" id="g0" value="0"><span>0%</span></label>
+              <label><input type="radio" name="muctieu" id="g20" value="20" checked><span>20%</span></label>
+              <label><input type="radio" name="muctieu" id="g30" value="30"><span>30%</span></label>
+              <label><input type="radio" name="muctieu" id="g50" value="50"><span>50%</span></label>
+            </div>
+          </div>
+          <ul class="tiers" id="tiers" aria-label="Các màu lửa"></ul>
+        </div>
+        <div class="stack">
+          <form class="card" id="fDay" novalidate>
+            <h3>Ghi cho một ngày</h3>
+            <div class="row">
+              <label>Ngày<input id="dNgay" type="date"></label>
+              <div class="lab">Mức dùng TTNT khi làm bài tập<div class="rangeval"><b id="dTtntVal">0%</b><span id="dTtntLab">Hoàn toàn tự làm</span></div></div>
+            </div>
+            <input id="dTtnt" type="range" min="0" max="100" step="10" value="0" aria-label="Mức dùng TTNT trong ngày, phần trăm">
+            <button class="btn" type="submit">Lưu cho ngày này</button>
+            <p class="msg" id="dMsg" role="status"></p>
+          </form>
+          <div class="card">
+            <div class="card-head"><h3>Năm tuần gần nhất</h3><p class="hint">Chạm vào một ô để sửa ngày đó</p></div>
+            <div class="cal" id="cal"></div>
+            <div class="cal-legend"><span><i style="background:var(--good)"></i>Đạt mục tiêu</span><span><i style="background:color-mix(in srgb,var(--over) 22%,var(--field))"></i>Vượt mục tiêu</span><span><i style="background:var(--field)"></i>Chưa ghi</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</section>
+
+<section class="view" id="v-thu-cung"><div class="mount"></div></section>
+<section class="view" id="v-ca-chua"><div class="mount"></div></section>
+<section class="view" id="v-uoc-mo"><div class="mount"></div></section>
+<section class="view" id="v-vi-xu"><div class="mount"></div></section>
+
+<!-- ===================== HỌC TẬP ===================== -->
+<section class="view" id="v-the-ghi-nho"><div class="mount"></div></section>
+<section class="view" id="v-ky-thi"><div class="mount"></div></section>
+<section class="view" id="v-van-hoc"><div class="mount"></div></section>
+<section class="view" id="v-tu-lieu"><div class="mount"></div></section>
+
+<!-- ===================== NHẬT KÝ ===================== -->
+<section class="view" id="v-nhat-ky"><div class="mount"></div></section>
+<section class="view" id="v-khoanh-khac"><div class="mount"></div></section>
+<section class="view" id="v-cam-xuc"><div class="mount"></div></section>
+
+<!-- ===================== CỘNG ĐỒNG ===================== -->
+<section class="view" id="v-bang-tin"><div class="mount"></div></section>
+<section class="view" id="v-tin-nhan"><div class="mount"></div></section>
+<section class="view" id="v-dien-dan"><div class="mount"></div></section>
+<section class="view" id="v-ban-be"><div class="mount"></div></section>
+
+<!-- ===================== CẢM HỨNG & TÀI KHOẢN ===================== -->
+<section class="view" id="v-cam-hung"><div class="mount"></div></section>
+<section class="view" id="v-ho-so"><div class="mount"></div></section>
+<section class="view" id="v-cai-dat"><div class="mount"></div></section>
+<section class="view" id="v-quan-tri"><div class="mount"></div></section>
+
+</main>
+
+<footer>
+  <div class="in">
+    <div class="links2"><a href="#cach-dung">Cách sử dụng</a><a href="#cai-dat">Cài đặt</a><a href="#phan-hoi" id="footFeedback">Gửi phản hồi</a></div>
+    <p><b style="color:var(--ink)">Sổ Biết Mình</b> · Công cụ hỗ trợ đề tài nghiên cứu khoa học của học sinh THPT Chuyên Lê Quý Đôn – Nam Nha Trang.</p>
+    <p>Dữ liệu nghiên cứu dùng mã tham gia, không ghi họ tên. Nhật ký, album ảnh và ghi chú cảm xúc chỉ người viết xem được.</p>
+  </div>
+</footer>
+<div id="modalRoot"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="assets/firebase-config.js"></script>
+<script src="assets/noi-dung.js"></script>
+<script src="assets/nha-van.js"></script>
+<script src="assets/core.js"></script>
+<script src="assets/bau-troi.js"></script>
+<script src="assets/kinh-long.js"></script>
+<script src="assets/nen-ve.js"></script>
+<script src="assets/nen.js"></script>
+<script src="assets/nghien-cuu.js"></script>
+<script src="assets/tu-luc.js"></script>
+<script src="assets/hoc-tap.js"></script>
+<script src="assets/nhat-ky.js"></script>
+<script src="assets/cong-dong.js"></script>
+<script src="assets/tai-khoan.js"></script>
+<script>SBM.start();</script>
+</body>
+</html>
