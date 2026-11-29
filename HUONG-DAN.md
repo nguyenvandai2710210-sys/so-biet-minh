@@ -56,6 +56,10 @@ Tải toàn bộ thư mục lên lại Netlify (kéo thả cả thư mục) ho�
 1. Mở trang, bấm biểu tượng người ở góc phải → **Đăng nhập bằng Google** bằng `nguyenvandai2710210@gmail.com`.
 2. Mở **Quản trị** (trong menu tài khoản):
    - **Mã học sinh**: tạo dãy mã (ví dụ HS01–HS40) và bật “Chỉ cho phép nhận mã có trong danh sách”.
+     - **Thêm một mã**: gõ mã mới (và lớp nếu muốn) rồi bấm **Thêm mã**. Mã đã có sẽ được báo trùng, không ghi đè.
+     - **Xem, sửa, thu hồi, xoá**: trong **Danh sách mã**, bấm vào một mã để xem ai đã nhận, sửa lớp, **Thu hồi mã** (bạn đó mất mã và phải nhận mã khác, mã trở lại trạng thái chưa nhận) hoặc **Xoá mã** (thu hồi và bỏ hẳn khỏi danh sách). Nút xoá cần bấm hai lần để tránh bấm nhầm.
+     - **Xoá nhiều mã**: bấm **Chọn nhiều**, chạm vào các mã cần xoá (hoặc **Chọn tất cả mã đang hiện** sau khi tìm hay lọc), rồi bấm **Xoá**.
+     - Ô tìm kiếm lọc theo mã hoặc lớp; các nút **Tất cả · Chưa nhận · Đã nhận** lọc theo trạng thái.
    - **Nội dung**: sửa thông báo chung, tiêu đề trang chủ, tư liệu, câu chuyện, dẫn chứng, trích dẫn.
    - **Kiểm duyệt**: xem báo cáo, xoá nội dung vi phạm, khoá hoặc mở khoá tài khoản.
 3. Phát mã cho từng học sinh. Học sinh đăng nhập Google, vào **Cộng đồng → Bạn bè** để nhận mã và kết bạn bằng mã.
