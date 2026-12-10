@@ -1,4 +1,4 @@
-# Hướng dẫn cài đặt Sổ Biết Mình 2.3
+# Hướng dẫn cài đặt Sổ Biết Mình 2.4
 
 Bộ file gồm:
 
@@ -9,6 +9,7 @@ Bộ file gồm:
 - `assets/kinh-long.js` – hiệu ứng kính lỏng phiên bản 3, chỉ dùng phép biến đổi nên mượt trên điện thoại yếu (giọt kính trượt trên các thanh chọn, thanh mục nổi dưới đáy trên điện thoại)
 - `assets/nen-ve.js` – bộ vẽ cảnh nền bằng thuật toán (tranh Đêm đầy sao, cây hoa đào, hoa phượng, lá phong, cây thông và hộp quà)
 - `assets/nen.js` – nền trang theo chủ đề: Mặc định, Hoa (mỗi mục một loài hoa), Nét cọ Van Gogh, Xuân, Hạ, Thu, Đông; người dùng chọn trong **Cài đặt → Ngôn ngữ và giao diện → Nền trang**
+- `assets/xu.js` – cơ chế xu mới: dự đoán điểm khoá giờ máy chủ, ví xu, lịch kiểm tra, đối chiếu điểm, vai trò, danh mục thưởng và công cụ thống kê (Wilcoxon, Spearman, xuất CSV)
 - `assets/firebase-config.js` – **nơi dán cấu hình Firebase**
 - `firebase/firestore.rules` – quy tắc bảo mật, dán vào Firebase
 - `sw.js`, `manifest.webmanifest`, `icons/` – để thêm trang vào màn hình chính điện thoại
@@ -62,13 +63,41 @@ Tải toàn bộ thư mục lên lại Netlify (kéo thả cả thư mục) ho�
      - Ô tìm kiếm lọc theo mã hoặc lớp; các nút **Tất cả · Chưa nhận · Đã nhận** lọc theo trạng thái.
    - **Nội dung**: sửa thông báo chung, tiêu đề trang chủ, tư liệu, câu chuyện, dẫn chứng, trích dẫn.
    - **Kiểm duyệt**: xem báo cáo, xoá nội dung vi phạm, khoá hoặc mở khoá tài khoản.
-3. Phát mã cho từng học sinh. Học sinh đăng nhập Google, vào **Cộng đồng → Bạn bè** để nhận mã và kết bạn bằng mã.
+   - **Vai trò**: nhập Gmail của giáo viên chủ nhiệm hoặc giáo viên bộ môn (vai trò **Giáo viên**) và cán sự học tập (vai trò **Cán sự**), chọn các lớp L01–L24 mà người đó phụ trách.
+   - **Xu và thưởng**: chốt công thức xu (số chặn 2 hoặc 3, xu tối đa T1/T2, thưởng tiến bộ, tỉ lệ rút mẫu 1/5 hoặc 1/3); công bố **danh mục phần thưởng** (bấm **Dùng danh mục gợi ý** rồi sửa giá, tên, sau đó **Công bố danh mục**); duyệt các yêu cầu đổi thưởng đang chờ, kèm số dư của học sinh.
+   - **Số liệu**: các chỉ số nghiên cứu của toàn trường, lọc theo khối, lớp, môn; tải CSV để dán vào bảng tính kiểm chứng.
+3. Tạo mã tham gia: **Mã học sinh → Tạo mã tham gia ngẫu nhiên**, chọn khối, mã lớp và số mã, bấm **Tạo mã**, rồi **Tải danh sách** gửi giáo viên chủ nhiệm lớp đó. Giáo viên tự ghi họ tên bên cạnh từng mã và giữ bảng này ngoài trang. Mã cũ (dạng HS01) muốn dùng để dự đoán thì bấm vào mã và gắn khối, mã lớp.
+4. Học sinh đăng nhập Google, vào **Nghiên cứu → Dự đoán điểm** để nhận mã và dự đoán.
+
+## Cơ chế xu mới (bản 2.4)
+
+Xu **chỉ** đến từ độ khớp giữa điểm dự đoán và điểm thật. Đồng hồ cà chua, thú cưng và chuỗi ngày vẫn còn để học sinh tự theo dõi nhưng không sinh xu; phụ kiện thú cưng chọn tự do.
+
+| Bước | Ai làm | Ở đâu |
+|---|---|---|
+| 0. Lập lịch | Giáo viên hoặc cán sự | Bánh răng → **Lịch kiểm tra** |
+| 1. Dự đoán T1 (trước giờ làm bài) | Học sinh | **Nghiên cứu → Dự đoán điểm** |
+| 2. Ước lượng T2 (sau khi làm) | Học sinh | Như trên; khoá khi cán sự bấm **Đánh dấu đã trả bài** hoặc sau 48 giờ |
+| 3. Nhập điểm thật | Học sinh | Như trên, chỉ nhập được một lần |
+| 4. Đối chiếu hằng tuần | Giáo viên chủ nhiệm | Bánh răng → **Đối chiếu điểm** → **Rút mẫu**, rồi bấm **Khớp** / **Không khớp** |
+| 5. Soi sau | Học sinh | Dòng “Lần sau mình sẽ…” dưới từng bài, biểu đồ độ lệch |
+
+- Công thức: xu<sub>T1</sub> = max(0; làm tròn[10 × (1 − (d ÷ 2)²)]), xu<sub>T2</sub> tương tự với 5; d là |điểm dự đoán − điểm thật|.
+- Mọi mốc giờ lấy từ máy chủ Firebase (`request.time`). Quy tắc bảo mật từ chối T1 gửi sau giờ bắt đầu, mỗi tài khoản chỉ có một bản ghi mỗi bài, mỗi mốc ghi một lần, học sinh không tự ghi kết quả đối chiếu.
+- Không có trường “số xu” nào trên máy chủ: ví được tính lại từ các bản ghi đã khoá, nên sửa dữ liệu trong trình duyệt không thêm được xu. Khi học sinh đổi thưởng, máy chủ kiểm tra tên và giá phải khớp danh mục đã công bố.
+- Bản ghi không bị rút mẫu tự thành chính thức sau 7 ngày. Không khớp: mất toàn bộ xu của tháng đó và mọi bài trong 2 tháng sau phải đối chiếu. Ba lần liền đoán trúng tuyệt đối cũng phải đối chiếu.
+- Thưởng tiến bộ: độ lệch T1 trung bình của tháng giảm ít nhất 0,25 điểm so với tháng trước, mỗi tháng ít nhất 3 bài, dự đoán ít nhất 80% số bài đã lập lịch.
+
+**Sau khi cập nhật lên bản 2.4, hãy dán lại `firebase/firestore.rules` vào Firebase Console → Firestore → Rules → Publish.** Quy tắc cũ chưa có các bảng `lich`, `duDoan`, `doiThuong`, `vaiTro`.
 
 ## Giới hạn cần biết
 
 - **Thông báo trên thiết bị** hiện khi trang đang mở (kể cả khi đang dùng ứng dụng khác). Thông báo khi đã đóng hẳn trang cần Cloud Functions, tức gói Blaze có gắn thẻ.
 - **Tệp đính kèm khi đã đăng nhập**: ảnh được tự nén; tệp khác tối đa 700 KB; video hãy dán đường dẫn YouTube. Khi chưa đăng nhập, mỗi tệp được tối đa 20 MB và chỉ lưu trên máy đó.
 - **Tin nhắn riêng** không ai khác đọc được, kể cả quản trị viên.
+- **Ẩn danh chưa trọn vẹn**: các bản ghi dự đoán và tệp CSV chỉ có mã, khối và mã lớp. Nhưng phần Cộng đồng (hồ sơ, bạn bè) gắn tài khoản Google với biệt danh, nên quản trị viên vẫn có thể nối mã với một người qua phần đó. Đường dẫn GitHub Pages hiện cũng chứa tên tài khoản của tác giả. Nếu đề tài yêu cầu ẩn danh chặt, hãy chuyển kho mã sang một tài khoản GitHub trung tính và cân nhắc tắt phần Cộng đồng trong đợt thu số liệu.
+- **Giờ máy chủ thay cho Google Apps Script**: tài liệu cơ chế gợi ý dùng Apps Script ghi vào Google Sheets. Bản này dùng quy tắc bảo mật Firebase với `request.time`, đạt cùng mục đích (giờ không sửa được, chặn ghi trùng, máy chủ quyết định) mà không cần thêm máy chủ thứ hai.
+- **Phiếu đồng ý**: điểm số gắn với một người là dữ liệu cá nhân (Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15). Cần phiếu đồng ý của học sinh hoặc cha mẹ ghi rõ thu gì, dùng làm gì, ai xem, giữ đến bao giờ và quyền rút lui.
 - Vì có trẻ vị thành niên tham gia mạng xã hội nội bộ, nên xin phép nhà trường và thông báo cho phụ huynh trước khi mở cho cả trường.
 
 ## Thêm hoặc thay ảnh nhà văn
@@ -79,6 +108,14 @@ Một số nhà văn chưa có ảnh chân dung được phép dùng tự do tr�
 2. Đặt ảnh vào thư mục `assets/anh/`, tên tệp trùng mã nhà văn trong `assets/nha-van.js` (ví dụ `thach-lam.jpg`).
 3. Mở `assets/nha-van.js`, thêm một dòng vào `ND.anhNguon`, ví dụ:
    `"thach-lam": { "tacGia": "Tên người chụp", "giayPhep": "Giấy phép", "url": "đường dẫn nguồn" },`
+
+## Có gì mới ở 2.4
+
+- **Cơ chế xu mới** theo tài liệu “Sổ biết mình: cơ chế hoạt động mới” (xem mục ở trên): Dự đoán điểm T1/T2 khoá giờ máy chủ, Ví xu tính lại từ bản ghi, đổi thưởng là tài nguyên học tập, Lịch kiểm tra, Đối chiếu điểm, vai trò Giáo viên/Cán sự.
+- **Công cụ thống kê** (Quản trị → Số liệu, và Đối chiếu điểm → Số liệu lớp): thiên lệch T1, độ lệch tuyệt đối, tỉ lệ quá tự tin có khoảng tin cậy 95% (so với 38,0% ở Câu 30), mức tự điều chỉnh |d1| − |d2|, Spearman giữa mức chắc chắn và độ lệch, kiểm định Wilcoxon cho cặp theo từng học sinh (p chính xác khi n ≤ 60), xu hướng theo tháng, theo môn, tỉ lệ d ≥ 2, xuất CSV không có tên.
+- **Mã tham gia ngẫu nhiên 6 kí tự** kèm khối và mã lớp L01–L24.
+- **Đồng hồ cà chua tự dừng** khi chuyển thẻ hoặc ứng dụng khác; thú cưng không tính thời gian rời trang. **Thú cưng phản hồi** độ lệch 4 bài gần nhất (khoẻ, bình thường, mệt).
+- “Bài kiểm tra” cũ đổi tên thành **Bài tự ghi**, vẫn dùng được để tự theo dõi nhưng không sinh xu. Xu cũ lưu trong trình duyệt không còn được tính.
 
 ## Có gì mới ở 2.3
 

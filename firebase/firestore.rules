@@ -21,7 +21,12 @@ service cloud.firestore {
     match /biCam/{uid} { allow read: if me(uid) || isAdmin(); allow write: if isAdmin(); }
 
     // Mã học sinh
-    match /maHopLe/{ma} { allow read, write: if isAdmin(); }
+    match /maHopLe/{ma} {
+      allow read, write: if isAdmin();
+      // Học sinh đọc được mã của chính mình để biết khối và lớp
+      allow get: if signedIn() && exists(/databases/$(database)/documents/maHocSinh/$(ma))
+        && get(/databases/$(database)/documents/maHocSinh/$(ma)).data.uid == request.auth.uid;
+    }
     match /maHocSinh/{ma} {
       allow read: if signedIn();
       allow create: if signedIn() && request.resource.data.uid == request.auth.uid
@@ -144,6 +149,112 @@ service cloud.firestore {
       allow read: if resource.data.trangThai == 'duyet' || (signedIn() && resource.data.tacGia == request.auth.uid) || isAdmin();
       allow update: if isAdmin();
       allow delete: if isAdmin() || (signedIn() && resource.data.tacGia == request.auth.uid && resource.data.trangThai == 'cho');
+    }
+
+    // ================= CƠ CHẾ XU MỚI =================
+    // Xu chỉ đến từ độ khớp giữa điểm dự đoán và điểm thật. Mọi mốc thời gian lấy từ máy chủ (request.time),
+    // mỗi mốc chỉ ghi được một lần, và chỉ giáo viên hoặc quản trị viên mới ghi được kết quả đối chiếu.
+    // Không có trường "số xu" nào do trình duyệt gửi lên: xu được suy ra từ các bản ghi đã khoá này.
+    function vaiTroDoc() { return /databases/$(database)/documents/vaiTro/$(request.auth.token.email); }
+    function coVaiTro() { return signedIn() && request.auth.token.email_verified == true && exists(vaiTroDoc()); }
+    function canBo(lop) { return coVaiTro() && lop in get(vaiTroDoc()).data.lop; }
+    function giaoVien(lop) { return canBo(lop) && get(vaiTroDoc()).data.vai == 'giaoVien'; }
+    function diemOk(x) { return (x is int || x is float) && x >= 0 && x <= 10 && math.floor(x * 4) == x * 4; }
+    function lichDoc(id) { return get(/databases/$(database)/documents/lich/$(id)).data; }
+
+    // Vai trò: giáo viên (lập lịch, đối chiếu điểm của lớp mình) và cán sự (lập lịch, đánh dấu đã trả bài)
+    match /vaiTro/{email} {
+      allow get: if isAdmin() || (signedIn() && request.auth.token.email == email);
+      allow list, write: if isAdmin();
+    }
+
+    // Lịch kiểm tra do giáo viên hoặc cán sự lập trước
+    match /lich/{id} {
+      allow read: if signedIn();
+      allow create: if (isAdmin() || canBo(request.resource.data.lop))
+        && request.resource.data.keys().hasOnly(['lop', 'khoi', 'mon', 'hinhThuc', 'batDau', 'taoBoi', 'at', 'traBai'])
+        && request.resource.data.lop is string && request.resource.data.lop.matches('L[0-9]{2}')
+        && request.resource.data.khoi in [10, 11, 12]
+        && request.resource.data.mon is string && request.resource.data.mon.size() > 0 && request.resource.data.mon.size() <= 60
+        && request.resource.data.hinhThuc is string && request.resource.data.hinhThuc.size() <= 60
+        && request.resource.data.batDau is timestamp && request.resource.data.batDau > request.time
+        && request.resource.data.taoBoi == request.auth.uid && request.resource.data.at == request.time
+        && request.resource.data.traBai == false;
+      allow update: if (isAdmin() || canBo(resource.data.lop)) && (
+        (changedOnly(['traBai', 'traBaiAt']) && request.resource.data.traBai == true
+          && request.resource.data.traBaiAt == request.time && request.time >= resource.data.batDau)
+        || (changedOnly(['batDau', 'mon', 'hinhThuc']) && request.time < resource.data.batDau
+          && request.resource.data.batDau is timestamp && request.resource.data.batDau > request.time
+          && request.resource.data.mon is string && request.resource.data.mon.size() > 0 && request.resource.data.mon.size() <= 60
+          && request.resource.data.hinhThuc is string && request.resource.data.hinhThuc.size() <= 60));
+      allow delete: if isAdmin() || (canBo(resource.data.lop) && request.time < resource.data.batDau);
+    }
+
+    // Bản ghi dự đoán: mã tài liệu = mã bài + "_" + uid, nên mỗi tài khoản chỉ có một bản ghi cho mỗi bài
+    match /duDoan/{id} {
+      function t1Ok(d, l) {
+        return d.t1.keys().hasOnly(['diem', 'chacChan', 'lyDo', 'ttnt', 'at']) && diemOk(d.t1.diem)
+          && d.t1.chacChan in [1, 2, 3, 4, 5] && d.t1.lyDo is string && d.t1.lyDo.size() <= 300
+          && d.t1.ttnt in [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100]
+          && d.t1.at == request.time && request.time < l.batDau;
+      }
+      function t2Ok(d, l) {
+        return d.t2.keys().hasOnly(['diem', 'at']) && diemOk(d.t2.diem) && d.t2.at == request.time
+          && request.time >= l.batDau && request.time < l.batDau + duration.value(48, 'h') && l.get('traBai', false) != true;
+      }
+      function thucOk(d, l) {
+        return d.thuc.keys().hasOnly(['diem', 'at']) && diemOk(d.thuc.diem) && d.thuc.at == request.time && request.time >= l.batDau;
+      }
+      function dcOk() {
+        let n = request.resource.data;
+        let cu = resource.data.get('doiChieu', '');
+        let moi = n.get('doiChieu', '');
+        let trong7 = request.time < resource.data.thuc.at + duration.value(7, 'd');
+        return n.get('rut', false) == true
+          && (resource.data.get('rut', false) == true || trong7 || moi in ['khop', 'khongKhop'])
+          && (moi == cu || (n.dcAt == request.time && n.dcBoi == request.auth.uid && (
+               (moi == 'cho' && cu == '' && trong7)
+            || (moi in ['khop', 'khongKhop'] && (cu in ['', 'cho'] || isAdmin())))));
+      }
+      allow get, list: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin() || giaoVien(resource.data.lop));
+      allow create: if signedIn() && notBanned()
+        && id == request.resource.data.baiId + '_' + request.auth.uid
+        && request.resource.data.keys().hasOnly(['baiId', 'uid', 'ma', 'lop', 'khoi', 'mon', 'batDau', 't1', 't2'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.ma is string && request.resource.data.ma != ''
+        && request.resource.data.ma == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('ma', '')
+        && get(/databases/$(database)/documents/maHocSinh/$(request.resource.data.ma)).data.uid == request.auth.uid
+        && get(/databases/$(database)/documents/maHopLe/$(request.resource.data.ma)).data.lop == lichDoc(request.resource.data.baiId).lop
+        && request.resource.data.lop == lichDoc(request.resource.data.baiId).lop
+        && request.resource.data.khoi == lichDoc(request.resource.data.baiId).khoi
+        && request.resource.data.mon == lichDoc(request.resource.data.baiId).mon
+        && request.resource.data.batDau == lichDoc(request.resource.data.baiId).batDau
+        && (('t1' in request.resource.data && !('t2' in request.resource.data) && t1Ok(request.resource.data, lichDoc(request.resource.data.baiId)))
+          || ('t2' in request.resource.data && !('t1' in request.resource.data) && t2Ok(request.resource.data, lichDoc(request.resource.data.baiId))));
+      allow update: if signedIn() && (
+        (resource.data.uid == request.auth.uid && notBanned() && (
+             (changedOnly(['t2']) && !('t2' in resource.data) && !('thuc' in resource.data) && t2Ok(request.resource.data, lichDoc(resource.data.baiId)))
+          || (changedOnly(['thuc']) && !('thuc' in resource.data) && thucOk(request.resource.data, lichDoc(resource.data.baiId)))
+          || (changedOnly(['soiSau']) && 'thuc' in resource.data && request.resource.data.soiSau is string && request.resource.data.soiSau.size() <= 300)))
+        || ((isAdmin() || giaoVien(resource.data.lop)) && 'thuc' in resource.data
+          && changedOnly(['rut', 'doiChieu', 'dcAt', 'dcBoi']) && dcOk()));
+      allow delete: if isAdmin();
+    }
+
+    // Đổi thưởng: giá phải đúng với danh mục quản trị viên đã công bố; phần thưởng cần người trao thì chờ duyệt
+    match /doiThuong/{id} {
+      allow get, list: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+      allow create: if signedIn() && notBanned()
+        && request.resource.data.keys().hasOnly(['uid', 'ma', 'pt', 'ten', 'gia', 'trangThai', 'at'])
+        && request.resource.data.uid == request.auth.uid && request.resource.data.at == request.time
+        && request.resource.data.ma == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('ma', '')
+        && exists(cfg()) && request.resource.data.pt in get(cfg()).data.get('phanThuong', {})
+        && request.resource.data.gia == get(cfg()).data.phanThuong[request.resource.data.pt].gia
+        && request.resource.data.ten == get(cfg()).data.phanThuong[request.resource.data.pt].ten
+        && (request.resource.data.trangThai == 'cho'
+          || (request.resource.data.trangThai == 'daTrao' && get(cfg()).data.phanThuong[request.resource.data.pt].get('tuDong', false) == true));
+      allow update: if isAdmin() && changedOnly(['trangThai', 'xuLyAt']) && request.resource.data.trangThai in ['daTrao', 'tuChoi'];
+      allow delete: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid && resource.data.trangThai == 'cho');
     }
   }
 }

@@ -162,9 +162,9 @@ B.setLang = l => { B.lang = l === "en" ? "en" : "vi"; try { localStorage.setItem
 /* ---------- nhóm và trang ---------- */
 const GROUPS = [
   { id: "g-nghien-cuu", ten: "Nghiên cứu", mo: "Đo khoảng cách giữa điều bạn nghĩ và điều bạn làm được.", mau: "linear-gradient(135deg,#0a84ff,#5e5ce6)", icon: "flask",
-    views: [["cach-dung", "Cách dùng", "Bốn bước và chỉ số chính"], ["bang-cua-ban", "Bảng của bạn", "Độ lệch, sai số và biểu đồ"], ["bai-kiem-tra", "Bài kiểm tra", "Dự đoán trước, so sánh sau"], ["tong-quan", "Tổng quan", "Tương quan của cả nhóm tham gia"]] },
+    views: [["cach-dung", "Cách dùng", "Bốn bước và chỉ số chính"], ["du-doan", "Dự đoán điểm", "Đoán trước giờ làm bài, nhận xu theo độ khớp"], ["bang-cua-ban", "Bảng của bạn", "Độ lệch, sai số và biểu đồ"], ["bai-kiem-tra", "Bài tự ghi", "Tự theo dõi, không sinh xu"], ["tong-quan", "Tổng quan", "Tương quan của cả nhóm tham gia"]] },
   { id: "g-tu-luc", ten: "Tự lực", mo: "Giảm phụ thuộc vào máy, từng ngày một.", mau: "linear-gradient(135deg,#ff9f0a,#ff375f)", icon: "flame",
-    views: [["chuoi-ngay", "Chuỗi ngày", "Ngọn lửa những ngày ít dùng TTNT"], ["thu-cung", "Thú cưng tập trung", "Ấp trứng, nuôi lớn bằng thời gian học"], ["ca-chua", "Đồng hồ cà chua", "Học tập trung, nghỉ đúng lúc"], ["uoc-mo", "Bầu trời ước mơ", "Đặt mục tiêu có hạn chót"], ["vi-xu", "Ví xu và quà", "Đổi xu lấy quà và tư liệu"]] },
+    views: [["chuoi-ngay", "Chuỗi ngày", "Ngọn lửa những ngày ít dùng TTNT"], ["thu-cung", "Thú cưng tập trung", "Học tập trung, bé phản ánh độ tự biết mình"], ["ca-chua", "Đồng hồ cà chua", "Học tập trung, nghỉ đúng lúc"], ["uoc-mo", "Bầu trời ước mơ", "Đặt mục tiêu có hạn chót"], ["vi-xu", "Ví xu và thưởng", "Xu từ độ khớp, đổi tài nguyên học tập"]] },
   { id: "g-hoc-tap", ten: "Học tập", mo: "Học để nhớ, kiểm tra để biết mình thật sự ở đâu.", mau: "linear-gradient(135deg,#30b158,#00a6a0)", icon: "book",
     views: [["the-ghi-nho", "Thẻ ghi nhớ", "Học thuộc và tạo bài kiểm tra"], ["ky-thi", "Kỳ thi", "Đếm ngược ngày thi quan trọng"], ["van-hoc", "Văn học", "Dẫn chứng, trích dẫn, nghiên cứu"], ["tu-lieu", "Dùng quá mức thì sao?", "Video, nghiên cứu, báo chí"]] },
   { id: "g-nhat-ky", ten: "Nhật ký", mo: "Ghi lại hành trình, chỉ mình bạn xem được.", mau: "linear-gradient(135deg,#bf5af2,#5e5ce6)", icon: "note",
@@ -174,7 +174,7 @@ const GROUPS = [
   { id: "g-cam-hung", ten: "Cảm hứng", mo: "Những người đã tự đi hết con đường của mình.", mau: "linear-gradient(135deg,#ff5f9e,#c86bff)", icon: "bulb",
     views: [["cam-hung", "Tấm gương", "Danh nhân Việt Nam và thế giới"], ["nha-van", "Nhà văn", "Trung đại, hiện đại và thế giới"]] }
 ];
-const EXTRA = { "trang-chu": "Trang chủ", "ho-so": "Hồ sơ", "cai-dat": "Cài đặt", "quan-tri": "Quản trị" };
+const EXTRA = { "trang-chu": "Trang chủ", "ho-so": "Hồ sơ", "cai-dat": "Cài đặt", "quan-tri": "Quản trị", "lich-kiem-tra": "Lịch kiểm tra", "doi-chieu": "Đối chiếu điểm" };
 const groupOf = v => GROUPS.find(g => g.views.some(x => x[0] === v));
 B.GROUPS = GROUPS;
 
@@ -201,19 +201,14 @@ B.save = key => {
   return Promise.resolve();
 };
 
-/* ---------- ví xu ---------- */
+/* ---------- ví (chỉ lưu tư liệu đã mở và phụ kiện; số xu được tính từ bản ghi dự đoán trong xu.js) ---------- */
 B.defData("vi", d => {
   d = d && typeof d === "object" ? d : {};
-  return { xu: int(d.xu, 0, 1e6, 0), lichSu: arr(d, "lichSu").filter(x => x && typeof x.so === "number").slice(-100), moKhoa: arr(d, "moKhoa").filter(x => typeof x === "string").slice(0, 200),
-    chao: d.chao === true, thuongTuLieu: d.thuongTuLieu === true, phuKien: arr(d, "phuKien").filter(x => typeof x === "string"), deo: typeof d.deo === "string" ? d.deo : "" };
+  return { moKhoa: arr(d, "moKhoa").filter(x => typeof x === "string").slice(0, 200), daMo: arr(d, "daMo").filter(x => typeof x === "string").slice(-500),
+    chao: d.chao === true, deo: typeof d.deo === "string" ? d.deo : "" };
 });
-B.coins = {
-  get: () => B.data.vi.xu,
-  add(n, why) { const v = B.data.vi; v.xu += n; v.lichSu.push({ so: n, ly: why, at: Date.now() }); v.lichSu = v.lichSu.slice(-100); B.save("vi"); bumpCoins(); },
-  spend(n, why) { const v = B.data.vi; if (v.xu < n) { toast("Bạn cần " + n + " xu, hiện có " + v.xu + " xu. Hãy học cùng thú cưng để nhận thêm."); return false; } v.xu -= n; v.lichSu.push({ so: -n, ly: why, at: Date.now() }); v.lichSu = v.lichSu.slice(-100); B.save("vi"); bumpCoins(); return true; }
-};
-function bumpCoins() { $("coinNum").textContent = B.data.vi.xu; const p = $("coinPill"); p.classList.remove("bump"); void p.offsetWidth; p.classList.add("bump"); }
-B.on("data", () => { $("coinNum").textContent = B.data.vi.xu; });
+B.xuHienThi = 0;
+B.on("data", () => { $("coinNum").textContent = String(B.xuHienThi); });
 
 /* ---------- hồ sơ cá nhân (riêng tư) ---------- */
 B.defData("hoSo", d => {
@@ -522,6 +517,8 @@ function renderMe() {
     const items = [];
     if (S.user) items.push(["#ho-so", "Hồ sơ", "user"]);
     items.push(["#cai-dat", "Cài đặt", "gear"]);
+    if (S.isAdmin || S.vaiTro) items.push(["#lich-kiem-tra", "Lịch kiểm tra", "calendar"]);
+    if (S.isAdmin || (S.vaiTro && S.vaiTro.vai === "giaoVien")) items.push(["#doi-chieu", "Đối chiếu điểm", "flag"]);
     if (S.isAdmin) items.push(["#quan-tri", "Quản trị", "shield"]);
     items.push(["#phan-hoi", "Phản hồi", "mail"]);
     const list = h("div", { class: "stack", style: "gap:4px" });
@@ -541,8 +538,8 @@ B.signInButton = () => {
 };
 B.gate = (title, text) => h("div", { class: "card gate" }, h("span", { class: "gi" }, icon("people")), h("h3", { text: title }), h("p", { class: "hint", style: "max-width:46ch", text: text }),
   S.fbReady ? B.signInButton() : h("p", { class: "hint", html: "Trang chưa kết nối máy chủ Firebase. Quản trị viên cần làm theo hướng dẫn cài đặt để bật phần này." }));
-const VICON = { "cach-dung": "flag", "bang-cua-ban": "chart", "bai-kiem-tra": "edit", "tong-quan": "group", "chuoi-ngay": "flame", "thu-cung": "paw", "ca-chua": "tomato", "uoc-mo": "sparkle", "vi-xu": "coin", "the-ghi-nho": "cards", "ky-thi": "calendar", "van-hoc": "book", "tu-lieu": "search", "nhat-ky": "note", "khoanh-khac": "camera", "cam-xuc": "smile", "bang-tin": "news", "tin-nhan": "chat", "dien-dan": "forum", "ban-be": "user", "cam-hung": "star", "nha-van": "pen" };
-const VSHORT = { "cach-dung": "Cách dùng", "bang-cua-ban": "Của bạn", "bai-kiem-tra": "Kiểm tra", "tong-quan": "Tổng quan", "chuoi-ngay": "Chuỗi", "thu-cung": "Thú cưng", "ca-chua": "Cà chua", "uoc-mo": "Ước mơ", "vi-xu": "Ví xu", "the-ghi-nho": "Thẻ", "ky-thi": "Kỳ thi", "van-hoc": "Văn học", "tu-lieu": "Tư liệu", "nhat-ky": "Nhật ký", "khoanh-khac": "Khoảnh khắc", "cam-xuc": "Cảm xúc", "bang-tin": "Bảng tin", "tin-nhan": "Tin nhắn", "dien-dan": "Diễn đàn", "ban-be": "Bạn bè", "cam-hung": "Tấm gương", "nha-van": "Nhà văn" };
+const VICON = { "cach-dung": "flag", "du-doan": "star", "bang-cua-ban": "chart", "bai-kiem-tra": "edit", "tong-quan": "group", "chuoi-ngay": "flame", "thu-cung": "paw", "ca-chua": "tomato", "uoc-mo": "sparkle", "vi-xu": "coin", "the-ghi-nho": "cards", "ky-thi": "calendar", "van-hoc": "book", "tu-lieu": "search", "nhat-ky": "note", "khoanh-khac": "camera", "cam-xuc": "smile", "bang-tin": "news", "tin-nhan": "chat", "dien-dan": "forum", "ban-be": "user", "cam-hung": "star", "nha-van": "pen" };
+const VSHORT = { "cach-dung": "Cách dùng", "du-doan": "Dự đoán", "bang-cua-ban": "Của bạn", "bai-kiem-tra": "Tự ghi", "tong-quan": "Tổng quan", "chuoi-ngay": "Chuỗi", "thu-cung": "Thú cưng", "ca-chua": "Cà chua", "uoc-mo": "Ước mơ", "vi-xu": "Ví xu", "the-ghi-nho": "Thẻ", "ky-thi": "Kỳ thi", "van-hoc": "Văn học", "tu-lieu": "Tư liệu", "nhat-ky": "Nhật ký", "khoanh-khac": "Khoảnh khắc", "cam-xuc": "Cảm xúc", "bang-tin": "Bảng tin", "tin-nhan": "Tin nhắn", "dien-dan": "Diễn đàn", "ban-be": "Bạn bè", "cam-hung": "Tấm gương", "nha-van": "Nhà văn" };
 function buildTabbar(g, cur) {
   let tb = $("tabbar");
   if (!tb) { tb = h("nav", { class: "tabbar", id: "tabbar", "aria-label": "Các mục trong nhóm" }, h("div", { class: "tb-in" })); document.body.append(tb); }
@@ -615,7 +612,7 @@ function renderHome() {
       v ? h("span", { class: "v " + (cls || ""), text: v }) : null, h("span", { class: "s", text: sub }), h("span", { class: "go", text: B.t("Mở") + " ›" })));
   }
   box.append(h("a", { class: "tile tint lift up spot g3", href: "#vi-xu", style: "--gm:linear-gradient(135deg,#ffd60a,#ff9f0a)" }, h("span", { class: "gi", style: "background:linear-gradient(135deg,#ffd60a,#ff9f0a)" }, ficon("gift")), h("h3", { text: B.t("Ví xu") }),
-    h("span", { class: "v", text: String(B.data.vi.xu) }), h("span", { class: "s", text: "xu · 5 xu đổi một món phụ kiện · 10 xu mở 3 tư liệu Văn học" }), h("span", { class: "go", text: B.t("Mở") + " ›" })));
+    h("span", { class: "v", text: String(B.xuHienThi) }), h("span", { class: "s", text: "xu · đến từ độ khớp giữa điểm dự đoán và điểm thật · đổi tài nguyên học tập" }), h("span", { class: "go", text: B.t("Mở") + " ›" })));
 }
 B.on("data", () => { if (S.view === "trang-chu") renderHome(); });
 B.view("trang-chu", { show: renderHome });
@@ -1044,7 +1041,7 @@ B.start = () => {
   document.documentElement.lang = B.lang;
   try { const th = localStorage.getItem("sbm-theme"); if (th === "light" || th === "dark") document.documentElement.dataset.theme = th; } catch (e) {}
   loadLocal(); buildNav(); initEffects(); initHero();
-  $("coinNum").textContent = B.data.vi.xu;
+  $("coinNum").textContent = String(B.xuHienThi);
   applyCfg();
   B.emit("ready");
   // chuyển trang mượt bằng View Transitions: nội dung cũ mờ đi, nội dung mới trượt nhẹ lên (trình duyệt không hỗ trợ thì chuyển như cũ)

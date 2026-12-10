@@ -102,11 +102,11 @@ function admShow(root) {
   const w = h("div", { class: "in" }); root.replaceChildren(h("section", { class: "band" }, w));
   if (!S.isAdmin) { w.append(head("Quản trị", "Bạn không có quyền truy cập trang này.", "Trang quản trị chỉ mở cho tài khoản Google của nhà phát hành. Hãy đăng nhập đúng tài khoản.")); if (!S.user) w.append(B.gate("Đăng nhập quản trị", "Đăng nhập bằng tài khoản Google của nhà phát hành để chỉnh sửa nội dung trang.")); return; }
   w.append(head("Quản trị", "Chỉnh sửa và kiểm duyệt nội dung.", "Thay đổi được lưu lên máy chủ và áp dụng cho mọi người dùng ngay khi họ tải lại trang."));
-  const seg = h("div", { class: "seg filters", style: "max-width:760px;margin-bottom:22px" });
-  for (const [k, t] of [["tong", "Tổng quan"], ["noidung", "Nội dung"], ["gopy", "Ý tưởng"], ["ma", "Mã học sinh"], ["kiemduyet", "Kiểm duyệt"]]) seg.append(h("label", null, h("input", { type: "radio", name: "admtab", checked: AD.tab === k ? true : null, onchange: () => { AD.tab = k; admShow(root); } }), h("span", { text: t })));
+  const seg = h("div", { class: "chips xu-tabs", role: "tablist", style: "margin-bottom:22px" });
+  for (const [k, t] of [["tong", "Tổng quan"], ["noidung", "Nội dung"], ["gopy", "Ý tưởng"], ["ma", "Mã học sinh"], ["vaitro", "Vai trò"], ["xu", "Xu và thưởng"], ["solieu", "Số liệu"], ["kiemduyet", "Kiểm duyệt"]]) seg.append(h("button", { type: "button", role: "tab", class: AD.tab === k ? "on" : "", "aria-selected": String(AD.tab === k), text: t, onclick: () => { AD.tab = k; admShow(root); } }));
   w.append(seg);
   const box = h("div", { class: "stack" }); w.append(box);
-  ({ tong: admTong, noidung: admNoiDung, gopy: admGopY, ma: admMa, kiemduyet: admKD })[AD.tab](box, root);
+  ({ tong: admTong, noidung: admNoiDung, gopy: admGopY, ma: admMa, vaitro: B.XU.admVaiTro, xu: B.XU.admXu, solieu: B.XU.admSoLieu, kiemduyet: admKD })[AD.tab](box, root);
 }
 async function count(col) { const f = F(); try { if (f.getCountFromServer) return (await f.getCountFromServer(f.collection(f.db, col))).data().count; return (await f.getDocs(f.collection(f.db, col))).size; } catch (e) { return "–"; } }
 async function admTong(box) {
@@ -184,9 +184,28 @@ async function admMa(box) {
       return true;
     } catch (e) { msg(out, "Chưa lưu được mã.", "err"); }
   };
+  /* ---- Mã tham gia ngẫu nhiên 6 kí tự: chỉ lưu mã, khối và mã lớp ---- */
+  const LOPS = B.XU.LOPS, gKhoi = h("select", null, ...B.XU.KHOI.map(k => h("option", { value: k, text: "Khối " + k }))), gLop = h("select", null, ...LOPS.map(l => h("option", { value: l, text: l })));
+  const gSo = h("input", { type: "number", min: 1, max: 60, value: 40 }), gm = h("p", { class: "msg" }), gOut = h("div", { class: "stack" });
+  const ABC = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+  const taoMa = n => { const out = new Set(), u = new Uint32Array(6); let guard = 0; while (out.size < n && guard++ < n * 50) { crypto.getRandomValues(u); const ma = [...u].map(x => ABC[x % ABC.length]).join(""); if (!L.hl.has(ma) && !L.hs.has(ma)) out.add(ma); } return [...out]; };
+  const gBtn = h("button", { class: "btn sm", type: "button", text: "Tạo mã", onclick: async () => {
+    const n = B.int(+gSo.value, 1, 60, 40), ds = taoMa(n), khoi = +gKhoi.value, lop = gLop.value;
+    try {
+      const b = f.writeBatch(f.db); ds.forEach(ma => b.set(f.doc(f.db, "maHopLe", ma), { lop, khoi, at: Date.now() })); await b.commit();
+      msg(gm, "Đã tạo " + ds.length + " mã cho lớp " + lop + " (khối " + khoi + ").", "ok");
+      const tsv = ds.map(ma => ma + "\t" + khoi + "\t" + lop).join("\n");
+      gOut.replaceChildren(h("textarea", { rows: 6, readonly: true, text: "Mã\tKhối\tLớp\n" + tsv }),
+        h("button", { class: "btn-soft sm", type: "button", style: "align-self:flex-start", text: "Tải danh sách để giáo viên chủ nhiệm ghi họ tên (CSV)", onclick: () => B.saveFile("ma-tham-gia-" + lop + ".csv", "\ufeffma,khoi,lop,ho_ten_giao_vien_tu_dien\r\n" + ds.map(ma => ma + "," + khoi + "," + lop + ",").join("\r\n"), "text/csv;charset=utf-8") }));
+      await load();
+    } catch (e) { msg(gm, "Chưa tạo được mã.", "err"); }
+  } });
+  box.append(h("div", { class: "card stack" }, h("h3", { text: "Tạo mã tham gia ngẫu nhiên" }), h("p", { class: "hint", text: "Mỗi mã gồm 6 kí tự ngẫu nhiên (bỏ các kí tự dễ nhầm như O, 0, I, 1). Trang chỉ lưu mã, khối và mã lớp. Bảng nối mã với họ tên do giáo viên chủ nhiệm lớp đó giữ ngoài trang; nhóm nghiên cứu không giữ bảng này. Chỉ mã có khối và mã lớp L01–L24 mới dự đoán điểm được." }),
+    h("div", { class: "row3" }, h("label", null, "Khối", gKhoi), h("label", null, "Mã lớp", gLop), h("label", null, "Số mã", gSo)), gBtn, gm, gOut));
+
   const oneForm = h("form", { class: "code-add", novalidate: true }, h("label", null, "Mã mới", one), h("label", null, "Lớp", oneLop), h("button", { class: "btn sm", type: "submit", text: "Thêm mã" }));
   oneForm.onsubmit = async e => { e.preventDefault(); if (await save([[norm(one.value), oneLop.value.trim()]], m1)) { one.value = ""; one.focus(); } };
-  box.append(h("div", { class: "card stack" }, h("h3", { text: "Thêm một mã" }), h("p", { class: "hint", text: "Dùng khi có bạn mới tham gia hoặc cần cấp lại mã cho một bạn." }), oneForm, m1));
+  box.append(h("div", { class: "card stack" }, h("h3", { text: "Thêm một mã" }), h("p", { class: "hint", text: "Dùng khi cần một mã theo ý bạn. Để học sinh dự đoán điểm được, hãy bấm vào mã trong danh sách bên dưới và gắn khối, mã lớp L01–L24." }), oneForm, m1));
   box.append(h("div", { class: "card stack" }, h("h3", { text: "Phát nhiều mã" }), h("div", { class: "row3" }, h("label", null, "Tiền tố", pre), h("label", null, "Từ số", from), h("label", null, "Đến số", to)), h("label", null, "Lớp", lop),
     h("button", { class: "btn sm", type: "button", style: "align-self:flex-start", text: "Tạo dãy mã", onclick: () => { const a = +from.value, z = +to.value, w = String(z).length; if (!(a >= 1 && z >= a && z - a < 1000)) return msg(m, "Khoảng số không hợp lệ (tối đa 1000 mã mỗi lần).", "err"); const rows = []; for (let i = a; i <= z; i++) rows.push([(pre.value.trim().toUpperCase() + String(i).padStart(Math.max(2, w), "0")).replace(/[^A-Z0-9_-]/g, ""), lop.value.trim()]); save(rows, m); } }),
     bulk, h("button", { class: "btn-soft", type: "button", style: "align-self:flex-start", text: "Thêm từ danh sách", onclick: () => { const rows = bulk.value.split(/\r?\n/).map(l => l.split(/[,;\t]/).map(x => x.trim())).filter(r => r[0]).map(r => [norm(r[0]), r[1] || ""]); save(rows, m).then(ok => { if (ok) bulk.value = ""; }); } }), m));
@@ -258,9 +277,11 @@ async function admMa(box) {
       body.append(who);
     } else body.append(h("p", { class: "hint", text: "Chưa có học sinh nào nhận mã này." }));
     if (hl) {
-      const li = h("input", { type: "text", maxlength: 20, value: hl.lop || "", placeholder: "Chưa ghi lớp" });
-      const lf = h("form", { class: "code-add", novalidate: true }, h("label", null, "Lớp", li), h("button", { class: "btn-soft sm", type: "submit", text: "Lưu lớp" }));
-      lf.onsubmit = async e => { e.preventDefault(); try { await f.updateDoc(f.doc(f.db, "maHopLe", ma), { lop: li.value.trim() }); hl.lop = li.value.trim(); draw(); msg(dm, "Đã lưu lớp.", "ok"); } catch (er) { msg(dm, "Chưa lưu được.", "err"); } };
+      const lops = B.XU.LOPS.includes(hl.lop) || !hl.lop ? B.XU.LOPS : [hl.lop, ...B.XU.LOPS];
+      const li = h("select", { "aria-label": "Mã lớp" }, h("option", { value: "", text: "Chưa gắn lớp" }), ...lops.map(l => h("option", { value: l, text: B.XU.LOPS.includes(l) ? l : l + " (cũ, chưa dự đoán được)", selected: l === hl.lop ? true : null })));
+      const kh = h("select", { "aria-label": "Khối" }, h("option", { value: 0, text: "Chưa ghi khối" }), ...B.XU.KHOI.map(k => h("option", { value: k, text: "Khối " + k, selected: k === hl.khoi ? true : null })));
+      const lf = h("form", { class: "code-add", novalidate: true }, h("label", null, "Khối", kh), h("label", null, "Mã lớp", li), h("button", { class: "btn-soft sm", type: "submit", text: "Lưu" }));
+      lf.onsubmit = async e => { e.preventDefault(); try { await f.updateDoc(f.doc(f.db, "maHopLe", ma), { lop: li.value, khoi: +kh.value }); hl.lop = li.value; hl.khoi = +kh.value; draw(); msg(dm, "Đã lưu khối và lớp. Học sinh cần tải lại trang.", "ok"); } catch (er) { msg(dm, "Chưa lưu được.", "err"); } };
       body.append(lf);
     } else body.append(h("p", { class: "hint", text: "Học sinh tự đặt mã này khi chưa bật quy định chỉ nhận mã trong danh sách, nên mã không có trong danh sách phát." }));
     const acts = h("div", { class: "code-acts" });

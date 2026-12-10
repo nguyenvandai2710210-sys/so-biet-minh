@@ -209,6 +209,7 @@ function betacf(a, b, x) {
 }
 function ibeta(x, a, b) { if (x <= 0) return 0; if (x >= 1) return 1; const bt = Math.exp(lgamma(a + b) - lgamma(a) - lgamma(b) + a * Math.log(x) + b * Math.log(1 - x)); return x < (a + 1) / (a + b + 2) ? bt * betacf(a, b, x) / a : 1 - bt * betacf(b, a, 1 - x) / b; }
 function pValue(r, n) { const df = n - 2; if (df < 1 || r == null) return null; if (Math.abs(r) >= 1) return 0; const t2 = r * r * df / (1 - r * r); return ibeta(df / (df + t2), df / 2, 0.5); }
+B.STAT = { ibeta: (x, a, b) => ibeta(x, a, b), pValue: (r, n) => pValue(r, n) };
 function corr(pts) {
   const n = pts.length; if (n < 2) return { n, r: null };
   const mx = avg(pts.map(p => p.x)), my = avg(pts.map(p => p.y)); let sxx = 0, syy = 0, sxy = 0;

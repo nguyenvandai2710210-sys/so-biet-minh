@@ -1,4 +1,4 @@
-/* Nhóm Tự lực: ngọn lửa, thú cưng tập trung, đồng hồ cà chua, bầu trời ước mơ, ví xu. */
+/* Nhóm Tự lực: ngọn lửa, thú cưng tập trung, đồng hồ cà chua, bầu trời ước mơ (không phần nào sinh xu). */
 (() => {
 "use strict";
 const B = window.SBM, ND = window.ND, { $, h, s, frag, num, clamp, dm, dmy, todayKey, keyOf, parseKey, isKey, newId, msg, toast, armed, mmss, str, int, arr, pad, ttntLabel, hhmm } = B;
@@ -239,7 +239,8 @@ let ui = null, pick = { loai: "meo" }, lastSceneKey = "";
 function petInit(root) {
   root.append(frag(`<section class="band"><div class="in">
     <header class="sec-head reveal"><p class="kicker g">Thú cưng tập trung</p><h2>Ấp một quả trứng. Nuôi nó bằng thời gian tự học.</h2>
-    <p class="lede">Chọn một bạn nhỏ, đặt tên và thời gian học. Thú cưng lớn dần theo phần trăm thời gian bạn tập trung, qua 11 giai đoạn từ <b>quả trứng</b> đến khi <b>có con và rơi xu</b>. Đến giờ nghỉ, bạn được cho bé ăn và chơi cùng. Nếu bạn rời trang, bé sẽ <b>giận dỗi</b>, rồi <b>đói lả</b>; rời quá <b>5 phút</b> bé sẽ không qua khỏi.</p></header>
+    <p class="lede">Chọn một bạn nhỏ, đặt tên và thời gian học. Thú cưng lớn dần theo phần trăm thời gian bạn tập trung, qua 11 giai đoạn từ <b>quả trứng</b> đến khi <b>có gia đình</b>. Bé chỉ giúp bạn tập trung, <b>không sinh xu</b>: xu chỉ đến từ độ khớp giữa điểm dự đoán và điểm thật. Đến giờ nghỉ, bạn được cho bé ăn và chơi cùng. Nếu bạn rời trang, bé sẽ <b>giận dỗi</b>, rồi <b>đói lả</b>; rời quá <b>5 phút</b> bé sẽ không qua khỏi.</p></header>
+    <div class="card pet-mirror" data-r="mirror"></div>
     <div class="two even">
       <div class="card stack" data-r="setup">
         <h3>Chọn bạn đồng hành</h3>
@@ -267,7 +268,7 @@ function petInit(root) {
       <div class="card stack">
         <div class="card-head" style="margin:0"><h3>Gia đình thú cưng</h3><span class="hint" data-r="famSum"></span></div>
         <div class="family" data-r="family"></div>
-        <div><h3 style="font-size:17px;margin-bottom:8px">Phụ kiện đang đeo</h3><div class="acc-row" data-r="accs"></div><p class="hint" style="margin-top:8px">Đổi thêm phụ kiện trong <a href="#vi-xu">Ví xu và quà</a>.</p></div>
+        <div><h3 style="font-size:17px;margin-bottom:8px">Phụ kiện</h3><div class="acc-row" data-r="accs"></div><p class="hint" style="margin-top:8px">Phụ kiện chỉ để trang trí nên bạn chọn tự do, không tốn xu.</p></div>
       </div>
     </div></div></section>`));
   ui = {}; root.querySelectorAll("[data-r]").forEach(e => { ui[e.dataset.r] = e; });
@@ -276,7 +277,7 @@ function petInit(root) {
     b.onclick = () => { pick.loai = k; ui.species.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.k === k))); };
     ui.species.append(b);
   }
-  const upd = () => { const m = +ui.min.value; ui.minV.textContent = m + " phút"; ui.coinHint.textContent = m > 60 ? "Nhận chắc chắn " + coinsFor(m, true) + " xu" : "Nhận ngẫu nhiên 1–" + Math.min(5, Math.max(1, Math.ceil(m / 12))) + " xu"; };
+  const upd = () => { const m = +ui.min.value; ui.minV.textContent = m + " phút"; ui.coinHint.textContent = "Không sinh xu"; };
   ui.min.addEventListener("input", upd); upd();
   ui.go.onclick = () => {
     const ten = ui.name.value.trim() || ({ cho: "Mực", meo: "Mây", tho: "Bông", cao: "Lửa", gautruc: "Tròn" })[pick.loai];
@@ -291,23 +292,16 @@ function petInit(root) {
   let qt; ui.quit.onclick = () => { if (!ui.quit.dataset.a) { ui.quit.dataset.a = 1; ui.quit.textContent = "Bấm lần nữa, " + P.ten + " sẽ buồn và bỏ đi"; qt = setTimeout(() => { delete ui.quit.dataset.a; ui.quit.textContent = "Bỏ cuộc"; }, 3000); return; } clearTimeout(qt); delete ui.quit.dataset.a; ui.quit.textContent = "Bỏ cuộc"; endPet("bo"); };
   ui.again.onclick = () => { P = { on: false }; saveP(); petShow(); };
 }
-function coinsFor(m, sure) { return m > 60 ? 5 + Math.floor((m - 60) / 20) : (sure ? 0 : 1 + Math.floor(Math.random() * Math.min(5, Math.max(1, Math.ceil(m / 12))))); }
 function endPet(ket) {
   if (!P.on || P.ket) return;
   P.ket = ket; P.mode = "xong";
-  const xu = ket === "thanh" ? coinsFor(P.phut) : 0; P.xu = xu;
-  B.data.thuCung.gd.push({ id: newId(), loai: P.loai, ten: P.ten, phut: ket === "thanh" ? P.phut : Math.floor(focusSec() / 60), ngay: todayKey(), ket, xu });
+  B.data.thuCung.gd.push({ id: newId(), loai: P.loai, ten: P.ten, phut: ket === "thanh" ? P.phut : Math.floor(focusSec() / 60), ngay: todayKey(), ket, xu: 0 });
   B.save("thuCung"); releaseWake(); saveP();
-  if (xu) { B.coins.add(xu, "Nuôi " + P.ten + " " + P.phut + " phút"); B.chime(); }
+  if (ket === "thanh") B.chime();
   petShow();
-  if (ket === "thanh") { rainCoins(xu); toast(P.ten + " đã lớn, có gia đình và tặng bạn " + xu + " xu!"); }
+  if (ket === "thanh") toast(P.ten + " đã lớn và có gia đình. Cảm ơn bạn đã tập trung " + P.phut + " phút!");
   else if (ket === "chet") toast(P.ten + " đã không qua khỏi vì bạn rời đi quá 5 phút. Lần sau hãy ở lại cùng bé nhé.");
   else toast(P.ten + " buồn và bỏ đi rồi. Lần sau thử đặt thời gian ngắn hơn nhé.");
-}
-function rainCoins(n) {
-  const st = ui.stage, rain = h("div", { class: "coin-rain" });
-  for (let i = 0; i < Math.min(14, n * 2); i++) { const c = h("span", { class: "coin", text: "★", style: `left:${10 + Math.random() * 80}%;animation-delay:${(i * .12).toFixed(2)}s;--to:${st.clientHeight - 40}px` }); rain.append(c); }
-  st.append(rain); setTimeout(() => rain.remove(), 4500);
 }
 function renderFamily() {
   if (!ui) return;
@@ -318,18 +312,31 @@ function renderFamily() {
   for (const x of gd.slice().reverse().slice(0, 40)) {
     const sv = x.ket === "thanh" ? B.petSVG(x.loai, "happy", "") : B.petSVG(x.loai, x.ket === "chet" ? "dead" : "sleep", "");
     if (x.ket !== "thanh") sv.style.filter = "grayscale(.9) opacity(.6)";
-    ui.family.append(h("div", { class: "pc lift up", title: dmy(x.ngay) + " · " + x.phut + " phút" }, sv, h("b", { text: x.ten }), x.ket === "thanh" ? x.phut + " phút · +" + x.xu + " xu" : x.ket === "chet" ? "Đã mất" : "Đã bỏ đi"));
+    ui.family.append(h("div", { class: "pc lift up", title: dmy(x.ngay) + " · " + x.phut + " phút" }, sv, h("b", { text: x.ten }), x.ket === "thanh" ? x.phut + " phút" : x.ket === "chet" ? "Đã mất" : "Đã bỏ đi"));
   }
   ui.accs.replaceChildren();
   const v = B.data.vi;
-  if (!v.phuKien.length) ui.accs.append(h("span", { class: "hint", text: "Chưa có phụ kiện." }));
-  for (const id of v.phuKien) { const q = ND.quaTang.find(x => x.id === id); if (!q) continue; const b = h("button", { type: "button", "aria-pressed": String(v.deo === id), text: q.ten }); b.onclick = () => { v.deo = v.deo === id ? "" : id; B.save("vi"); lastSceneKey = ""; petTick(true); renderFamily(); }; ui.accs.append(b); }
+  for (const q of ND.quaTang) { const id = q.id; const b = h("button", { type: "button", "aria-pressed": String(v.deo === id), text: q.ten }); b.onclick = () => { v.deo = v.deo === id ? "" : id; B.save("vi"); lastSceneKey = ""; petTick(true); renderFamily(); }; ui.accs.append(b); }
+}
+/* Thú cưng làm hình ảnh phản hồi: khoẻ khi độ lệch trung bình của 4 bài gần nhất nhỏ, mệt khi liên tục đoán cao hơn điểm thật */
+function renderMirror() {
+  if (!ui || !ui.mirror) return;
+  const done = B.data.nc.baiKiemTra.filter(t => t.thucTe != null).sort((a, b) => (a.ngay || "").localeCompare(b.ngay || "")).slice(-4);
+  const gd = B.data.thuCung.gd, loai = gd.length ? gd[gd.length - 1].loai : pick.loai;
+  let face = "normal", ten = "Đang chờ", txt = "Khi bạn có điểm thật của bài kiểm tra đầu tiên (ở mục Dự đoán điểm), bé sẽ phản ánh bạn tự đánh giá sát đến đâu.";
+  if (done.length) {
+    const g = done.map(t => t.duDoan - t.thucTe), m = B.avg(g.map(Math.abs)), cao = g.filter(x => x > 0.5).length;
+    if (cao >= 3) { face = "sleep"; ten = "Mệt"; txt = "Trong " + done.length + " bài gần nhất, bạn đoán cao hơn điểm thật " + cao + " lần. Bé mệt vì cứ phải chạy theo kì vọng. Lần tới thử tự làm lại một câu khó trước khi dự đoán nhé."; }
+    else if (m <= 0.5) { face = "happy"; ten = "Khoẻ"; txt = "Độ lệch trung bình " + done.length + " bài gần nhất là " + B.num(m) + " điểm. Bạn biết khá rõ mình đang ở đâu, bé rất khoẻ."; }
+    else { ten = "Bình thường"; txt = "Độ lệch trung bình " + done.length + " bài gần nhất là " + B.num(m) + " điểm. Đoán sát hơn (dưới 0,5 điểm) để bé khoẻ lên."; }
+  }
+  ui.mirror.replaceChildren(h("div", { class: "pm-art" }, B.petSVG(loai, face, B.data.vi.deo)), h("div", null, h("p", { class: "kicker g", text: "Tấm gương độ tự biết mình" }), h("h3", { text: "Bé đang: " + ten }), h("p", { class: "hint", text: txt })));
 }
 function petShow() {
   if (!ui) return;
   ui.setup.hidden = P.on; ui.run.hidden = !P.on;
   if (P.on) { ui.title.textContent = P.ten + " · " + SPECIES[P.loai].ten; lastSceneKey = ""; petTick(true); }
-  renderFamily();
+  renderFamily(); renderMirror();
 }
 function petTick(force) {
   if (!P.on || P.mode === "xong") { if (force && ui && P.on) drawDone(); return; }
@@ -366,10 +373,10 @@ function drawDone() {
   const ok = P.ket === "thanh";
   ui.art.replaceChildren(scene({ loai: P.loai, ten: P.ten, stage: ok ? 9 : 4, mood: P.ket === "chet" ? "dead" : P.ket === "bo" ? "hungry" : "", act: "" }));
   ui.stage.classList.remove("night");
-  ui.stageName.textContent = ok ? "11/11 · Rơi xu" : P.ket === "chet" ? "Đã mất" : "Đã bỏ đi";
+  ui.stageName.textContent = ok ? "11/11 · Có gia đình" : P.ket === "chet" ? "Đã mất" : "Đã bỏ đi";
   ui.lbl.textContent = ok ? "Hoàn thành" : "Kết thúc"; ui.mood.hidden = true;
   ui.track.replaceChildren(); for (let i = 0; i < 10; i++) ui.track.append(h("i", { class: ok ? "done" : "" }));
-  ui.clock.textContent = ok ? "+" + P.xu + " xu" : "–";
+  ui.clock.textContent = ok ? P.phut + " phút" : "–";
   ui.note.textContent = ok ? P.ten + " đã trưởng thành, có bạn đời và có con. Cảm ơn bạn đã tập trung " + P.phut + " phút!" : P.ket === "chet" ? "Rời trang quá 5 phút khiến " + P.ten + " không qua khỏi. Hãy thử lại với thời gian ngắn hơn." : P.ten + " đã buồn và bỏ đi. Lần sau hãy chọn thời gian vừa sức hơn.";
   ui.breakBtns.hidden = true; ui.runBtns.hidden = true; ui.doneBtns.hidden = false;
 }
@@ -377,6 +384,7 @@ function handleReturn() {
   if (!P.on || !P.hiddenAt || P.mode === "xong") return;
   const away = Date.now() - P.hiddenAt; P.hiddenAt = null;
   if (P.mode === "nghi") { saveP(); return; }
+  if (P.mode === "hoc") P.start += away; // thời gian rời trang không được tính là thời gian tập trung
   if (away >= 300000) { saveP(); return endPet("chet"); }
   if (away >= 180000) { P.mood = "hungry"; P.moodUntil = 0; toast(P.ten + " đói lả vì bạn rời đi " + Math.round(away / 60000) + " phút. Đến giờ nghỉ hãy cho bé ăn nhé."); }
   else if (away >= 60000) { P.mood = "angry"; P.moodUntil = Date.now() + 120000; toast(P.ten + " đang giận dỗi vì bạn rời đi hơn 1 phút."); }
@@ -384,11 +392,11 @@ function handleReturn() {
   saveP(); lastSceneKey = ""; petTick(true);
 }
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "hidden") { if (P.on && P.mode !== "xong") { P.hiddenAt = Date.now(); saveP(); } }
+  if (document.visibilityState === "hidden") { if (P.on && P.mode !== "xong") { P.hiddenAt = Date.now(); saveP(); } caAn(); }
   else { handleReturn(); if (P.on && P.mode !== "xong") keepAwake(); }
 });
 B.view("thu-cung", { init: petInit, show() { petShow(); } });
-B.on("data", k => { if ((k === "thuCung" || k === "vi" || !k) && B.state.view === "thu-cung") renderFamily(); });
+B.on("data", k => { if ((k === "thuCung" || k === "vi" || k === "nc" || !k) && B.state.view === "thu-cung") { renderFamily(); renderMirror(); } });
 
 /* ================= ĐỒNG HỒ CÀ CHUA ================= */
 B.defData("caChua", d => { d = d && typeof d === "object" ? d : {}; const ca = {}; if (d.ngay && typeof d.ngay === "object") for (const [k, v] of Object.entries(d.ngay)) if (isKey(k)) ca[k] = int(v, 0, 99, 0); const c = d.caiDat || {}; return { ngay: ca, caiDat: { tap: int(c.tap, 5, 90, 25), nghi: int(c.nghi, 1, 30, 5), nghiDai: int(c.nghiDai, 5, 60, 15), vong: int(c.vong, 2, 8, 4) } }; });
@@ -403,7 +411,7 @@ B.miniTomato = miniTomato;
 function caInit(root) {
   const pts = []; for (let i = 0; i < 10; i++) { const r = i % 2 ? 9 : 30, a = -Math.PI / 2 + i * Math.PI / 5; pts.push((110 + r * Math.cos(a)).toFixed(1) + " " + (62 + r * Math.sin(a) * .62).toFixed(1)); }
   root.append(frag(`<section class="band alt"><div class="in">
-    <header class="sec-head reveal"><p class="kicker">Đồng hồ cà chua</p><h2>Một quả cà chua là một quãng tập trung.</h2><p class="lede">Học tập trung một quãng, nghỉ ngắn, rồi lặp lại. Sau vài quả cà chua, bạn được nghỉ dài. Tuỳ chỉnh thời gian cho hợp với bạn.</p></header>
+    <header class="sec-head reveal"><p class="kicker">Đồng hồ cà chua</p><h2>Một quả cà chua là một quãng tập trung.</h2><p class="lede">Học tập trung một quãng, nghỉ ngắn, rồi lặp lại. Sau vài quả cà chua, bạn được nghỉ dài. Đồng hồ <b>tự dừng khi bạn chuyển sang thẻ hay ứng dụng khác</b> và chờ bạn bấm Tiếp tục; đồng hồ không sinh xu.</p></header>
     <div class="two even"><div class="card stack pomo-card" data-q="card">
       <div class="card-head" style="margin:0"><h3>Quả cà chua hôm nay</h3><span class="hint" data-q="round"></span></div>
       <div class="seg pomo-seg" role="radiogroup" aria-label="Chế độ"><label><input type="radio" name="qmode" value="tap"><span>Tập trung</span></label><label><input type="radio" name="qmode" value="nghi"><span>Nghỉ ngắn</span></label><label><input type="radio" name="qmode" value="nghiDai"><span>Nghỉ dài</span></label></div>
@@ -443,6 +451,14 @@ function caShow() {
   qTick();
 }
 const root0 = () => qui && qui.card && qui.card.closest("section");
+/* Bộ đếm tự dừng khi trang bị ẩn (chuyển thẻ, thu nhỏ, khoá máy); học sinh phải tự bấm Tiếp tục khi quay lại */
+function caAn() {
+  if (!Q.running || Q.mode !== "tap") return;
+  if (qLeft() <= 0) return qDone();
+  Q.left = qLeft(); Q.running = false; Q.tuDung = true; saveQ(); qTick();
+}
+B.on("ready", () => { if (Q.tuDung) { Q.tuDung = false; saveQ(); } else if (Q.running && Q.mode === "tap" && document.visibilityState !== "visible") caAn(); });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && Q.tuDung) { Q.tuDung = false; saveQ(); toast("Đồng hồ cà chua đã tạm dừng khi bạn rời trang. Bấm Tiếp tục khi bạn sẵn sàng học tiếp.", 7000); } });
 function qSwitch(m) { Q.mode = m; Q.running = false; Q.left = null; saveQ(); qTick(); }
 function qDone() {
   Q.running = false; Q.left = null; saveQ(); B.chime();
@@ -549,36 +565,7 @@ function skyReplay() {
 }
 B.view("uoc-mo", { init: skyInit, show() { skyCheck(); skyList(); sky.eng.start(); skyReplay(); }, hide() { if (sky && sky.eng) sky.eng.stop(); } });
 
-/* ================= VÍ XU ================= */
-function accPreview(id) { return B.petSVG("meo", "happy", id); }
-function viInit(root) {
-  root.append(frag(`<section class="band"><div class="in">
-    <header class="sec-head reveal"><p class="kicker">Ví xu và quà</p><h2>Công sức thật, phần thưởng thật.</h2><p class="lede">Xu chỉ đến từ việc bạn tự học. <b>Mỗi món phụ kiện chỉ 5 xu</b>; 10 xu quay ngẫu nhiên <b>3 dẫn chứng, trích dẫn</b> trong mục Văn học.</p></header>
-    <div class="two"><div class="stack">
-      <div class="card"><div class="wallet-hero"><span class="coin">★</span><div><div class="v" data-w="xu">0</div><span class="hint">xu trong ví</span></div></div></div>
-      <div class="card"><h3 style="margin-bottom:10px">Cách nhận xu</h3>
-        <ul class="hist"><li><span>Nuôi thú cưng trên 60 phút</span><b>5–11 xu chắc chắn</b></li><li><span>Nuôi thú cưng từ 60 phút trở xuống</span><b>1–5 xu ngẫu nhiên</b></li><li><span>Đọc và đánh dấu đã xem hết mục “Dùng quá mức thì sao?”</span><b>10 xu, một lần</b></li><li><span>Tạo hồ sơ mới</span><b>3 tư liệu miễn phí</b></li></ul></div>
-      <div class="card"><h3 style="margin-bottom:10px">Lịch sử</h3><ul class="hist" data-w="hist"></ul></div>
-    </div><div class="stack">
-      <div class="card"><div class="card-head"><h3>Cửa hàng quà</h3><a href="#van-hoc">Quay tư liệu Văn học ›</a></div><div class="shop" data-w="shop"></div></div>
-    </div></div></div></section>`));
-}
-function viShow(root) {
-  const w = {}; root.querySelectorAll("[data-w]").forEach(e => { w[e.dataset.w] = e; });
-  const v = B.data.vi; w.xu.textContent = v.xu;
-  w.shop.replaceChildren();
-  for (const q of ND.quaTang) {
-    const own = v.phuKien.includes(q.id);
-    const btn = own ? h("button", { class: "btn-soft", type: "button", text: v.deo === q.id ? "Đang đeo · Tháo ra" : "Đeo cho thú cưng" }) : h("button", { class: "btn sm", type: "button", text: "Đổi " + q.gia + " xu" });
-    btn.onclick = () => { if (own) { v.deo = v.deo === q.id ? "" : q.id; B.save("vi"); viShow(root); return; } if (B.coins.spend(q.gia, "Đổi quà: " + q.ten)) { v.phuKien.push(q.id); v.deo = q.id; B.save("vi"); toast("Đã đổi " + q.ten + ". Thú cưng của bạn đang đeo món quà mới!"); viShow(root); } };
-    w.shop.append(h("div", { class: "item lift up" }, accPreview(q.id), h("b", { text: q.ten }), btn));
-  }
-  w.hist.replaceChildren();
-  if (!v.lichSu.length) w.hist.append(h("li", null, h("span", { class: "hint", text: "Chưa có giao dịch nào." })));
-  for (const x of v.lichSu.slice().reverse().slice(0, 30)) w.hist.append(h("li", null, h("span", { text: x.ly || "" }), h("span", { class: x.so > 0 ? "plus" : "minus", text: (x.so > 0 ? "+" : "") + x.so + " xu" })));
-}
-B.view("vi-xu", { init: viInit, show: viShow });
-B.on("data", k => { const v = B.state.view; if (v === "chuoi-ngay" && (k === "nc" || !k)) renderStreak(); if (v === "vi-xu" && (k === "vi" || !k)) B.rerender(); if (v === "ca-chua" && (k === "caChua" || !k) && qui) caShow(); if (v === "uoc-mo" && (k === "uocMo" || !k) && sky) skyList(); });
+B.on("data", k => { const v = B.state.view; if (v === "chuoi-ngay" && (k === "nc" || !k)) renderStreak(); if (v === "ca-chua" && (k === "caChua" || !k) && qui) caShow(); if (v === "uoc-mo" && (k === "uocMo" || !k) && sky) skyList(); });
 
 /* đồng hồ chung */
 let lastSec = 0;

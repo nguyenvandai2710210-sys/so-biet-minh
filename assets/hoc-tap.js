@@ -304,18 +304,20 @@ function vhShow(root) {
   const v = B.data.vi, all = pool(), owned = all.filter(x => v.moKhoa.includes(x.id)), locked = all.filter(x => !v.moKhoa.includes(x.id));
   const w = h("div", { class: "in" });
   root.replaceChildren(h("section", { class: "band" }, w));
-  w.append(head("Văn học · Nghị luận xã hội", "Dẫn chứng thật. Trích dẫn đúng.", "Kho dẫn chứng và trích dẫn có nguồn rõ ràng cho bài nghị luận xã hội, cùng các bài báo và nghiên cứu của các trường Đại học Sư phạm và Đại học Khoa học Xã hội và Nhân văn. Dùng xu để mở thêm dẫn chứng và trích dẫn."));
-  const reward = h("div", { class: "card reward", style: "margin-bottom:16px" }, h("div", null, h("h3", { text: "Đã mở " + owned.length + " / " + all.length + " dẫn chứng và trích dẫn" }), h("p", { class: "hint", text: "Mỗi lượt quay tốn 10 xu và mở ngẫu nhiên 3 mục chưa có. Bạn đang có " + v.xu + " xu." })));
+  w.append(head("Văn học · Nghị luận xã hội", "Dẫn chứng thật. Trích dẫn đúng.", "Kho dẫn chứng và trích dẫn có nguồn rõ ràng cho bài nghị luận xã hội, cùng các bài báo và nghiên cứu của các trường Đại học Sư phạm và Đại học Khoa học Xã hội và Nhân văn. Đổi xu trong Ví xu để mở thêm dẫn chứng và trích dẫn."));
+  const luot = B.XU && B.state.mode === "cloud" ? B.XU.luotMo() : [];
+  const reward = h("div", { class: "card reward", style: "margin-bottom:16px" }, h("div", null, h("h3", { text: "Đã mở " + owned.length + " / " + all.length + " dẫn chứng và trích dẫn" }), h("p", { class: "hint", text: luot.length ? "Bạn có " + luot.length + " lượt mở từ phần thưởng đã đổi." : "Xu đến từ độ khớp giữa điểm dự đoán và điểm thật. Đổi phần thưởng “mở dẫn chứng” trong Ví xu để có thêm lượt mở." })));
   const acts = h("div", { class: "chips", style: "gap:10px" });
   if (!v.chao) acts.append(h("button", { class: "btn", type: "button", text: "Nhận 3 tư liệu chào mừng", onclick: () => { v.chao = true; spin(3, true); } }));
-  acts.append(h("button", { class: "btn" + (v.chao ? "" : " ghost"), type: "button", disabled: locked.length ? null : true, text: locked.length ? "Quay 3 tư liệu · 10 xu" : "Bạn đã mở hết", onclick: () => { if (B.coins.spend(10, "Quay 3 tư liệu Văn học")) spin(3); } }));
+  if (luot.length) acts.append(h("button", { class: "btn", type: "button", disabled: locked.length ? null : true, text: locked.length ? "Mở " + luot[0].n + " tư liệu" : "Bạn đã mở hết", onclick: () => { v.daMo.push(luot[0].id); spin(luot[0].n); } }));
+  else acts.append(h("a", { class: "btn" + (v.chao ? "" : " ghost"), href: "#vi-xu", text: locked.length ? "Đổi xu lấy lượt mở" : "Bạn đã mở hết" }));
   reward.append(acts); w.append(reward);
   function spin(n, free) {
     const lk = pool().filter(x => !B.data.vi.moKhoa.includes(x.id)), got = shuffle(lk).slice(0, n);
     got.forEach(x => B.data.vi.moKhoa.push(x.id));
     VH.reveal = { got, free, at: Date.now() };
     B.save("vi"); vhShow(root);
-    toast(free ? "Bạn nhận được 3 tư liệu miễn phí!" : "Đã mở " + got.length + " tư liệu mới.");
+    toast(free ? "Bạn nhận được " + got.length + " tư liệu chào mừng!" : "Đã mở " + got.length + " tư liệu mới.");
   }
   if (VH.reveal) {
     const R = VH.reveal, fresh = Date.now() - R.at < 800, row = h("div", { class: "spin-row" });
@@ -428,11 +430,11 @@ B.defData("tuLieuXem", d => ({ ds: arr(d, "ds").filter(x => typeof x === "string
 const TL = { loc: "tatca" };
 const KIND = { video: "VIDEO", nghiencuu: "NGHIÊN CỨU", bao: "BÁO CHÍ" };
 function tlShow(root) {
-  const items = B.content("tuLieu"), seen = B.data.tuLieuXem.ds, v = B.data.vi;
+  const items = B.content("tuLieu"), seen = B.data.tuLieuXem.ds;
   const done = items.filter(x => seen.includes(x.id)).length;
   const w = h("div", { class: "in" }); root.replaceChildren(h("section", { class: "band alt" }, w));
   w.append(head("Tư liệu", "Dùng quá mức thì sao?", "Video, nghiên cứu và bài báo về hệ quả của việc lạm dụng TTNT tạo sinh. Mỗi mục có tóm tắt ngắn để bạn nắm ý chính. Liên kết mở ở thẻ mới, một số nguồn viết bằng tiếng nước ngoài."));
-  w.append(h("div", { class: "card reward", style: "margin-bottom:18px" }, h("div", { style: "flex:1;min-width:220px" }, h("h3", { text: v.thuongTuLieu ? "Bạn đã nhận 10 xu vì xem hết tư liệu" : "Xem hết " + items.length + " tư liệu để nhận 10 xu" }), h("div", { class: "fbar", style: "max-width:none;margin-top:10px" }, h("div", { class: "tr" }, h("i", { style: "width:" + Math.round(100 * done / Math.max(1, items.length)) + "%;--n1:#34c759;--n2:#00c7be" })), h("span", { class: "hint", text: "Đã xem " + done + " / " + items.length + ". Đánh dấu “Đã xem” sau khi đọc hoặc xem xong." })))));
+  w.append(h("div", { class: "card reward", style: "margin-bottom:18px" }, h("div", { style: "flex:1;min-width:220px" }, h("h3", { text: done >= items.length ? "Bạn đã xem hết " + items.length + " tư liệu" : "Bạn đã xem " + done + " trên " + items.length + " tư liệu" }), h("div", { class: "fbar", style: "max-width:none;margin-top:10px" }, h("div", { class: "tr" }, h("i", { style: "width:" + Math.round(100 * done / Math.max(1, items.length)) + "%;--n1:#34c759;--n2:#00c7be" })), h("span", { class: "hint", text: "Đã xem " + done + " / " + items.length + ". Đánh dấu “Đã xem” sau khi đọc hoặc xem xong." })))));
   const seg = h("div", { class: "seg filters", style: "max-width:560px;margin-bottom:22px" });
   for (const [k, t] of [["tatca", "Tất cả"], ["video", "Video"], ["nghiencuu", "Nghiên cứu"], ["bao", "Báo chí"]]) seg.append(h("label", null, h("input", { type: "radio", name: "tlloc", value: k, checked: TL.loc === k ? true : null, onchange: () => { TL.loc = k; tlShow(root); } }), h("span", { text: t })));
   w.append(seg);
@@ -442,8 +444,6 @@ function tlShow(root) {
     cb.onchange = () => {
       const d = B.data.tuLieuXem; if (cb.checked) { if (!d.ds.includes(r.id)) d.ds.push(r.id); } else d.ds = d.ds.filter(x => x !== r.id);
       B.save("tuLieuXem");
-      const all = B.content("tuLieu").every(x => B.data.tuLieuXem.ds.includes(x.id));
-      if (all && !B.data.vi.thuongTuLieu) { B.data.vi.thuongTuLieu = true; B.coins.add(10, "Xem hết tư liệu “Dùng quá mức thì sao?”"); toast("Tuyệt vời! Bạn đã xem hết tư liệu và nhận 10 xu."); }
       tlShow(root);
     };
     grid.append(h("article", { class: "card lift spot" }, h("span", { class: "kind " + r.loai, text: KIND[r.loai] || "" }), h("h3", { text: r.tieuDe }), h("p", { class: "src", text: r.nguon }), h("p", { text: r.y }), r.tie ? h("p", { class: "tie", text: r.tie }) : null,

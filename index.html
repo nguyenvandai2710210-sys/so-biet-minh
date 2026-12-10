@@ -11,9 +11,7 @@
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="assets/app.css">
-</head>
-<body>
+<link rel="stylesheet" href="assets/app.css?v=2.4">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <filter id="lgFilter" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
@@ -81,10 +79,10 @@
         <p class="lede">Trang giúp bạn so sánh <b>điểm bạn nghĩ mình sẽ được</b> với <b>điểm bạn thật sự đạt</b>, và xem việc dùng trí tuệ nhân tạo tạo sinh có làm khoảng cách đó lớn hơn hay không.</p>
       </header>
       <ol class="steps reveal">
-        <li class="card spot lift up"><span class="n">1</span><h3>Tạo hồ sơ</h3><p>Đăng nhập bằng Google (nếu trường đã bật) và nhập <b>mã tham gia</b> do nhóm nghiên cứu cấp. Không ghi họ tên thật.</p></li>
-        <li class="card spot lift up"><span class="n">2</span><h3>Dự đoán trước khi thi</h3><p>Trước bài kiểm tra, ghi môn học, mức bạn đã dùng trí tuệ nhân tạo khi ôn, điểm bạn dự đoán và bạn chắc chắn đến đâu.</p></li>
-        <li class="card spot lift up"><span class="n">3</span><h3>Nhập điểm thật</h3><p>Khi có điểm, nhập điểm thật vào bài đã ghi. Trang tự tính <b>độ lệch tự tin</b>. Bài kiểm tra từ thẻ ghi nhớ được ghi tự động.</p></li>
-        <li class="card spot lift up"><span class="n">4</span><h3>Giữ lửa mỗi ngày</h3><p>Ghi mức dùng trí tuệ nhân tạo khi làm bài tập để giữ <b>ngọn lửa</b>, nuôi thú cưng bằng thời gian tự học và nhận xu đổi quà.</p></li>
+        <li class="card spot lift up"><span class="n">1</span><h3>Nhận mã tham gia</h3><p>Đăng nhập bằng Google và nhập <b>mã 6 kí tự</b> do thầy cô chủ nhiệm phát. Trang chỉ lưu mã, khối và mã lớp, không lưu họ tên.</p></li>
+        <li class="card spot lift up"><span class="n">2</span><h3>Dự đoán T1 trước giờ làm bài</h3><p>Mở <a href="#du-doan">Dự đoán điểm</a>, chọn bài đã có trong lịch, nhập điểm dự đoán (bước 0,25), mức chắc chắn và một câu lí do. Đúng giờ bắt đầu, máy chủ khoá T1.</p></li>
+        <li class="card spot lift up"><span class="n">3</span><h3>T2, điểm thật và soi sau</h3><p>Làm xong thì ước lượng lại (T2 khoá khi lớp được trả bài hoặc sau 48 giờ). Có điểm thì nhập <b>điểm thật</b>, rồi viết một dòng “lần sau mình sẽ…”.</p></li>
+        <li class="card spot lift up"><span class="n">4</span><h3>Nhận xu theo độ khớp</h3><p>Đoán càng sát càng nhiều xu: tối đa 10 xu cho T1 và 5 xu cho T2, dù điểm cao hay thấp. Xu chờ đối chiếu 7 ngày rồi đổi được <a href="#vi-xu">tài nguyên học tập</a>.</p></li>
       </ol>
       <div class="card formula spot reveal">
         <p class="hint">Chỉ số chính của đề tài</p>
@@ -145,9 +143,9 @@
   <section class="band alt">
     <div class="in">
       <header class="sec-head reveal">
-        <p class="kicker b">Nhật ký bài kiểm tra</p>
-        <h2>Dự đoán trước. So sánh sau.</h2>
-        <p class="lede">Ghi dự đoán <b>trước khi biết điểm</b>, nếu không kết quả sẽ không còn chính xác. Chưa có điểm thì để trống ô điểm thật.</p>
+        <p class="kicker b">Bài tự ghi</p>
+        <h2>Tự theo dõi. Không sinh xu.</h2>
+        <p class="lede">Ghi những bài không có trong lịch của lớp (bài tập về nhà, đề tự luyện) để tự theo dõi. Ghi dự đoán <b>trước khi biết điểm</b>. Bài tự ghi <b>không sinh xu</b>: xu chỉ đến từ <a href="#du-doan">Dự đoán điểm</a>, nơi bài do thầy cô hoặc cán sự lập lịch và giờ được khoá theo máy chủ.</p>
       </header>
       <div class="two">
         <form class="card" id="fTest" novalidate>
@@ -324,6 +322,9 @@
 <section class="view" id="v-ca-chua"><div class="mount"></div></section>
 <section class="view" id="v-uoc-mo"><div class="mount"></div></section>
 <section class="view" id="v-vi-xu"><div class="mount"></div></section>
+<section class="view" id="v-du-doan"><div class="mount"></div></section>
+<section class="view" id="v-lich-kiem-tra"><div class="mount"></div></section>
+<section class="view" id="v-doi-chieu"><div class="mount"></div></section>
 
 <!-- ===================== HỌC TẬP ===================== -->
 <section class="view" id="v-the-ghi-nho"><div class="mount"></div></section>
@@ -360,20 +361,23 @@
 <div id="modalRoot"></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="assets/firebase-config.js"></script>
-<script src="assets/noi-dung.js"></script>
-<script src="assets/nha-van.js"></script>
-<script src="assets/core.js"></script>
-<script src="assets/bau-troi.js"></script>
-<script src="assets/kinh-long.js"></script>
-<script src="assets/nen-ve.js"></script>
-<script src="assets/nen.js"></script>
-<script src="assets/nghien-cuu.js"></script>
-<script src="assets/tu-luc.js"></script>
-<script src="assets/hoc-tap.js"></script>
-<script src="assets/nhat-ky.js"></script>
-<script src="assets/cong-dong.js"></script>
-<script src="assets/tai-khoan.js"></script>
+<script src="assets/firebase-config.js?v=2.4"></script>
+<script src="assets/noi-dung.js?v=2.4"></script>
+<script src="assets/nha-van.js?v=2.4"></script>
+<script src="assets/core.js?v=2.4"></script>
+<script src="assets/bau-troi.js?v=2.4"></script>
+<script src="assets/kinh-long.js?v=2.4"></script>
+<script src="assets/nen-ve.js?v=2.4"></script>
+<script src="assets/nen.js?v=2.4"></script>
+<script src="assets/nghien-cuu.js?v=2.4"></script>
+<script src="assets/tu-luc.js?v=2.4"></script>
+<script src="assets/hoc-tap.js?v=2.4"></script>
+<script src="assets/nhat-ky.js?v=2.4"></script>
+<script src="assets/cong-dong.js?v=2.4"></script>
+<script src="assets/xu.js?v=2.4"></script>
+<script src="assets/tai-khoan.js?v=2.4"></script>
 <script>SBM.start();</script>
+</head>
+<body>
 </body>
 </html>
