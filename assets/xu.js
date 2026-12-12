@@ -441,22 +441,18 @@ function bangXu() {
   return h("div", { class: "tbl" }, tb);
 }
 function cachTinh() {
-  const c = X.cfg();
-  return h("div", { class: "card stack" }, h("h3", { text: "Cách tính xu" }),
-    h("p", { class: "xu-eq", html: "d = |điểm dự đoán − điểm thật|<br>xu<sub>T1</sub> = max(0; làm tròn[" + c.t1 + " × (1 − (d ÷ " + num(c.chan) + ")²)])<br>xu<sub>T2</sub> = max(0; làm tròn[" + c.t2 + " × (1 − (d ÷ " + num(c.chan) + ")²)])" }),
-    bangXu(),
-    h("ul", { class: "hist" },
-      h("li", null, h("span", { text: "Đoán cao hay thấp hơn cùng một khoảng đều mất số xu như nhau, nên đoán thấp “cho an toàn” không có lợi." })),
-      h("li", null, h("span", { text: "Cách tốt nhất để có nhiều xu là báo đúng mức điểm bạn thật sự tin (quy tắc chấm điểm bậc hai)." })),
-      h("li", null, h("span", { text: "Xu không phụ thuộc điểm cao hay thấp: biết chắc mình được 6 điểm cũng nhận đủ " + c.t1 + " xu." })),
-      h("li", null, h("span", { text: "Xu ở trạng thái chờ 7 ngày. Khoảng " + Math.round(c.tiLe * 100) + "% bản ghi được rút ngẫu nhiên để thầy cô đối chiếu với sổ điểm." })),
-      h("li", null, h("span", { text: "Khai sai điểm thật: mất toàn bộ xu của tháng đó và mọi bài trong 2 tháng sau đều bị đối chiếu. Ba lần liền đoán trúng tuyệt đối cũng được đưa vào diện đối chiếu." })),
-      h("li", null, h("span", { text: "Thưởng tiến bộ " + c.tienBo + " xu khi độ lệch T1 trung bình của tháng giảm ít nhất 0,25 điểm so với tháng trước (mỗi tháng ít nhất 3 bài, dự đoán ít nhất 80% số bài đã lập lịch)." })),
-      h("li", null, h("span", { text: "Thời gian bấm giờ, thú cưng và chuỗi ngày vẫn để bạn tự theo dõi, nhưng không sinh xu." }))));
+  const nhac = [
+    ["Đoán đúng sức mình", "Hãy ghi mức điểm bạn thật sự tin, không đoán cao cho vui, cũng không đoán thấp cho chắc."],
+    ["Trung thực với điểm thật", "Thầy cô sẽ đối chiếu ngẫu nhiên với sổ điểm. Khai sai sẽ mất xu của cả tháng."],
+    ["Xu để học tốt hơn", "Xu đổi được thành tài liệu và buổi hỏi đáp, không phải để khoe."],
+    ["Điểm thấp vẫn có xu", "Biết rõ mình đang ở đâu mới là điều quan trọng."]
+  ];
+  return h("div", { class: "card stack" }, h("h3", { text: "Lời nhắc nhỏ" }),
+    h("ul", { class: "xu-nhac" }, ...nhac.map(([t, d]) => h("li", null, h("b", { text: t }), h("span", { text: d })))));
 }
 function viShow(root) {
   const w = h("div", { class: "in" }); root.replaceChildren(h("section", { class: "band" }, w));
-  w.append(head("Ví xu", "Xu đến từ việc biết đúng mình.", "Xu chỉ đến từ độ khớp giữa điểm bạn dự đoán và điểm thật. Trình duyệt không gửi số xu lên máy chủ: ví được tính lại từ các bản ghi đã khoá giờ, nên ai mở ra cũng thấy cùng một con số."));
+  w.append(head("Ví xu", "Biết mình, rồi học tiếp.", "Bạn đoán điểm càng sát với điểm thật thì càng có nhiều xu. Dùng xu để đổi lấy những thứ giúp bạn học tốt hơn."));
   if (S.mode !== "cloud" || !S.user) { w.append(h("div", { class: "two" }, h("div", { class: "stack" }, B.gate("Đăng nhập để có ví xu", "Ví xu gắn với tài khoản và mã tham gia của bạn.")), h("div", { class: "stack" }, cachTinh()))); return; }
   const body = h("div", null, h("p", { class: "hint", text: "Đang tính ví xu…" })); w.append(body);
   taiCuaToi().then(() => { if (S.view === "vi-xu" && body.isConnected) viDraw(body); });
@@ -465,29 +461,29 @@ function viDraw(body) {
   const kq = ME.kq || tinh(ME.recs, ME.doi, ME.lich);
   body.replaceChildren();
   body.append(h("div", { class: "card", style: "margin-bottom:16px" }, h("div", { class: "wallet-hero" }, h("span", { class: "coin", text: "★" }), h("div", null, h("div", { class: "v", text: String(kq.soDu) }), h("span", { class: "hint", text: "xu dùng được" }))),
-    h("p", { class: "hint", style: "margin-top:10px", text: "Chính thức " + kq.chinhThuc + " · thưởng tiến bộ " + kq.tienBo + " · đã đổi " + kq.daDoi + " · đang chờ đối chiếu " + kq.cho + " xu" + (kq.phat.length ? " · tháng bị trừ xu: " + kq.phat.map(tenThang).join(", ") : "") })));
+    kq.cho ? h("p", { class: "hint", style: "margin-top:10px", text: "Còn " + kq.cho + " xu đang chờ thầy cô xác nhận." }) : null));
+  body.append(h("div", { style: "margin-bottom:16px" }, doiThuongCard(kq)));
   const left = h("div", { class: "stack" }), right = h("div", { class: "stack" });
   body.append(h("div", { class: "two" }, left, right));
   left.append(cachTinh());
-  right.append(doiThuongCard(kq));
   /* Sổ xu */
   const so = h("div", { class: "card stack" }, h("h3", { text: "Sổ xu" }));
   const items = [];
   for (const x of kq.rows) if (x.th != null) items.push([x.T, x.r.mon + " · " + ngayNgan(x.T), (x.biPhat || x.tt === "khongKhop" ? 0 : x.xu), ttChip(x)]);
-  for (const t of kq.thuong) items.push([Date.parse(congThang(t.m, 1) + "-01T00:00:00+07:00"), "Thưởng tiến bộ " + tenThang(t.m) + " (lệch " + num(t.mP) + " → " + num(t.mA) + ", dự đoán " + Math.round(t.phu * 100) + "% số bài)", t.xu, h("span", { class: "chip " + (t.ok ? "ok" : ""), text: t.ok ? "Đã cộng" : "Chưa đạt" })]);
+  for (const t of kq.thuong) items.push([Date.parse(congThang(t.m, 1) + "-01T00:00:00+07:00"), "Thưởng tiến bộ " + tenThang(t.m), t.xu, h("span", { class: "chip " + (t.ok ? "ok" : ""), text: t.ok ? "Đã cộng" : "Chưa đạt" })]);
   for (const d of ME.doi) items.push([ms(d.at), "Đổi: " + d.ten, -(d.trangThai === "tuChoi" ? 0 : d.gia), h("span", { class: "chip " + (d.trangThai === "daTrao" ? "ok" : d.trangThai === "tuChoi" ? "bad" : "warn"), text: d.trangThai === "daTrao" ? "Đã trao" : d.trangThai === "tuChoi" ? "Bị từ chối, đã hoàn xu" : "Chờ trao" })]);
   items.sort((a, b) => b[0] - a[0]);
   const ul = h("ul", { class: "hist" });
   if (!items.length) ul.append(h("li", null, h("span", { class: "hint", text: "Chưa có giao dịch nào. Hãy dự đoán bài kiểm tra đầu tiên ở mục Dự đoán điểm." })));
   for (const [, t, n, chip] of items.slice(0, 60)) ul.append(h("li", null, h("span", { text: t }), h("span", { class: "xu-ln" }, chip, h("b", { class: n > 0 ? "plus" : n < 0 ? "minus" : "", text: (n > 0 ? "+" : "") + n + " xu" }))));
   so.append(ul);
-  body.append(so);
+  right.append(so);
 }
 function doiThuongCard(kq) {
   const cat = X.catalog(), box = h("div", { class: "card stack" }, h("div", { class: "card-head", style: "margin:0" }, h("h3", { text: "Đổi thưởng" }), h("a", { href: "#van-hoc", text: "Tư liệu Văn học ›" })));
-  box.append(h("p", { class: "hint", text: "Xu đổi được thành tài nguyên phục vụ chính việc học, không đổi thành vật phẩm trang trí. Mức xu và danh mục do nhà trường và giáo viên quyết định." }));
+  box.append(h("p", { class: "hint", text: "Phần thưởng đều là tài nguyên cho việc học." }));
   const list = cat || PT_GOI_Y;
-  if (!cat) box.append(h("p", { class: "demo-note", text: "Nhóm nghiên cứu chưa công bố danh mục phần thưởng; mức xu và phần thưởng sẽ được cập nhật sau. Bên dưới là danh mục gợi ý." }));
+  if (!cat) box.append(h("p", { class: "demo-note", text: "Phần thưởng và mức xu sẽ được cập nhật sau." }));
   const grid = h("div", { class: "xu-shop" });
   for (const [k, p] of Object.entries(list).sort((a, b) => a[1].gia - b[1].gia)) {
     const du = kq.soDu >= p.gia, m = h("p", { class: "msg" });
