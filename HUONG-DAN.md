@@ -1,4 +1,4 @@
-# Hướng dẫn cài đặt Sổ Biết Mình 2.4
+# Hướng dẫn cài đặt Sổ Biết Mình 2.5
 
 Bộ file gồm:
 
@@ -108,6 +108,15 @@ Một số nhà văn chưa có ảnh chân dung được phép dùng tự do tr�
 2. Đặt ảnh vào thư mục `assets/anh/`, tên tệp trùng mã nhà văn trong `assets/nha-van.js` (ví dụ `thach-lam.jpg`).
 3. Mở `assets/nha-van.js`, thêm một dòng vào `ND.anhNguon`, ví dụ:
    `"thach-lam": { "tacGia": "Tên người chụp", "giayPhep": "Giấy phép", "url": "đường dẫn nguồn" },`
+
+## Có gì mới ở 2.5
+
+- **Điểm từng câu**: khi lập lịch, giáo viên hoặc cán sự có thể nhập điểm tối đa của từng câu (2 đến 10 câu, tổng bằng 10, ví dụ `1; 1; 2; 3; 3`). Học sinh ước lượng T2 và nhập điểm thật theo từng câu, rồi xem hai con số cạnh nhau. Bỏ trống ô này thì bài vận hành như bản 2.4.
+- **Tiêu chí chấm**: sau khi bấm **Đánh dấu đã trả bài**, bấm **Thêm tiêu chí** để tiêu chí của từng câu hiện dưới điểm câu đó. Máy chủ từ chối tiêu chí ghi trước khi trả bài. Nếu lớp khác sắp làm cùng đề, hãy đợi lớp đó làm xong.
+- **Hỏi ngược** (Nghiên cứu → Hỏi ngược): bốn bước dùng công cụ trí tuệ nhân tạo, kèm nút sao chép câu lệnh.
+- **CSV** có thêm hai cột `t2_tung_cau` và `diem_that_tung_cau`.
+
+**Phải dán lại toàn bộ `firebase/firestore.rules`** (Bước 4) thì phần điểm từng câu mới dùng được. Chưa dán, trang vẫn chạy như bản 2.4 và báo khi giáo viên nhập điểm từng câu. Các bản ghi cũ không bị ảnh hưởng.
 
 ## Có gì mới ở 2.4
 

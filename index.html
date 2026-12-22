@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="assets/app.css?v=2.4.2">
+<link rel="stylesheet" href="assets/app.css?v=2.5.0">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <filter id="lgFilter" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
@@ -81,9 +81,17 @@
       <ol class="steps reveal">
         <li class="card spot lift up"><span class="n">1</span><h3>Nhận mã tham gia</h3><p>Đăng nhập bằng Google và nhập <b>mã 6 ký tự</b> do thầy cô chủ nhiệm phát. Trang chỉ lưu mã, khối và mã lớp, không lưu họ tên.</p></li>
         <li class="card spot lift up"><span class="n">2</span><h3>Dự đoán T1 trước giờ làm bài</h3><p>Mở <a href="#du-doan">Dự đoán điểm</a>, chọn bài đã có trong lịch, nhập điểm dự đoán (bước 0,25), mức chắc chắn và một câu lý do. Đúng giờ bắt đầu, máy chủ khoá T1.</p></li>
-        <li class="card spot lift up"><span class="n">3</span><h3>T2, điểm thật và soi sau</h3><p>Làm xong thì ước lượng lại (T2 khoá khi lớp được trả bài hoặc sau 48 giờ). Có điểm thì nhập <b>điểm thật</b>, rồi viết một dòng “lần sau mình sẽ…”.</p></li>
+        <li class="card spot lift up"><span class="n">3</span><h3>T2 và điểm thật từng câu</h3><p>Làm xong thì ước lượng lại (T2 khoá khi lớp được trả bài hoặc sau 48 giờ). Nhận bài về thì nhập <b>điểm thật</b>. Nếu thầy cô trả điểm từng câu, bạn sẽ thấy ước lượng của mình đặt cạnh điểm thật và tiêu chí chấm của từng câu.</p></li>
         <li class="card spot lift up"><span class="n">4</span><h3>Nhận xu theo độ khớp</h3><p>Đoán càng sát càng nhiều xu: tối đa 10 xu cho T1 và 5 xu cho T2, dù điểm cao hay thấp. Xu chờ đối chiếu 7 ngày rồi đổi được <a href="#vi-xu">tài nguyên học tập</a>.</p></li>
       </ol>
+      <div class="card spot reveal" style="margin-top:16px">
+        <h3>Khi học cùng công cụ trí tuệ nhân tạo, tự kiểm tra ba lần</h3>
+        <ul class="xu-nhac" style="margin-top:14px">
+          <li><b>Trước khi mở công cụ</b><span>Tự làm trước, dù chỉ được vài dòng, rồi ghi điểm bạn đoán mình sẽ được.</span></li>
+          <li><b>Trong khi dùng</b><span>Nhờ công cụ hỏi ngược lại bài làm của bạn thay vì xin lời giải. Câu lệnh mẫu có ở mục <a href="#hoi-nguoc">Hỏi ngược</a>.</span></li>
+          <li><b>Vài ngày sau</b><span>Tự làm lại khi không có công cụ, rồi so với điểm thật.</span></li>
+        </ul>
+      </div>
       <div class="card formula spot reveal">
         <p class="hint">Chỉ số chính của đề tài</p>
         <p class="eq">Độ lệch tự tin = <span class="grad">Điểm dự đoán − Điểm thật</span></p>
@@ -323,6 +331,7 @@
 <section class="view" id="v-uoc-mo"><div class="mount"></div></section>
 <section class="view" id="v-vi-xu"><div class="mount"></div></section>
 <section class="view" id="v-du-doan"><div class="mount"></div></section>
+<section class="view" id="v-hoi-nguoc"><div class="mount"></div></section>
 <section class="view" id="v-lich-kiem-tra"><div class="mount"></div></section>
 <section class="view" id="v-doi-chieu"><div class="mount"></div></section>
 
@@ -361,21 +370,21 @@
 <div id="modalRoot"></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="assets/firebase-config.js?v=2.4.2"></script>
-<script src="assets/noi-dung.js?v=2.4.2"></script>
-<script src="assets/nha-van.js?v=2.4.2"></script>
-<script src="assets/core.js?v=2.4.2"></script>
-<script src="assets/bau-troi.js?v=2.4.2"></script>
-<script src="assets/kinh-long.js?v=2.4.2"></script>
-<script src="assets/nen-ve.js?v=2.4.2"></script>
-<script src="assets/nen.js?v=2.4.2"></script>
-<script src="assets/nghien-cuu.js?v=2.4.2"></script>
-<script src="assets/tu-luc.js?v=2.4.2"></script>
-<script src="assets/hoc-tap.js?v=2.4.2"></script>
-<script src="assets/nhat-ky.js?v=2.4.2"></script>
-<script src="assets/cong-dong.js?v=2.4.2"></script>
-<script src="assets/xu.js?v=2.4.2"></script>
-<script src="assets/tai-khoan.js?v=2.4.2"></script>
+<script src="assets/firebase-config.js?v=2.5.0"></script>
+<script src="assets/noi-dung.js?v=2.5.0"></script>
+<script src="assets/nha-van.js?v=2.5.0"></script>
+<script src="assets/core.js?v=2.5.0"></script>
+<script src="assets/bau-troi.js?v=2.5.0"></script>
+<script src="assets/kinh-long.js?v=2.5.0"></script>
+<script src="assets/nen-ve.js?v=2.5.0"></script>
+<script src="assets/nen.js?v=2.5.0"></script>
+<script src="assets/nghien-cuu.js?v=2.5.0"></script>
+<script src="assets/tu-luc.js?v=2.5.0"></script>
+<script src="assets/hoc-tap.js?v=2.5.0"></script>
+<script src="assets/nhat-ky.js?v=2.5.0"></script>
+<script src="assets/cong-dong.js?v=2.5.0"></script>
+<script src="assets/xu.js?v=2.5.0"></script>
+<script src="assets/tai-khoan.js?v=2.5.0"></script>
 <script>SBM.start();</script>
 </head>
 <body>
