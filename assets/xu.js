@@ -10,20 +10,20 @@ const X = B.XU = {};
 
 /* ================= HẰNG SỐ VÀ CẤU HÌNH ================= */
 const MD = { chan: 2, t1: 10, t2: 5, tiLe: 0.2, tienBo: 10 };
-const NGUONG = 0.5;          // thiên lệch lớn hơn 0,5 điểm là một lần quá tự tin (khớp Câu 30 phiếu khảo sát)
+const NGUONG = 0.5;          // thiên lệch lớn hơn 0,5 điểm là một lần quá tự tin (cùng ngưỡng với thử nghiệm 15 phút trong báo cáo)
 const GIAM_TIEN_BO = 0.25;   // độ lệch T1 trung bình phải giảm ít nhất 0,25 điểm so với tháng trước
 const CHO = 7 * 864e5;       // bản ghi không bị rút mẫu tự thành chính thức sau 7 ngày
 const KHOA_T2 = 48 * 3600e3; // T2 khoá sau 48 giờ hoặc khi lớp đã được trả bài
 const LOPS = Array.from({ length: 24 }, (_, i) => "L" + pad(i + 1));
 const KHOI = [10, 11, 12];
-const HINH_THUC = ["Kiểm tra 15 phút", "Kiểm tra thường xuyên", "Giữa học kì", "Cuối học kì", "Thực hành", "Thuyết trình"];
+const HINH_THUC = ["Kiểm tra 15 phút", "Kiểm tra thường xuyên", "Giữa học kỳ", "Cuối học kỳ", "Thực hành", "Thuyết trình"];
 const TUTIN = { 1: "Rất không chắc", 2: "Không chắc lắm", 3: "Tạm chắc chắn", 4: "Khá chắc chắn", 5: "Rất chắc chắn" };
 /* Danh mục gợi ý theo tài liệu cơ chế; mức xu cuối cùng do nhà trường và giáo viên quyết định trong trang Quản trị. */
 const PT_GOI_Y = {
   dc: { ten: "Mở 3 dẫn chứng, trích dẫn Văn học", gia: 30, tuDong: true, moTuLieu: 3, moTa: "Mở ngay 3 mục ngẫu nhiên trong kho dẫn chứng, trích dẫn của phần Văn học." },
   hoi: { ten: "Mười phút hỏi đáp về chính lỗi sai của mình", gia: 50, tuDong: false, moTuLieu: 0, moTa: "Với giáo viên hoặc bạn học giỏi. Nhóm nghiên cứu sẽ liên hệ để hẹn giờ." },
   chuDe: { ten: "Ưu tiên chọn chủ đề thuyết trình nhóm", gia: 80, tuDong: false, moTuLieu: 0, moTa: "Dùng một lần cho một bài thuyết trình nhóm, khi giáo viên bộ môn đồng ý." },
-  giay: { ten: "Giấy ghi nhận “Biết mình” cuối học kì", gia: 120, tuDong: false, moTuLieu: 0, moTa: "Nếu nhà trường đồng ý cấp." }
+  giay: { ten: "Giấy ghi nhận “Biết mình” cuối học kỳ", gia: 120, tuDong: false, moTuLieu: 0, moTa: "Nếu nhà trường đồng ý cấp." }
 };
 const numOr = (v, d, a, b) => typeof v === "number" && isFinite(v) && v >= a && v <= b ? v : d;
 X.cfg = () => {
@@ -61,7 +61,7 @@ function conLai(t) {
 const xuOf = (d, max, chan) => Math.max(0, Math.round(max * (1 - (d / chan) * (d / chan)) + 1e-9));
 X.xuOf = xuOf;
 
-/* Suy ra trạng thái và số xu của từng bản ghi của MỘT học sinh. lich: lịch kiểm tra của lớp (để tính tỉ lệ dự đoán). */
+/* Suy ra trạng thái và số xu của từng bản ghi của MỘT học sinh. lich: lịch kiểm tra của lớp (để tính tỷ lệ dự đoán). */
 function tinh(recs, doi, lich, now) {
   const c = X.cfg(); now = now || Date.now();
   const list = recs.slice().sort((a, b) => ms(a.batDau) - ms(b.batDau));
@@ -133,7 +133,7 @@ function pearson(x, y) {
   for (let i = 0; i < n; i++) { const a = x[i] - mx, b = y[i] - my; sxx += a * a; syy += b * b; sxy += a * b; }
   return sxx && syy ? sxy / Math.sqrt(sxx * syy) : null;
 }
-/* Hệ số Spearman: tương quan Pearson trên thứ hạng (xử lí hạng trùng bằng hạng trung bình); p hai phía theo phân phối t với n − 2 bậc tự do. */
+/* Hệ số Spearman: tương quan Pearson trên thứ hạng (xử lý hạng trùng bằng hạng trung bình); p hai phía theo phân phối t với n − 2 bậc tự do. */
 function spearman(x, y) {
   const n = x.length; const r = n >= 3 ? pearson(ranks(x), ranks(y)) : null;
   return { n, r, p: r == null || !B.STAT ? null : B.STAT.pValue(r, n) };
@@ -272,7 +272,7 @@ function ddShow(root) {
 }
 function nhanMa(box) {
   const inp = h("input", { type: "text", maxlength: 20, placeholder: "Ví dụ K7M2QX", autocomplete: "off" }), m = h("p", { class: "msg" });
-  const f = h("form", { class: "card stack", novalidate: true }, h("h3", { text: "Nhập mã tham gia" }), h("p", { class: "hint", text: "Mã gồm 6 kí tự do thầy cô chủ nhiệm phát. Trang chỉ lưu mã, khối và mã lớp của bạn, không lưu họ tên. Mỗi mã chỉ gắn với một tài khoản." }), inp, h("button", { class: "btn sm", type: "submit", text: "Nhận mã", style: "align-self:flex-start" }), m);
+  const f = h("form", { class: "card stack", novalidate: true }, h("h3", { text: "Nhập mã tham gia" }), h("p", { class: "hint", text: "Mã gồm 6 ký tự do thầy cô chủ nhiệm phát. Trang chỉ lưu mã, khối và mã lớp của bạn, không lưu họ tên. Mỗi mã chỉ gắn với một tài khoản." }), inp, h("button", { class: "btn sm", type: "submit", text: "Nhận mã", style: "align-self:flex-start" }), m);
   f.onsubmit = async e => {
     e.preventDefault(); const ma = inp.value.trim().toUpperCase().replace(/\s+/g, "");
     if (!/^[A-Z0-9_-]{2,20}$/.test(ma)) return msg(m, "Mã gồm chữ không dấu và số.", "err");
@@ -352,13 +352,13 @@ function formT1(l) {
   const f = h("form", { class: "xu-form", novalidate: true },
     h("label", null, "Điểm bạn dự đoán (thang 10, bước 0,25)", diem),
     h("div", { class: "lbl" }, h("span", { text: "Bạn chắc chắn đến đâu?" }), cc, ccLab),
-    h("label", null, "Một câu lí do", ly),
+    h("label", null, "Một câu lý do", ly),
     h("div", { class: "lbl" }, h("span", { text: "Khi ôn bài này, bạn đã dựa vào trí tuệ nhân tạo bao nhiêu?" }), tt, ttLab),
     h("p", { class: "hint", text: "Sau khi khoá, bạn không sửa được nữa. Máy chủ từ chối mọi dự đoán T1 gửi đến sau giờ bắt đầu." }), go, m);
   f.onsubmit = async e => {
     e.preventDefault();
     const d = docDiem(diem.value); if (d == null) return msg(m, "Nhập điểm từ 0 đến 10, theo bước 0,25 (ví dụ 7,25 hoặc 8,5).", "err");
-    if (!ly.value.trim()) return msg(m, "Viết một câu lí do ngắn cho dự đoán của bạn.", "err");
+    if (!ly.value.trim()) return msg(m, "Viết một câu lý do ngắn cho dự đoán của bạn.", "err");
     if (ms(l.batDau) <= Date.now()) return msg(m, "Đã đến giờ làm bài nên không dự đoán T1 được nữa.", "err");
     go.disabled = true;
     const fb = F(), chac = +((f.querySelector('input[type=radio]:checked') || { value: 3 }).value);
@@ -419,7 +419,7 @@ function baiKetQua(x) {
   if (x.d2 != null) ln.push("T2 " + num(r.t2.diem) + ", lệch " + num(x.d2) + " → " + x.x2 + " xu");
   if (x.d1 != null && x.d2 != null) ln.push(x.d2 < x.d1 ? "làm bài xong bạn đã tự điều chỉnh sát hơn " + num(x.d1 - x.d2) + " điểm" : x.d2 > x.d1 ? "sau khi làm bài bạn lại đoán xa hơn" : "T1 và T2 lệch như nhau");
   row.append(h("div", { class: "xu-sub" }, h("span", { text: ln.join(" · ") || "Không có dự đoán nào" }), h("b", { text: (x.biPhat || x.tt === "khongKhop" ? 0 : x.xu) + " xu" }), ttChip(x)));
-  if (r.t1 && r.t1.lyDo) row.append(h("p", { class: "hint", text: "Lí do lúc dự đoán: “" + r.t1.lyDo + "”" }));
+  if (r.t1 && r.t1.lyDo) row.append(h("p", { class: "hint", text: "Lý do lúc dự đoán: “" + r.t1.lyDo + "”" }));
   const inp = h("input", { type: "text", maxlength: 300, placeholder: "Lần sau mình sẽ…", value: r.soiSau || "" }), m = h("p", { class: "msg" });
   const f = h("form", { class: "xu-inline", novalidate: true }, inp, h("button", { class: "btn-soft sm", type: "submit", text: r.soiSau ? "Sửa" : "Lưu" }), m);
   f.onsubmit = async e => {
@@ -654,7 +654,7 @@ function dcDraw(box, recs, reload) {
     tb.append(h("tr", null, h("td", null, h("b", { text: r.ma })), h("td", { text: r.mon }), h("td", { text: ngayGio(ms(r.batDau)) }), h("td", { class: "num", text: num(r.thuc.diem) }), h("td", { text: bb.get(r.id) || "Rút ngẫu nhiên" }),
       h("td", null, h("div", { class: "xu-dc" }, h("button", { class: "btn-soft sm", type: "button", text: "Khớp", onclick: set("khop") }), armed("Không khớp", "Đánh dấu không khớp", set("khongKhop"), "btn-soft sm danger"), dm))));
   }
-  box.append(h("div", { class: "card stack" }, h("h3", { text: "Cần đối chiếu với sổ điểm" }), can.length ? h("div", { class: "tbl" }, h("table", null, h("thead", null, h("tr", null, ...["Mã", "Môn", "Ngày kiểm tra", "Điểm học sinh khai", "Lí do", ""].map(t => h("th", { text: t })))), tb)) : h("p", { class: "hint", text: "Không có bản ghi nào cần đối chiếu." })));
+  box.append(h("div", { class: "card stack" }, h("h3", { text: "Cần đối chiếu với sổ điểm" }), can.length ? h("div", { class: "tbl" }, h("table", null, h("thead", null, h("tr", null, ...["Mã", "Môn", "Ngày kiểm tra", "Điểm học sinh khai", "Lý do", ""].map(t => h("th", { text: t })))), tb)) : h("p", { class: "hint", text: "Không có bản ghi nào cần đối chiếu." })));
   if (xong.length) {
     const tb2 = h("tbody");
     for (const r of xong.slice(0, 40)) tb2.append(h("tr", null, h("td", { text: r.ma }), h("td", { text: r.mon }), h("td", { text: ngayNgan(ms(r.batDau)) }), h("td", { class: "num", text: num(r.thuc.diem) }), h("td", null, h("span", { class: "chip " + (r.doiChieu === "khop" ? "ok" : "bad"), text: r.doiChieu === "khop" ? "Khớp" : "Không khớp" })),
@@ -693,16 +693,16 @@ function soLieu(box, recsAll, lichAll, opts) {
     const sp = spearman(T1.map(r => r.t1.chacChan), a1);
     const daDC = R.filter(r => ["khop", "khongKhop"].includes(r.doiChieu || "")), kk = daDC.filter(r => r.doiChieu === "khongKhop").length;
     out.append(h("div", { class: "tiles4" }, tile("Bản ghi T1 có điểm thật", String(T1.length), hs.size + " học sinh"), tile("Thiên lệch T1 trung bình", signed(mean(b1)), "dương là đoán cao hơn điểm thật", mean(b1) > NGUONG ? "over" : ""),
-      tile("Tỉ lệ quá tự tin", pct(k, b1.length), "thiên lệch > 0,5 · phiếu khảo sát Câu 30: 38,0%"), tile("Độ lệch tuyệt đối", num(mean(a1)), "trung bình |T1 − điểm thật|")));
+      tile("Tỷ lệ quá tự tin", pct(k, b1.length), "thiên lệch > 0,5 · thử nghiệm 15 phút: 62,3% (43/69)"), tile("Độ lệch tuyệt đối", num(mean(a1)), "trung bình |T1 − điểm thật|")));
     const rows = [
       ["Thiên lệch T1 (T1 − điểm thật)", "TB " + signed(mean(b1)) + " · trung vị " + signed(median(b1)) + " · độ lệch chuẩn " + num(sd(b1)), "Dương là ước lượng quá cao (Moore và Healy, 2008)."],
       ["Độ lệch tuyệt đối", "TB " + num(mean(a1)) + " · trung vị " + num(median(a1)), "Đoán chính xác đến đâu, không kể hướng."],
-      ["Tỉ lệ quá tự tin (thiên lệch > 0,5)", k + "/" + b1.length + " = " + pct(k, b1.length) + (ci ? " (KTC 95%: " + num(ci[0] * 100, 1) + "–" + num(ci[1] * 100, 1) + "%)" : ""), "So với 38,0% ở Câu 30 phiếu khảo sát. Hai số đo trên hai cách hỏi khác nhau, chỉ nên so hướng và độ lớn."],
-      ["Tỉ lệ đoán thấp (thiên lệch < −0,5)", kt + "/" + b1.length + " = " + pct(kt, b1.length), ""],
+      ["Tỷ lệ quá tự tin (thiên lệch > 0,5)", k + "/" + b1.length + " = " + pct(k, b1.length) + (ci ? " (KTC 95%: " + num(ci[0] * 100, 1) + "–" + num(ci[1] * 100, 1) + "%)" : ""), "So với 62,3% (43/69) ở thử nghiệm 15 phút của đề tài, đo trên một bài đọc hiểu ở hai lớp 10. Bài và lớp khác nhau nên chỉ so hướng và độ lớn."],
+      ["Tỷ lệ đoán thấp (thiên lệch < −0,5)", kt + "/" + b1.length + " = " + pct(kt, b1.length), ""],
       ["Mức tự điều chỉnh |d1| − |d2|", T12.length ? "TB " + signed(mean(dd)) + " trên " + T12.length + " bản ghi · Wilcoxon theo học sinh: n = " + wx2.n + ", p = " + pStr(wx2.p) : "Chưa có bản ghi có cả T1, T2", T12.length ? "Dương là làm bài xong đoán sát hơn. " + yNghia(wx2.p) : ""],
       ["Spearman (mức chắc chắn, độ lệch tuyệt đối)", sp.r == null ? "Cần ít nhất 3 bản ghi" : "ρ = " + num(sp.r, 3) + " · p = " + pStr(sp.p) + " · n = " + sp.n, sp.r == null ? "" : sp.r > 0 ? "Càng chắc càng lệch nhiều là dấu hiệu quá chắc chắn. " + yNghia(sp.p) : "Không thấy dấu hiệu càng chắc càng lệch. " + yNghia(sp.p)],
       ["Wilcoxon cho cặp: T1 so với điểm thật (trung bình theo học sinh)", wx.n ? "n = " + wx.n + " học sinh · W+ = " + num(wx.wp, 1) + " · W− = " + num(wx.wm, 1) + " · p = " + pStr(wx.p) + (wx.exact ? " (chính xác)" : " (xấp xỉ chuẩn)") + (wx.r != null ? " · r = " + num(wx.r, 2) : "") : "Chưa đủ dữ liệu", wx.n ? "Trung vị chênh lệch theo học sinh: " + signed(median(per.map(p => p.t1 - p.th))) + ". " + yNghia(wx.p) : ""],
-      ["Bản ghi có d ≥ " + num(c.chan) + " (nhận 0 xu ở T1)", k2 + "/" + a1.length + " = " + pct(k2, a1.length), k2 / a1.length > 0.2 ? "Tỉ lệ khá lớn: có thể cân nhắc nới số " + num(c.chan) + " trong công thức thành 3." : "Tỉ lệ nhỏ, giữ nguyên công thức."],
+      ["Bản ghi có d ≥ " + num(c.chan) + " (nhận 0 xu ở T1)", k2 + "/" + a1.length + " = " + pct(k2, a1.length), k2 / a1.length > 0.2 ? "Tỷ lệ khá lớn: có thể cân nhắc nới số " + num(c.chan) + " trong công thức thành 3." : "Tỷ lệ nhỏ, giữ nguyên công thức."],
       ["Đối chiếu với sổ điểm", daDC.length + " bản ghi đã đối chiếu · " + kk + " không khớp" + (daDC.length ? " (" + pct(kk, daDC.length) + ")" : ""), "Bản ghi không khớp bị loại khỏi mọi chỉ số ở trên."]
     ];
     out.append(h("div", { class: "card stack" }, h("h3", { text: "Chỉ số nghiên cứu" }), h("div", { class: "tbl" }, h("table", { class: "xu-wrap" }, h("thead", null, h("tr", null, h("th", { text: "Chỉ số" }), h("th", { text: "Giá trị" }), h("th", { text: "Ghi chú" }))), h("tbody", null, ...rows.map(r => h("tr", null, h("td", null, h("b", { text: r[0] })), h("td", { text: r[1] }), h("td", { class: "hint", text: r[2] }))))))));
@@ -721,7 +721,7 @@ function soLieu(box, recsAll, lichAll, opts) {
     function xuat() {
       const btn1 = h("button", { class: "btn-soft sm", type: "button", text: "Tải bảng bản ghi (CSV)", onclick: () => csvBanGhi(R, hinh) });
       const btn2 = h("button", { class: "btn-soft sm", type: "button", text: "Tải bảng theo học sinh (CSV)", onclick: () => csvHocSinh(R) });
-      out.append(h("div", { class: "card stack" }, h("h3", { text: "Xuất dữ liệu" }), h("p", { class: "hint", text: "Tệp chỉ có mã tham gia, khối, mã lớp và số liệu; không có họ tên, không có mã tài khoản, không có các câu lí do và dòng soi sau. Dán thẳng vào trang DoiChieu_CaNhan của bảng tính kiểm chứng. Máy cài định dạng Việt Nam nên mở bằng Dữ liệu → Từ văn bản và chọn dấu phẩy làm dấu phân cách." }), h("div", { class: "chips", style: "gap:10px" }, btn1, btn2)));
+      out.append(h("div", { class: "card stack" }, h("h3", { text: "Xuất dữ liệu" }), h("p", { class: "hint", text: "Tệp chỉ có mã tham gia, khối, mã lớp và số liệu; không có họ tên, không có mã tài khoản, không có các câu lý do và dòng soi sau. Dán thẳng vào trang DoiChieu_CaNhan của bảng tính kiểm chứng. Máy cài định dạng Việt Nam nên mở bằng Dữ liệu → Từ văn bản và chọn dấu phẩy làm dấu phân cách." }), h("div", { class: "chips", style: "gap:10px" }, btn1, btn2)));
     }
   }
   draw();
@@ -795,8 +795,8 @@ X.admXu = async box => {
   const chan = h("select", null, h("option", { value: 2, text: "2 (mặc định: lệch từ 2 điểm nhận 0 xu)", selected: c.chan === 2 ? true : null }), h("option", { value: 3, text: "3 (nới rộng: lệch từ 3 điểm nhận 0 xu)", selected: c.chan === 3 ? true : null }));
   const tiLe = h("select", null, h("option", { value: 0.2, text: "Khoảng 1/5 (mặc định)", selected: Math.abs(c.tiLe - 0.2) < 1e-6 ? true : null }), h("option", { value: 1 / 3, text: "Khoảng 1/3 (răn đe mạnh hơn)", selected: Math.abs(c.tiLe - 1 / 3) < 1e-6 ? true : null }));
   const t1 = h("input", { type: "number", min: 1, max: 100, value: c.t1 }), t2 = h("input", { type: "number", min: 0, max: 100, value: c.t2 }), tb = h("input", { type: "number", min: 0, max: 100, value: c.tienBo }), m = h("p", { class: "msg" });
-  const fc = h("form", { class: "card stack", novalidate: true }, h("h3", { text: "Công thức xu" }), h("label", null, "Số chặn trong công thức (d ÷ …)²", chan), h("div", { class: "row3" }, h("label", null, "Xu tối đa T1", t1), h("label", null, "Xu tối đa T2", t2), h("label", null, "Thưởng tiến bộ", tb)), h("label", null, "Tỉ lệ rút mẫu đối chiếu", tiLe),
-    h("p", { class: "hint", text: "Thay đổi áp dụng cho mọi bản ghi, kể cả bản ghi cũ, vì xu luôn được tính lại từ bản ghi. Nên chốt trước đợt thử nghiệm và chỉ đổi khi có lí do từ số liệu (ví dụ tỉ lệ bản ghi lệch từ 2 điểm trở lên quá lớn)." }), h("button", { class: "btn sm", type: "submit", text: "Lưu công thức", style: "align-self:flex-start" }), m);
+  const fc = h("form", { class: "card stack", novalidate: true }, h("h3", { text: "Công thức xu" }), h("label", null, "Số chặn trong công thức (d ÷ …)²", chan), h("div", { class: "row3" }, h("label", null, "Xu tối đa T1", t1), h("label", null, "Xu tối đa T2", t2), h("label", null, "Thưởng tiến bộ", tb)), h("label", null, "Tỷ lệ rút mẫu đối chiếu", tiLe),
+    h("p", { class: "hint", text: "Thay đổi áp dụng cho mọi bản ghi, kể cả bản ghi cũ, vì xu luôn được tính lại từ bản ghi. Nên chốt trước đợt thử nghiệm và chỉ đổi khi có lý do từ số liệu (ví dụ tỷ lệ bản ghi lệch từ 2 điểm trở lên quá lớn)." }), h("button", { class: "btn sm", type: "submit", text: "Lưu công thức", style: "align-self:flex-start" }), m);
   fc.onsubmit = async e => {
     e.preventDefault();
     const xu = { chan: +chan.value, tiLe: +tiLe.value, t1: B.int(+t1.value, 1, 100, 10), t2: B.int(+t2.value, 0, 100, 5), tienBo: B.int(+tb.value, 0, 100, 10) };

@@ -1,6 +1,8 @@
 # Sổ Biết Mình
 
-Trang web nhật ký tự nhận biết khi học cùng trí tuệ nhân tạo tạo sinh. Đề tài nghiên cứu của học sinh trường THPT Chuyên Lê Quý Đôn – Nam Nha Trang.
+Trang web ghi điểm dự đoán và điểm thật của từng bài kiểm tra, giúp học sinh tự nhận biết thiên kiến quá tự tin khi học cùng trí tuệ nhân tạo tạo sinh.
+
+Sản phẩm của đề tài “Mối liên hệ giữa hành vi sử dụng trí tuệ nhân tạo tạo sinh và sự tự nhận biết thiên kiến quá tự tin trong học tập của học sinh trung học phổ thông chuyên và giải pháp hỗ trợ”.
 
 **Địa chỉ trang:** https://nguyenvandai2710210-sys.github.io/so-biet-minh/
 

@@ -181,7 +181,7 @@ function cxInit(root) {
       <div class="cheer" data-m="cheer" hidden></div>
       <div class="card"><div class="card-head"><h3>Hai tuần của bạn</h3><p class="hint">Mỗi ô là một ngày</p></div><div class="strip" data-m="strip"></div><ul class="notes" data-m="notes" style="margin-top:14px"></ul></div>
     </div><div class="card"><div class="card-head"><h3>Bảng động viên</h3><p class="hint" data-m="wallHint"></p></div><ul class="wall" data-m="wall"></ul>
-      <p class="hint" style="margin-top:16px">Nếu bạn buồn hoặc lo lắng kéo dài, hãy nói chuyện với <b>giáo viên chủ nhiệm</b>, <b>phòng tư vấn tâm lí học đường</b> hoặc người thân. Bạn cũng có thể gọi <b>Tổng đài quốc gia bảo vệ trẻ em 111</b> (miễn phí).</p></div></div></div></section>`));
+      <p class="hint" style="margin-top:16px">Nếu bạn buồn hoặc lo lắng kéo dài, hãy nói chuyện với <b>giáo viên chủ nhiệm</b>, <b>phòng tư vấn tâm lý học đường</b> hoặc người thân. Bạn cũng có thể gọi <b>Tổng đài quốc gia bảo vệ trẻ em 111</b> (miễn phí).</p></div></div></div></section>`));
   M = {}; root.querySelectorAll("[data-m]").forEach(x => { M[x.dataset.m] = x; });
   for (const m of MOODS) { const b = h("button", { type: "button", "aria-pressed": "false", "data-k": m.k }, h("span", { class: "e", text: m.e, "aria-hidden": "true" }), h("span", { text: m.t })); b.onclick = () => { mood = m.k; M.pick.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.k === m.k))); }; M.pick.append(b); }
   M.f.addEventListener("submit", async e => {

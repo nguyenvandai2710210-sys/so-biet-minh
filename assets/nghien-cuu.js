@@ -73,7 +73,7 @@ B.donutChart = (box, tests) => {
   const cats = [["over", "Quá tự tin", "var(--c-over)"], ["ok", "Chính xác", "var(--c-ok)"], ["under", "Thiếu tự tin", "var(--c-under)"]];
   const cnt = { over: 0, ok: 0, under: 0 }; done.forEach(t => cnt[gapClass(t.duDoan - t.thucTe)]++);
   const N = done.length, R = 80, r = 54, C = 100;
-  const svg = s("svg", { viewBox: "0 0 200 200", role: "img", "aria-label": "Biểu đồ tròn tỉ lệ quá tự tin, chính xác, thiếu tự tin" });
+  const svg = s("svg", { viewBox: "0 0 200 200", role: "img", "aria-label": "Biểu đồ tròn tỷ lệ quá tự tin, chính xác, thiếu tự tin" });
   let a0 = -Math.PI / 2;
   let tip;
   for (const [k, t, c] of cats) {
@@ -101,7 +101,7 @@ function renderDash() {
   if (document.activeElement !== $("pMa") && document.activeElement !== $("pLop")) { $("pMa").value = d.ma; $("pLop").value = d.lop; }
   const sc2 = d.baiKiemTra.filter(t => t.thucTe != null), gaps = sc2.map(t => t.duDoan - t.thucTe), g = avg(gaps), a = avg(gaps.map(Math.abs));
   const tg = $("tGap"); tg.textContent = signed(g); tg.className = "v " + (g == null ? "" : gapClass(g));
-  $("tGapSub").textContent = g == null ? "Chưa có bài nào có điểm thật" : g > 0.5 ? "Bạn đang có xu hướng quá tự tin" : g < -0.5 ? "Bạn thường làm tốt hơn mình nghĩ" : "Bạn tự đánh giá khá chính xác";
+  $("tGapSub").textContent = g == null ? "Chưa có bài nào có điểm thật" : g > 0.5 ? "Bạn thường đoán cao hơn điểm thật" : g < -0.5 ? "Bạn thường làm tốt hơn mình nghĩ" : "Bạn tự đánh giá khá chính xác";
   $("tAbs").textContent = a == null ? "–" : num(a);
   const st = B.streakInfo(d.ngay, d.mucTieu);
   $("tStreak").textContent = st.cur; $("tStreakSub").textContent = "ngày liên tiếp · " + B.tierOf(st.cur).ten.toLowerCase();

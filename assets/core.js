@@ -169,7 +169,7 @@ const GROUPS = [
     views: [["the-ghi-nho", "Thẻ ghi nhớ", "Học thuộc và tạo bài kiểm tra"], ["ky-thi", "Kỳ thi", "Đếm ngược ngày thi quan trọng"], ["van-hoc", "Văn học", "Dẫn chứng, trích dẫn, nghiên cứu"], ["tu-lieu", "Dùng quá mức thì sao?", "Video, nghiên cứu, báo chí"]] },
   { id: "g-nhat-ky", ten: "Nhật ký", mo: "Ghi lại hành trình, chỉ mình bạn xem được.", mau: "linear-gradient(135deg,#bf5af2,#5e5ce6)", icon: "note",
     views: [["nhat-ky", "Nhật ký", "Ghi lại một ngày học"], ["khoanh-khac", "Khoảnh khắc", "Album ảnh hành trình học tập"], ["cam-xuc", "Cảm xúc", "Tự động viên, giải toả"]] },
-  { id: "g-cong-dong", ten: "Cộng đồng", mo: "Kết nối học sinh Chuyên Lê Quý Đôn – Nam Nha Trang.", mau: "linear-gradient(135deg,#64d2ff,#0a84ff)", icon: "people",
+  { id: "g-cong-dong", ten: "Cộng đồng", mo: "Nơi các bạn cùng học trao đổi với nhau.", mau: "linear-gradient(135deg,#64d2ff,#0a84ff)", icon: "people",
     views: [["bang-tin", "Bảng tin", "Bài viết của cả trường"], ["tin-nhan", "Tin nhắn", "Trò chuyện riêng và nhóm"], ["dien-dan", "Diễn đàn", "Thảo luận chuyện trường lớp"], ["ban-be", "Bạn bè", "Kết bạn bằng mã học sinh"]] },
   { id: "g-cam-hung", ten: "Cảm hứng", mo: "Những người đã tự đi hết con đường của mình.", mau: "linear-gradient(135deg,#ff5f9e,#c86bff)", icon: "bulb",
     views: [["cam-hung", "Tấm gương", "Danh nhân Việt Nam và thế giới"], ["nha-van", "Nhà văn", "Trung đại, hiện đại và thế giới"]] }
@@ -475,7 +475,7 @@ function openSearch() {
       list.append(h("p", { class: "sr-cap", text: "Lối tắt" }));
       const qk = h("div", { class: "sr-quick" });
       quick.forEach(t => { const it = idx.find(x => x.nhom === "Trang" && x.ten === t); if (it) qk.append(h("button", { type: "button", onclick: () => { closeSearch(); it.run(); } }, h("span", { class: "fi", style: "background:" + it.mau }, ficon(it.icn || "star")), h("span", { text: t }))); });
-      list.append(qk, h("p", { class: "sr-tip", text: "Mẹo: nhấn phím / hoặc Ctrl + K ở bất kì đâu để mở tìm kiếm." }));
+      list.append(qk, h("p", { class: "sr-tip", text: "Mẹo: nhấn phím / hoặc Ctrl + K ở bất kỳ đâu để mở tìm kiếm." }));
       return;
     }
     const hits = idx.map(x => { let sc = 0; for (const w of words) { const i = x.k.indexOf(w); if (i < 0) return null; sc += i === 0 ? 3 : fold(x.ten).includes(w) ? 2 : 1; } return [sc, x]; }).filter(Boolean).sort((a, b) => b[0] - a[0]).slice(0, 40).map(x => x[1]);
