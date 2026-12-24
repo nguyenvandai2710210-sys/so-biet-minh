@@ -1,4 +1,4 @@
-# Hướng dẫn cài đặt Sổ Biết Mình 4.0
+# Hướng dẫn cài đặt Sổ Biết Mình 4.1
 
 Bộ file gồm:
 
@@ -111,6 +111,12 @@ Một số nhà văn chưa có ảnh chân dung được phép dùng tự do tr�
 2. Đặt ảnh vào thư mục `assets/anh/`, tên tệp trùng mã nhà văn trong `assets/nha-van.js` (ví dụ `thach-lam.jpg`).
 3. Mở `assets/nha-van.js`, thêm một dòng vào `ND.anhNguon`, ví dụ:
    `"thach-lam": { "tacGia": "Tên người chụp", "giayPhep": "Giấy phép", "url": "đường dẫn nguồn" },`
+
+## Có gì mới ở 4.1
+
+- **Năm bé cảm xúc** lông xù, đầu có mầm lá, thay mặt cười ở mục Cảm xúc và Bảng động viên (`assets/anh/ve/be-….webp`).
+- **Tranh mới** cho Bầu trời ước mơ (sao băng) và Ví xu (pháo giấy, bánh kem). Trang chủ có đinh ghim và nét vẽ nguệch ngoạc.
+- Cách tính điểm, xu, dữ liệu và quy tắc Firebase **không đổi**.
 
 ## Có gì mới ở 4.0
 

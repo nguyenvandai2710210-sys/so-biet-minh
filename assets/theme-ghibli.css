@@ -221,3 +221,20 @@ footer::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:10
 @media (max-width:859px){body:not([data-v="trang-chu"]) .lnav:not([hidden])~#main #v-cach-dung.on .band:first-child{padding-top:30px}}
 /* liên kết nằm trên tranh: đậm hơn một nấc */
 .sec-head a{color:color-mix(in srgb,var(--link) 72%,var(--ink));font-weight:700;text-decoration:underline;text-underline-offset:3px}
+
+/* 4.1: các bé cảm xúc, đinh ghim, nét nguệch ngoạc */
+.be{display:block;object-fit:contain;transition:transform .45s var(--bounce)}
+.moods button .e{display:block;width:100%}
+.moods .e .be{width:calc(100% + 14px);max-width:none;height:auto;margin:0 -7px}
+.moods{gap:6px}
+.moods button{padding:10px 2px 12px;gap:4px}
+.fx .moods button:hover .be{transform:translateY(-4px) rotate(-3deg)}
+.moods button[aria-pressed=true] .be{transform:scale(1.1)}
+li>.e>.be{width:52px;height:52px}
+span.co>.be{width:100%;height:auto}
+.anh-dan:nth-child(2)::before,.anh-dan:nth-child(5)::before{width:46px;height:65px;margin-left:-23px;top:-36px;background:url(anh/ve/ghim.webp) center/contain no-repeat;opacity:1;transform:none;filter:drop-shadow(3px 5px 3px rgba(60,20,10,.28))}
+.dau-nha{position:relative}
+.dau-nha::after{content:"";position:absolute;left:calc(100% + 40px);bottom:-16px;width:300px;height:145px;background:url(anh/ve/ngoac.webp) center/contain no-repeat;pointer-events:none}
+@media (max-width:1199px){.dau-nha::after{display:none}}
+@media (max-width:520px){.anh-dan:nth-child(2)::before,.anh-dan:nth-child(5)::before{width:34px;height:48px;margin-left:-17px;top:-28px}}
+@media (prefers-reduced-motion:reduce){.be{transition:none}}

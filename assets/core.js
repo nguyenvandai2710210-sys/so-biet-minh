@@ -576,7 +576,7 @@ function buildTabbar() {
   }, { passive: true });
 }
 /* tranh sáp màu ở đầu mỗi phần: theo trang nếu có tranh riêng, không thì theo nhóm */
-const TRANH = { "thu-cung": "thu-cung", "cam-xuc": "cam-xuc" };
+const TRANH = { "thu-cung": "thu-cung", "cam-xuc": "cam-xuc", "uoc-mo": "uoc-mo", "vi-xu": "vi-xu" };
 const tranhTen = (g, v) => TRANH[v] || (g ? g.slice(2) : "khac");
 const tranhUrl = (g, v) => "url(assets/anh/ve/" + tranhTen(g, v) + ".webp)";
 let tranhEl = null;
