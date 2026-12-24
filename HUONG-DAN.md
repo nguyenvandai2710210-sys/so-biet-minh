@@ -112,6 +112,15 @@ Một số nhà văn chưa có ảnh chân dung được phép dùng tự do tr�
 3. Mở `assets/nha-van.js`, thêm một dòng vào `ND.anhNguon`, ví dụ:
    `"thach-lam": { "tacGia": "Tên người chụp", "giayPhep": "Giấy phép", "url": "đường dẫn nguồn" },`
 
+## Hai địa chỉ của trang
+
+- **Chính:** https://so-biet-minh.web.app (Firebase Hosting).
+- **Dự phòng:** https://nguyenvandai2710210-sys.github.io/so-biet-minh/ (GitHub Pages).
+- Mỗi lần nhánh `main` thay đổi, cả hai tự cập nhật. Xem tiến trình ở thẻ **Actions** của kho.
+- Gói miễn phí của Firebase Hosting cho tải 10 GB mỗi tháng. Vượt mức thì địa chỉ chính tạm tắt đến đầu tháng sau, khi đó dùng địa chỉ dự phòng. Xem mức đã dùng ở Firebase → Hosting → Usage.
+- `firebase/cap-quyen.sh` đã chạy một lần trong Cloud Shell để cho phép kho này đăng trang; không cần chạy lại.
+- Người không đăng nhập có dữ liệu lưu riêng theo từng địa chỉ. Đăng nhập Google thì dữ liệu tài khoản dùng chung.
+
 ## Có gì mới ở 4.1
 
 - **Năm bé cảm xúc** lông xù, đầu có mầm lá, thay mặt cười ở mục Cảm xúc và Bảng động viên (`assets/anh/ve/be-….webp`).

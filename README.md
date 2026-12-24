@@ -4,7 +4,9 @@ Trang web ghi điểm dự đoán và điểm thật của từng bài kiểm tr
 
 Sản phẩm của đề tài “Mối liên hệ giữa hành vi sử dụng trí tuệ nhân tạo tạo sinh và sự tự nhận biết thiên kiến quá tự tin trong học tập của học sinh trung học phổ thông chuyên và giải pháp hỗ trợ”.
 
-**Địa chỉ trang:** https://nguyenvandai2710210-sys.github.io/so-biet-minh/
+**Địa chỉ trang:** https://so-biet-minh.web.app
+
+**Địa chỉ dự phòng:** https://nguyenvandai2710210-sys.github.io/so-biet-minh/ (cùng nội dung, cùng tự cập nhật)
 
 ## Cập nhật trang
 
