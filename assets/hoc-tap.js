@@ -398,7 +398,7 @@ function gopShow(w) {
     f.onsubmit = async e => {
       e.preventDefault();
       if (S2().banned) return msg(m, "Tài khoản của bạn đang bị khoá.", "err");
-      if (tieu.value.trim().length < 4 || nd.value.trim().length < 20) return msg(m, "Hãy viết tiêu đề và nội dung rõ ràng hơn (nội dung từ 20 kí tự).", "err");
+      if (tieu.value.trim().length < 4 || nd.value.trim().length < 20) return msg(m, "Hãy viết tiêu đề và nội dung rõ ràng hơn (nội dung từ 20 ký tự).", "err");
       const btn = f.querySelector("button[type=submit]"); btn.disabled = true;
       try { await F.addDoc(F.collection(F.db, "gopY"), { tacGia: S2().uid, loai: GOP.loai, tieuDe: tieu.value.trim().slice(0, 120), noiDung: nd.value.trim().slice(0, 2000), nguon: ng.value.trim().slice(0, 300), trangThai: "cho", at: Date.now() }); toast("Đã gửi! Ý tưởng sẽ được đăng sau khi quản trị viên duyệt."); GOP.mine = null; B.rerender(); }
       catch (er) { btn.disabled = false; msg(m, "Chưa gửi được. Hãy thử lại sau.", "err"); }

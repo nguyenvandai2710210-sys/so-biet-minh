@@ -10,20 +10,20 @@ const X = B.XU = {};
 
 /* ================= HẰNG SỐ VÀ CẤU HÌNH ================= */
 const MD = { chan: 2, t1: 10, t2: 5, tiLe: 0.2, tienBo: 10 };
-const NGUONG = 0.5;          // thiên lệch lớn hơn 0,5 điểm là một lần quá tự tin (khớp Câu 30 phiếu khảo sát)
+const NGUONG = 0.5;          // thiên lệch lớn hơn 0,5 điểm là một lần quá tự tin (cùng ngưỡng với thử nghiệm 15 phút trong báo cáo)
 const GIAM_TIEN_BO = 0.25;   // độ lệch T1 trung bình phải giảm ít nhất 0,25 điểm so với tháng trước
 const CHO = 7 * 864e5;       // bản ghi không bị rút mẫu tự thành chính thức sau 7 ngày
 const KHOA_T2 = 48 * 3600e3; // T2 khoá sau 48 giờ hoặc khi lớp đã được trả bài
 const LOPS = Array.from({ length: 24 }, (_, i) => "L" + pad(i + 1));
 const KHOI = [10, 11, 12];
-const HINH_THUC = ["Kiểm tra 15 phút", "Kiểm tra thường xuyên", "Giữa học kì", "Cuối học kì", "Thực hành", "Thuyết trình"];
+const HINH_THUC = ["Kiểm tra 15 phút", "Kiểm tra thường xuyên", "Giữa học kỳ", "Cuối học kỳ", "Thực hành", "Thuyết trình"];
 const TUTIN = { 1: "Rất không chắc", 2: "Không chắc lắm", 3: "Tạm chắc chắn", 4: "Khá chắc chắn", 5: "Rất chắc chắn" };
 /* Danh mục gợi ý theo tài liệu cơ chế; mức xu cuối cùng do nhà trường và giáo viên quyết định trong trang Quản trị. */
 const PT_GOI_Y = {
   dc: { ten: "Mở 3 dẫn chứng, trích dẫn Văn học", gia: 30, tuDong: true, moTuLieu: 3, moTa: "Mở ngay 3 mục ngẫu nhiên trong kho dẫn chứng, trích dẫn của phần Văn học." },
   hoi: { ten: "Mười phút hỏi đáp về chính lỗi sai của mình", gia: 50, tuDong: false, moTuLieu: 0, moTa: "Với giáo viên hoặc bạn học giỏi. Nhóm nghiên cứu sẽ liên hệ để hẹn giờ." },
   chuDe: { ten: "Ưu tiên chọn chủ đề thuyết trình nhóm", gia: 80, tuDong: false, moTuLieu: 0, moTa: "Dùng một lần cho một bài thuyết trình nhóm, khi giáo viên bộ môn đồng ý." },
-  giay: { ten: "Giấy ghi nhận “Biết mình” cuối học kì", gia: 120, tuDong: false, moTuLieu: 0, moTa: "Nếu nhà trường đồng ý cấp." }
+  giay: { ten: "Giấy ghi nhận “Biết mình” cuối học kỳ", gia: 120, tuDong: false, moTuLieu: 0, moTa: "Nếu nhà trường đồng ý cấp." }
 };
 const numOr = (v, d, a, b) => typeof v === "number" && isFinite(v) && v >= a && v <= b ? v : d;
 X.cfg = () => {
@@ -61,7 +61,7 @@ function conLai(t) {
 const xuOf = (d, max, chan) => Math.max(0, Math.round(max * (1 - (d / chan) * (d / chan)) + 1e-9));
 X.xuOf = xuOf;
 
-/* Suy ra trạng thái và số xu của từng bản ghi của MỘT học sinh. lich: lịch kiểm tra của lớp (để tính tỉ lệ dự đoán). */
+/* Suy ra trạng thái và số xu của từng bản ghi của MỘT học sinh. lich: lịch kiểm tra của lớp (để tính tỷ lệ dự đoán). */
 function tinh(recs, doi, lich, now) {
   const c = X.cfg(); now = now || Date.now();
   const list = recs.slice().sort((a, b) => ms(a.batDau) - ms(b.batDau));
@@ -133,7 +133,7 @@ function pearson(x, y) {
   for (let i = 0; i < n; i++) { const a = x[i] - mx, b = y[i] - my; sxx += a * a; syy += b * b; sxy += a * b; }
   return sxx && syy ? sxy / Math.sqrt(sxx * syy) : null;
 }
-/* Hệ số Spearman: tương quan Pearson trên thứ hạng (xử lí hạng trùng bằng hạng trung bình); p hai phía theo phân phối t với n − 2 bậc tự do. */
+/* Hệ số Spearman: tương quan Pearson trên thứ hạng (xử lý hạng trùng bằng hạng trung bình); p hai phía theo phân phối t với n − 2 bậc tự do. */
 function spearman(x, y) {
   const n = x.length; const r = n >= 3 ? pearson(ranks(x), ranks(y)) : null;
   return { n, r, p: r == null || !B.STAT ? null : B.STAT.pValue(r, n) };
@@ -233,6 +233,46 @@ function scoreInput(label) {
 /* Điểm hợp lệ: 0–10, làm tròn đến bước 0,25 */
 const docDiem = v => { const x = parseFloat(String(v).replace(",", ".")); if (!isFinite(x) || x < 0 || x > 10) return null; const r = Math.round(x * 4) / 4; return Math.abs(r - x) < 1e-9 ? r : null; };
 
+/* ================= ĐIỂM TỪNG CÂU =================
+   Bài trong lịch có thể kèm điểm tối đa từng câu (l.cau). Khi đó T2 và điểm thật được ghi theo từng câu,
+   tổng các câu là T2 và là điểm thật; tiêu chí chấm (l.tieuChi) chỉ ghi được sau khi lớp đã được trả bài. */
+const CAU_MAX = 10;
+const cauCua = l => l && Array.isArray(l.cau) && l.cau.length && l.cau.every(v => typeof v === "number" && v > 0) ? l.cau : null;
+const tong = a => a.reduce((x, y) => x + y, 0);
+/* "1; 1; 2; 3; 3" → [1, 1, 2, 3, 3]. Trả về null nếu để trống, chuỗi báo lỗi nếu không hợp lệ. */
+function docCau(v) {
+  const t = String(v || "").trim(); if (!t) return null;
+  const a = t.split(/\s*[;|+]\s*|\s+/).filter(Boolean).map(docDiem);
+  if (a.some(x => x == null || x <= 0)) return "Điểm tối đa từng câu phải lớn hơn 0, theo bước 0,25, cách nhau bằng dấu chấm phẩy (ví dụ 1; 1; 2; 3; 3).";
+  if (a.length < 2 || a.length > CAU_MAX) return "Nhập từ 2 đến " + CAU_MAX + " câu. Bài có nhiều câu nhỏ thì gộp theo phần.";
+  if (tong(a) !== 10) return "Tổng điểm các câu phải bằng 10, hiện là " + num(tong(a)) + ".";
+  return a;
+}
+/* Ô nhập điểm từng câu; doc() trả về { cau, diem } hoặc null khi còn ô trống hay vượt điểm tối đa */
+function oTungCau(cau, nhan) {
+  const tg = h("b", { text: "–" }), ins = cau.map((mx, i) => h("input", { type: "number", min: "0", max: String(mx), step: "0.25", inputmode: "decimal", placeholder: "0 – " + num(mx), "aria-label": nhan + ", câu " + (i + 1) + ", tối đa " + num(mx) + " điểm" }));
+  const doc = () => { const a = ins.map((el, i) => { const v = docDiem(el.value); return v == null || v > cau[i] ? null : v; }); return a.includes(null) ? null : { cau: a, diem: tong(a) }; };
+  const el = h("div", { class: "xu-cau" }, ...cau.map((mx, i) => h("label", null, "Câu " + (i + 1) + " (" + num(mx) + ")", ins[i])), h("div", { class: "tg" }, h("span", { text: "Tổng" }), tg));
+  el.addEventListener("input", () => { const d = doc(); tg.textContent = d ? num(d.diem) : "–"; });
+  return { el, doc };
+}
+const LOI_CAU = "Điền đủ các câu, mỗi câu từ 0 đến điểm tối đa, theo bước 0,25.";
+/* Bảng đặt ước lượng từng câu cạnh điểm thật từng câu và tiêu chí chấm */
+function bangTungCau(l, r) {
+  const cau = cauCua(l), that = r.thuc && Array.isArray(r.thuc.cau) ? r.thuc.cau : null;
+  if (!cau || !that || that.length !== cau.length) return null;
+  const uoc = r.t2 && Array.isArray(r.t2.cau) && r.t2.cau.length === cau.length ? r.t2.cau : null, tc = Array.isArray(l.tieuChi) ? l.tieuChi : [], coTc = tc.some(Boolean);
+  const cot = ["Câu", "Tối đa", "Ước lượng", "Điểm thật", "Chênh"];
+  const tb = h("table", null, h("thead", null, h("tr", null, ...cot.map((t, i) => h("th", { class: i ? "num" : "", text: t })))),
+    h("tbody", null, ...cau.flatMap((mx, i) => { const g = uoc ? uoc[i] - that[i] : null; return [h("tr", { class: coTc && tc[i] ? "co-tc" : "" }, h("td", null, h("b", { text: "Câu " + (i + 1) })), h("td", { class: "num", text: num(mx) }), h("td", { class: "num", text: uoc ? num(uoc[i]) : "–" }), h("td", { class: "num", text: num(that[i]) }), h("td", { class: "num", text: g == null ? "–" : signed(g) })), coTc && tc[i] ? h("tr", { class: "tc" }, h("td", { colspan: "5" }, h("b", { text: "Tiêu chí: " }), tc[i])) : null].filter(Boolean); })));
+  const w = h("div", { class: "xu-tc" }, h("h4", { text: "Từng câu: bạn nghĩ và điểm thật" }), h("div", { class: "tbl" }, tb));
+  if (uoc) {
+    const g = uoc.map((v, i) => v - that[i]), mx = Math.max(...g), mn = Math.min(...g), ten = v => g.map((x, i) => x === v ? i + 1 : 0).filter(Boolean).join(", ");
+    w.append(h("p", { class: "hint", text: mx > 0 ? "Bạn đoán cao nhất ở câu " + ten(mx) + " (" + signed(mx) + " điểm). " + (coTc ? "Đọc tiêu chí của câu đó rồi tìm xem bài của mình thiếu ý nào." : "Hỏi thầy cô xem câu đó bài của mình thiếu ý nào.") : mn < 0 ? "Bạn không đoán cao ở câu nào. Câu " + ten(mn) + " bạn làm tốt hơn mình nghĩ " + num(-mn) + " điểm." : "Bạn ước lượng đúng ở mọi câu." }));
+  } else w.append(h("p", { class: "hint", text: "Bài này bạn chưa ước lượng từng câu ở T2, nên chỉ có điểm thật." }));
+  return w;
+}
+
 /* Biểu đồ đường độ lệch theo thời gian: dương là đoán cao hơn điểm thật */
 const MON_NGAN = { "Ngữ văn": "Văn", "Vật lí": "Lí", "Hoá học": "Hoá", "Hóa học": "Hoá", "Sinh học": "Sinh", "Lịch sử": "Sử", "Địa lí": "Địa", "Tiếng Anh": "Anh", "Tin học": "Tin", "Công nghệ": "CN" };
 const monNgan = m => MON_NGAN[m] || (m || "").split(" ")[0];
@@ -272,7 +312,7 @@ function ddShow(root) {
 }
 function nhanMa(box) {
   const inp = h("input", { type: "text", maxlength: 20, placeholder: "Ví dụ K7M2QX", autocomplete: "off" }), m = h("p", { class: "msg" });
-  const f = h("form", { class: "card stack", novalidate: true }, h("h3", { text: "Nhập mã tham gia" }), h("p", { class: "hint", text: "Mã gồm 6 kí tự do thầy cô chủ nhiệm phát. Trang chỉ lưu mã, khối và mã lớp của bạn, không lưu họ tên. Mỗi mã chỉ gắn với một tài khoản." }), inp, h("button", { class: "btn sm", type: "submit", text: "Nhận mã", style: "align-self:flex-start" }), m);
+  const f = h("form", { class: "card stack", novalidate: true }, h("h3", { text: "Nhập mã tham gia" }), h("p", { class: "hint", text: "Mã gồm 6 ký tự do thầy cô chủ nhiệm phát. Trang chỉ lưu mã, khối và mã lớp của bạn, không lưu họ tên. Mỗi mã chỉ gắn với một tài khoản." }), inp, h("button", { class: "btn sm", type: "submit", text: "Nhận mã", style: "align-self:flex-start" }), m);
   f.onsubmit = async e => {
     e.preventDefault(); const ma = inp.value.trim().toUpperCase().replace(/\s+/g, "");
     if (!/^[A-Z0-9_-]{2,20}$/.test(ma)) return msg(m, "Mã gồm chữ không dấu và số.", "err");
@@ -352,13 +392,13 @@ function formT1(l) {
   const f = h("form", { class: "xu-form", novalidate: true },
     h("label", null, "Điểm bạn dự đoán (thang 10, bước 0,25)", diem),
     h("div", { class: "lbl" }, h("span", { text: "Bạn chắc chắn đến đâu?" }), cc, ccLab),
-    h("label", null, "Một câu lí do", ly),
+    h("label", null, "Một câu lý do", ly),
     h("div", { class: "lbl" }, h("span", { text: "Khi ôn bài này, bạn đã dựa vào trí tuệ nhân tạo bao nhiêu?" }), tt, ttLab),
     h("p", { class: "hint", text: "Sau khi khoá, bạn không sửa được nữa. Máy chủ từ chối mọi dự đoán T1 gửi đến sau giờ bắt đầu." }), go, m);
   f.onsubmit = async e => {
     e.preventDefault();
     const d = docDiem(diem.value); if (d == null) return msg(m, "Nhập điểm từ 0 đến 10, theo bước 0,25 (ví dụ 7,25 hoặc 8,5).", "err");
-    if (!ly.value.trim()) return msg(m, "Viết một câu lí do ngắn cho dự đoán của bạn.", "err");
+    if (!ly.value.trim()) return msg(m, "Viết một câu lý do ngắn cho dự đoán của bạn.", "err");
     if (ms(l.batDau) <= Date.now()) return msg(m, "Đã đến giờ làm bài nên không dự đoán T1 được nữa.", "err");
     go.disabled = true;
     const fb = F(), chac = +((f.querySelector('input[type=radio]:checked') || { value: 3 }).value);
@@ -380,32 +420,35 @@ function baiDaLam(l, r) {
   if (info.childNodes.length) row.append(info);
   const fb = F(), ref = fb.doc(fb.db, "duDoan", l.id + "_" + S.uid);
   if (t2Mo && !(r && r.t2)) {
+    const cau = cauCua(l), tc = cau ? oTungCau(cau, "Ước lượng T2 bài " + l.mon) : null;
     const inp = scoreInput("Ước lượng T2 bài " + l.mon), m = h("p", { class: "msg" }), go = h("button", { class: "btn sm", type: "submit", text: "Khoá T2" });
-    const f = h("form", { class: "xu-inline", novalidate: true }, h("label", null, "Làm xong rồi, bạn nghĩ mình được bao nhiêu?", inp), go, m);
+    const f = h("form", { class: "xu-inline", novalidate: true }, tc ? h("div", { class: "lbl full" }, h("span", { text: "Làm xong rồi, bạn nghĩ mỗi câu mình được bao nhiêu?" }), tc.el) : h("label", null, "Làm xong rồi, bạn nghĩ mình được bao nhiêu?", inp), go, m);
     f.onsubmit = async e => {
-      e.preventDefault(); const d = docDiem(inp.value); if (d == null) return msg(m, "Điểm từ 0 đến 10, bước 0,25.", "err");
+      e.preventDefault(); const c2 = tc ? tc.doc() : null, d = tc ? c2 && c2.diem : docDiem(inp.value); if (d == null) return msg(m, tc ? LOI_CAU : "Điểm từ 0 đến 10, bước 0,25.", "err");
       go.disabled = true;
+      const t2 = c2 ? { diem: d, cau: c2.cau, at: fb.serverTimestamp() } : { diem: d, at: fb.serverTimestamp() };
       try {
-        if (r) await fb.updateDoc(ref, { t2: { diem: d, at: fb.serverTimestamp() } });
-        else await fb.setDoc(ref, { baiId: l.id, uid: S.uid, ma: ME.ma, lop: l.lop, khoi: l.khoi, mon: l.mon, batDau: l.batDau, t2: { diem: d, at: fb.serverTimestamp() } });
+        if (r) await fb.updateDoc(ref, { t2 });
+        else await fb.setDoc(ref, { baiId: l.id, uid: S.uid, ma: ME.ma, lop: l.lop, khoi: l.khoi, mon: l.mon, batDau: l.batDau, t2 });
         toast("Đã khoá ước lượng T2."); await taiCuaToi(true); B.rerender();
       } catch (er) { go.disabled = false; msg(m, loi(er) === "Máy chủ từ chối" ? "Máy chủ từ chối: T2 đã khoá (lớp đã được trả bài hoặc đã quá 48 giờ)." : "Chưa gửi được vì mất kết nối.", "err"); }
     };
     row.append(f);
   }
   if (r) {
+    const cau = cauCua(l), tc = cau ? oTungCau(cau, "Điểm thật bài " + l.mon) : null;
     const inp = scoreInput("Điểm thật bài " + l.mon), m = h("p", { class: "msg" });
     const save = async () => {
-      const d = docDiem(inp.value); if (d == null) return msg(m, "Điểm thật từ 0 đến 10, bước 0,25.", "err");
+      const c2 = tc ? tc.doc() : null, d = tc ? c2 && c2.diem : docDiem(inp.value); if (d == null) return msg(m, tc ? LOI_CAU : "Điểm thật từ 0 đến 10, bước 0,25.", "err");
       try {
-        await fb.updateDoc(ref, { thuc: { diem: d, at: fb.serverTimestamp() } });
+        await fb.updateDoc(ref, { thuc: c2 ? { diem: d, cau: c2.cau, at: fb.serverTimestamp() } : { diem: d, at: fb.serverTimestamp() } });
         await taiCuaToi(true);
         const x = ME.kq.rows.find(y => y.r.baiId === l.id);
         toast(x ? "Đã lưu điểm thật. Bài này cho " + x.xu + " xu, đang chờ đối chiếu." + (x.b1 != null ? " " + B.reflect({ duDoan: r.t1.diem, thucTe: d }) : "") : "Đã lưu điểm thật.", 8000);
         B.rerender();
       } catch (er) { msg(m, loi(er) === "Máy chủ từ chối" ? "Máy chủ từ chối: điểm thật chỉ nhập được một lần, sau giờ làm bài." : "Chưa lưu được vì mất kết nối.", "err"); }
     };
-    row.append(h("div", { class: "xu-inline" }, h("label", null, "Điểm thật (khi đã nhận lại bài)", inp), armed("Lưu điểm thật", "Lưu điểm thật bài " + l.mon, save, "btn-soft sm"), m),
+    row.append(h("div", { class: "xu-inline" }, tc ? h("div", { class: "lbl full" }, h("span", { text: "Điểm thật từng câu (khi đã nhận lại bài)" }), tc.el) : h("label", null, "Điểm thật (khi đã nhận lại bài)", inp), armed("Lưu điểm thật", "Lưu điểm thật bài " + l.mon, save, "btn-soft sm"), m),
       h("p", { class: "hint", text: "Điểm thật chỉ nhập được một lần. Khoảng 1/5 số bản ghi được thầy cô chủ nhiệm đối chiếu với sổ điểm; khai sai sẽ mất toàn bộ xu của tháng." }));
   }
   return row;
@@ -419,7 +462,8 @@ function baiKetQua(x) {
   if (x.d2 != null) ln.push("T2 " + num(r.t2.diem) + ", lệch " + num(x.d2) + " → " + x.x2 + " xu");
   if (x.d1 != null && x.d2 != null) ln.push(x.d2 < x.d1 ? "làm bài xong bạn đã tự điều chỉnh sát hơn " + num(x.d1 - x.d2) + " điểm" : x.d2 > x.d1 ? "sau khi làm bài bạn lại đoán xa hơn" : "T1 và T2 lệch như nhau");
   row.append(h("div", { class: "xu-sub" }, h("span", { text: ln.join(" · ") || "Không có dự đoán nào" }), h("b", { text: (x.biPhat || x.tt === "khongKhop" ? 0 : x.xu) + " xu" }), ttChip(x)));
-  if (r.t1 && r.t1.lyDo) row.append(h("p", { class: "hint", text: "Lí do lúc dự đoán: “" + r.t1.lyDo + "”" }));
+  if (r.t1 && r.t1.lyDo) row.append(h("p", { class: "hint", text: "Lý do lúc dự đoán: “" + r.t1.lyDo + "”" }));
+  const tcau = bangTungCau(ME.lich.find(l => l.id === r.baiId), r); if (tcau) row.append(tcau);
   const inp = h("input", { type: "text", maxlength: 300, placeholder: "Lần sau mình sẽ…", value: r.soiSau || "" }), m = h("p", { class: "msg" });
   const f = h("form", { class: "xu-inline", novalidate: true }, inp, h("button", { class: "btn-soft sm", type: "submit", text: r.soiSau ? "Sửa" : "Lưu" }), m);
   f.onsubmit = async e => {
@@ -525,21 +569,24 @@ function lkShow(root) {
   const dl = h("datalist", { id: "dlHinhThuc" }, ...HINH_THUC.map(x => h("option", { value: x })));
   const ht = h("input", { type: "text", maxlength: 60, list: "dlHinhThuc", value: HINH_THUC[0] });
   const ng = h("input", { type: "date", value: B.todayKey() }), gio = h("input", { type: "time", value: "07:00" });
+  const oCau = h("input", { type: "text", maxlength: 80, placeholder: "Ví dụ 1; 1; 2; 3; 3", autocomplete: "off" });
   const go = h("button", { class: "btn sm", type: "submit", text: "Thêm vào lịch" });
   const form = h("form", { class: "card stack", novalidate: true }, h("h3", { text: "Lập lịch một bài kiểm tra" }),
     h("div", { class: "row3" }, h("label", null, "Lớp", selLop), h("label", null, "Khối", selKhoi), h("label", null, "Môn", selMon)),
-    h("label", null, "Hình thức", ht, dl), h("div", { class: "row3" }, h("label", null, "Ngày", ng), h("label", null, "Giờ bắt đầu làm bài", gio)), go, m);
+    h("label", null, "Hình thức", ht, dl), h("div", { class: "row3" }, h("label", null, "Ngày", ng), h("label", null, "Giờ bắt đầu làm bài", gio)),
+    h("label", null, "Điểm tối đa từng câu (không bắt buộc)", oCau), h("p", { class: "hint", text: "Điền phần này nếu bạn sẽ trả điểm từng câu. Học sinh khi đó ước lượng T2 theo từng câu, rồi thấy ước lượng của mình đặt cạnh điểm thật và tiêu chí chấm." }), go, m);
   selLop.onchange = () => { LK.lop = selLop.value; draw(); };
   form.onsubmit = async e => {
     e.preventDefault();
     const t = new Date(ng.value + "T" + (gio.value || "07:00"));
     if (!ng.value || isNaN(t)) return msg(m, "Chọn ngày và giờ bắt đầu.", "err");
     if (t.getTime() < Date.now() + 5 * 60e3) return msg(m, "Giờ bắt đầu phải sau thời điểm hiện tại ít nhất 5 phút, để học sinh kịp dự đoán.", "err");
+    const cau = docCau(oCau.value); if (typeof cau === "string") return msg(m, cau, "err");
     go.disabled = true;
     try {
-      await f.addDoc(f.collection(f.db, "lich"), { lop: selLop.value, khoi: +selKhoi.value, mon: selMon.value, hinhThuc: ht.value.trim().slice(0, 60), batDau: f.Timestamp.fromDate(t), taoBoi: S.uid, at: f.serverTimestamp(), traBai: false });
+      await f.addDoc(f.collection(f.db, "lich"), Object.assign(cau ? { cau } : {}, { lop: selLop.value, khoi: +selKhoi.value, mon: selMon.value, hinhThuc: ht.value.trim().slice(0, 60), batDau: f.Timestamp.fromDate(t), taoBoi: S.uid, at: f.serverTimestamp(), traBai: false }));
       msg(m, "Đã thêm " + selMon.value + " lớp " + selLop.value + " vào lịch.", "ok"); LK.lop = selLop.value; draw();
-    } catch (er) { msg(m, loi(er) === "Máy chủ từ chối" ? "Máy chủ từ chối: bạn chỉ lập lịch được cho lớp mình phụ trách, và giờ bắt đầu phải ở tương lai." : "Chưa lưu được vì mất kết nối.", "err"); }
+    } catch (er) { msg(m, loi(er) === "Máy chủ từ chối" ? "Máy chủ từ chối: bạn chỉ lập lịch được cho lớp mình phụ trách, và giờ bắt đầu phải ở tương lai." + (cau ? " Nếu hai điều này đều đúng, quản trị viên cần dán lại quy tắc bảo mật bản 2.5 để dùng điểm từng câu." : "") : "Chưa lưu được vì mất kết nối.", "err"); }
     go.disabled = false;
   };
   const list = h("div", { class: "card stack" });
@@ -554,17 +601,28 @@ function lkShow(root) {
     const now = Date.now();
     for (const l of ds.slice(0, 60)) {
       const T = ms(l.batDau), sap = T > now, row = h("div", { class: "xu-bai" });
-      row.append(h("div", { class: "who" }, h("b", { text: l.mon + (l.hinhThuc ? " · " + l.hinhThuc : "") }), h("span", { class: "meta", text: "Khối " + l.khoi + " · " + ngayGio(T) + (sap ? " · " + conLai(T) : "") })));
+      row.append(h("div", { class: "who" }, h("b", { text: l.mon + (l.hinhThuc ? " · " + l.hinhThuc : "") }), h("span", { class: "meta", text: "Khối " + l.khoi + " · " + ngayGio(T) + (sap ? " · " + conLai(T) : "") + (cauCua(l) ? " · " + l.cau.length + " câu (" + l.cau.map(v => num(v)).join("; ") + ")" : "") })));
       const act = h("div", { class: "act" });
       if (sap) {
         act.append(h("button", { class: "btn-link", type: "button", text: "Sửa", onclick: () => suaLich(l, draw) }),
           armed("Xoá", "Xoá bài " + l.mon, async () => { try { await f.deleteDoc(f.doc(f.db, "lich", l.id)); toast("Đã xoá khỏi lịch."); draw(); } catch (e) { toast("Chưa xoá được."); } }));
-      } else if (l.traBai) act.append(h("span", { class: "chip ok", text: "Đã trả bài " + (l.traBaiAt ? ngayGio(ms(l.traBaiAt)) : "") }));
+      } else if (l.traBai) act.append(cauCua(l) ? h("button", { class: "btn-soft sm", type: "button", text: l.tieuChi ? "Sửa tiêu chí" : "Thêm tiêu chí", onclick: () => suaTieuChi(l, draw) }) : "", h("span", { class: "chip ok", text: "Đã trả bài " + (l.traBaiAt ? ngayGio(ms(l.traBaiAt)) : "") }));
       else act.append(h("span", { class: "chip warn", text: now < T + KHOA_T2 ? "T2 đang mở" : "T2 đã khoá" }), armed("Đánh dấu đã trả bài", "Đánh dấu đã trả bài " + l.mon, async () => { try { await f.updateDoc(f.doc(f.db, "lich", l.id), { traBai: true, traBaiAt: f.serverTimestamp() }); toast("Đã khoá T2 của bài này."); draw(); } catch (e) { toast("Chưa lưu được."); } }, "btn-soft sm"));
       row.append(act); list.append(row);
     }
   }
   draw();
+}
+function suaTieuChi(l, after) {
+  const f = F(), cau = cauCua(l), cu = Array.isArray(l.tieuChi) ? l.tieuChi : [], m = h("p", { class: "msg" });
+  const ins = cau.map((mx, i) => h("textarea", { rows: 2, maxlength: 300, placeholder: "Ví dụ: đủ hai ý, mỗi ý " + num(mx / 2) + " điểm", text: cu[i] || "" }));
+  const form = h("form", { class: "stack", novalidate: true }, h("p", { class: "hint", text: "Tiêu chí hiện cho học sinh của lớp ngay cạnh điểm từng câu. Không ghi tên học sinh vào đây. Nếu lớp khác sắp làm cùng đề, hãy đợi lớp đó làm xong rồi mới thêm." }), ...cau.map((mx, i) => h("label", null, "Câu " + (i + 1) + " (tối đa " + num(mx) + ")", ins[i])), h("button", { class: "btn sm", type: "submit", text: "Lưu tiêu chí" }), m);
+  form.onsubmit = async e => {
+    e.preventDefault();
+    try { await f.updateDoc(f.doc(f.db, "lich", l.id), { tieuChi: ins.map(x => x.value.trim().slice(0, 300)) }); md.close(); toast("Đã lưu tiêu chí chấm."); after(); }
+    catch (er) { msg(m, "Chưa lưu được: " + loi(er) + ".", "err"); }
+  };
+  const md = B.modal("Tiêu chí chấm · " + l.mon, form);
 }
 function suaLich(l, after) {
   const f = F(), d = new Date(ms(l.batDau)), m = h("p", { class: "msg" });
@@ -654,7 +712,7 @@ function dcDraw(box, recs, reload) {
     tb.append(h("tr", null, h("td", null, h("b", { text: r.ma })), h("td", { text: r.mon }), h("td", { text: ngayGio(ms(r.batDau)) }), h("td", { class: "num", text: num(r.thuc.diem) }), h("td", { text: bb.get(r.id) || "Rút ngẫu nhiên" }),
       h("td", null, h("div", { class: "xu-dc" }, h("button", { class: "btn-soft sm", type: "button", text: "Khớp", onclick: set("khop") }), armed("Không khớp", "Đánh dấu không khớp", set("khongKhop"), "btn-soft sm danger"), dm))));
   }
-  box.append(h("div", { class: "card stack" }, h("h3", { text: "Cần đối chiếu với sổ điểm" }), can.length ? h("div", { class: "tbl" }, h("table", null, h("thead", null, h("tr", null, ...["Mã", "Môn", "Ngày kiểm tra", "Điểm học sinh khai", "Lí do", ""].map(t => h("th", { text: t })))), tb)) : h("p", { class: "hint", text: "Không có bản ghi nào cần đối chiếu." })));
+  box.append(h("div", { class: "card stack" }, h("h3", { text: "Cần đối chiếu với sổ điểm" }), can.length ? h("div", { class: "tbl" }, h("table", null, h("thead", null, h("tr", null, ...["Mã", "Môn", "Ngày kiểm tra", "Điểm học sinh khai", "Lý do", ""].map(t => h("th", { text: t })))), tb)) : h("p", { class: "hint", text: "Không có bản ghi nào cần đối chiếu." })));
   if (xong.length) {
     const tb2 = h("tbody");
     for (const r of xong.slice(0, 40)) tb2.append(h("tr", null, h("td", { text: r.ma }), h("td", { text: r.mon }), h("td", { text: ngayNgan(ms(r.batDau)) }), h("td", { class: "num", text: num(r.thuc.diem) }), h("td", null, h("span", { class: "chip " + (r.doiChieu === "khop" ? "ok" : "bad"), text: r.doiChieu === "khop" ? "Khớp" : "Không khớp" })),
@@ -693,16 +751,16 @@ function soLieu(box, recsAll, lichAll, opts) {
     const sp = spearman(T1.map(r => r.t1.chacChan), a1);
     const daDC = R.filter(r => ["khop", "khongKhop"].includes(r.doiChieu || "")), kk = daDC.filter(r => r.doiChieu === "khongKhop").length;
     out.append(h("div", { class: "tiles4" }, tile("Bản ghi T1 có điểm thật", String(T1.length), hs.size + " học sinh"), tile("Thiên lệch T1 trung bình", signed(mean(b1)), "dương là đoán cao hơn điểm thật", mean(b1) > NGUONG ? "over" : ""),
-      tile("Tỉ lệ quá tự tin", pct(k, b1.length), "thiên lệch > 0,5 · phiếu khảo sát Câu 30: 38,0%"), tile("Độ lệch tuyệt đối", num(mean(a1)), "trung bình |T1 − điểm thật|")));
+      tile("Tỷ lệ quá tự tin", pct(k, b1.length), "thiên lệch > 0,5 · thử nghiệm 15 phút: 62,3% (43/69)"), tile("Độ lệch tuyệt đối", num(mean(a1)), "trung bình |T1 − điểm thật|")));
     const rows = [
       ["Thiên lệch T1 (T1 − điểm thật)", "TB " + signed(mean(b1)) + " · trung vị " + signed(median(b1)) + " · độ lệch chuẩn " + num(sd(b1)), "Dương là ước lượng quá cao (Moore và Healy, 2008)."],
       ["Độ lệch tuyệt đối", "TB " + num(mean(a1)) + " · trung vị " + num(median(a1)), "Đoán chính xác đến đâu, không kể hướng."],
-      ["Tỉ lệ quá tự tin (thiên lệch > 0,5)", k + "/" + b1.length + " = " + pct(k, b1.length) + (ci ? " (KTC 95%: " + num(ci[0] * 100, 1) + "–" + num(ci[1] * 100, 1) + "%)" : ""), "So với 38,0% ở Câu 30 phiếu khảo sát. Hai số đo trên hai cách hỏi khác nhau, chỉ nên so hướng và độ lớn."],
-      ["Tỉ lệ đoán thấp (thiên lệch < −0,5)", kt + "/" + b1.length + " = " + pct(kt, b1.length), ""],
+      ["Tỷ lệ quá tự tin (thiên lệch > 0,5)", k + "/" + b1.length + " = " + pct(k, b1.length) + (ci ? " (KTC 95%: " + num(ci[0] * 100, 1) + "–" + num(ci[1] * 100, 1) + "%)" : ""), "So với 62,3% (43/69) ở thử nghiệm 15 phút của đề tài, đo trên một bài đọc hiểu ở hai lớp 10. Bài và lớp khác nhau nên chỉ so hướng và độ lớn."],
+      ["Tỷ lệ đoán thấp (thiên lệch < −0,5)", kt + "/" + b1.length + " = " + pct(kt, b1.length), ""],
       ["Mức tự điều chỉnh |d1| − |d2|", T12.length ? "TB " + signed(mean(dd)) + " trên " + T12.length + " bản ghi · Wilcoxon theo học sinh: n = " + wx2.n + ", p = " + pStr(wx2.p) : "Chưa có bản ghi có cả T1, T2", T12.length ? "Dương là làm bài xong đoán sát hơn. " + yNghia(wx2.p) : ""],
       ["Spearman (mức chắc chắn, độ lệch tuyệt đối)", sp.r == null ? "Cần ít nhất 3 bản ghi" : "ρ = " + num(sp.r, 3) + " · p = " + pStr(sp.p) + " · n = " + sp.n, sp.r == null ? "" : sp.r > 0 ? "Càng chắc càng lệch nhiều là dấu hiệu quá chắc chắn. " + yNghia(sp.p) : "Không thấy dấu hiệu càng chắc càng lệch. " + yNghia(sp.p)],
       ["Wilcoxon cho cặp: T1 so với điểm thật (trung bình theo học sinh)", wx.n ? "n = " + wx.n + " học sinh · W+ = " + num(wx.wp, 1) + " · W− = " + num(wx.wm, 1) + " · p = " + pStr(wx.p) + (wx.exact ? " (chính xác)" : " (xấp xỉ chuẩn)") + (wx.r != null ? " · r = " + num(wx.r, 2) : "") : "Chưa đủ dữ liệu", wx.n ? "Trung vị chênh lệch theo học sinh: " + signed(median(per.map(p => p.t1 - p.th))) + ". " + yNghia(wx.p) : ""],
-      ["Bản ghi có d ≥ " + num(c.chan) + " (nhận 0 xu ở T1)", k2 + "/" + a1.length + " = " + pct(k2, a1.length), k2 / a1.length > 0.2 ? "Tỉ lệ khá lớn: có thể cân nhắc nới số " + num(c.chan) + " trong công thức thành 3." : "Tỉ lệ nhỏ, giữ nguyên công thức."],
+      ["Bản ghi có d ≥ " + num(c.chan) + " (nhận 0 xu ở T1)", k2 + "/" + a1.length + " = " + pct(k2, a1.length), k2 / a1.length > 0.2 ? "Tỷ lệ khá lớn: có thể cân nhắc nới số " + num(c.chan) + " trong công thức thành 3." : "Tỷ lệ nhỏ, giữ nguyên công thức."],
       ["Đối chiếu với sổ điểm", daDC.length + " bản ghi đã đối chiếu · " + kk + " không khớp" + (daDC.length ? " (" + pct(kk, daDC.length) + ")" : ""), "Bản ghi không khớp bị loại khỏi mọi chỉ số ở trên."]
     ];
     out.append(h("div", { class: "card stack" }, h("h3", { text: "Chỉ số nghiên cứu" }), h("div", { class: "tbl" }, h("table", { class: "xu-wrap" }, h("thead", null, h("tr", null, h("th", { text: "Chỉ số" }), h("th", { text: "Giá trị" }), h("th", { text: "Ghi chú" }))), h("tbody", null, ...rows.map(r => h("tr", null, h("td", null, h("b", { text: r[0] })), h("td", { text: r[1] }), h("td", { class: "hint", text: r[2] }))))))));
@@ -721,7 +779,7 @@ function soLieu(box, recsAll, lichAll, opts) {
     function xuat() {
       const btn1 = h("button", { class: "btn-soft sm", type: "button", text: "Tải bảng bản ghi (CSV)", onclick: () => csvBanGhi(R, hinh) });
       const btn2 = h("button", { class: "btn-soft sm", type: "button", text: "Tải bảng theo học sinh (CSV)", onclick: () => csvHocSinh(R) });
-      out.append(h("div", { class: "card stack" }, h("h3", { text: "Xuất dữ liệu" }), h("p", { class: "hint", text: "Tệp chỉ có mã tham gia, khối, mã lớp và số liệu; không có họ tên, không có mã tài khoản, không có các câu lí do và dòng soi sau. Dán thẳng vào trang DoiChieu_CaNhan của bảng tính kiểm chứng. Máy cài định dạng Việt Nam nên mở bằng Dữ liệu → Từ văn bản và chọn dấu phẩy làm dấu phân cách." }), h("div", { class: "chips", style: "gap:10px" }, btn1, btn2)));
+      out.append(h("div", { class: "card stack" }, h("h3", { text: "Xuất dữ liệu" }), h("p", { class: "hint", text: "Tệp chỉ có mã tham gia, khối, mã lớp và số liệu; không có họ tên, không có mã tài khoản, không có các câu lý do và dòng soi sau. Dán thẳng vào trang DoiChieu_CaNhan của bảng tính kiểm chứng. Máy cài định dạng Việt Nam nên mở bằng Dữ liệu → Từ văn bản và chọn dấu phẩy làm dấu phân cách." }), h("div", { class: "chips", style: "gap:10px" }, btn1, btn2)));
     }
   }
   draw();
@@ -741,11 +799,11 @@ function bieuDoThang(mrow) {
 const csvCell = v => { v = v == null ? "" : typeof v === "number" ? String(Math.round(v * 1e4) / 1e4) : String(v); return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
 const csv = (name, rows) => B.saveFile(name, "﻿" + rows.map(r => r.map(csvCell).join(",")).join("\r\n"), "text/csv;charset=utf-8");
 function csvBanGhi(R, hinh) {
-  const c = X.cfg(), rows = [["ma", "khoi", "lop", "mon", "hinh_thuc", "ngay_kiem_tra", "t1_diem", "t1_chac_chan", "t1_ttnt", "t2_diem", "diem_that", "thien_lech_t1", "do_lech_t1", "do_lech_t2", "xu_t1", "xu_t2", "doi_chieu"]];
+  const c = X.cfg(), rows = [["ma", "khoi", "lop", "mon", "hinh_thuc", "ngay_kiem_tra", "t1_diem", "t1_chac_chan", "t1_ttnt", "t2_diem", "diem_that", "thien_lech_t1", "do_lech_t1", "do_lech_t2", "xu_t1", "xu_t2", "doi_chieu", "t2_tung_cau", "diem_that_tung_cau"]];
   for (const r of R.slice().sort((a, b) => (a.ma || "").localeCompare(b.ma || "") || ms(a.batDau) - ms(b.batDau))) {
     const th = r.thuc ? r.thuc.diem : null, d1 = r.t1 && th != null ? Math.abs(r.t1.diem - th) : null, d2 = r.t2 && th != null ? Math.abs(r.t2.diem - th) : null;
     rows.push([r.ma, r.khoi, r.lop, r.mon, hinh.get(r.baiId) || "", ngayVN(ms(r.batDau)), r.t1 ? r.t1.diem : "", r.t1 ? r.t1.chacChan : "", r.t1 ? r.t1.ttnt : "", r.t2 ? r.t2.diem : "", th == null ? "" : th,
-      d1 == null ? "" : r.t1.diem - th, d1 == null ? "" : d1, d2 == null ? "" : d2, d1 == null ? "" : xuOf(d1, c.t1, c.chan), d2 == null ? "" : xuOf(d2, c.t2, c.chan), r.doiChieu || (r.rut ? "khong_trung_mau" : "")]);
+      d1 == null ? "" : r.t1.diem - th, d1 == null ? "" : d1, d2 == null ? "" : d2, d1 == null ? "" : xuOf(d1, c.t1, c.chan), d2 == null ? "" : xuOf(d2, c.t2, c.chan), r.doiChieu || (r.rut ? "khong_trung_mau" : ""), r.t2 && r.t2.cau ? r.t2.cau.join("; ") : "", r.thuc && r.thuc.cau ? r.thuc.cau.join("; ") : ""]);
   }
   csv("so-biet-minh-ban-ghi-" + B.todayKey() + ".csv", rows);
 }
@@ -795,8 +853,8 @@ X.admXu = async box => {
   const chan = h("select", null, h("option", { value: 2, text: "2 (mặc định: lệch từ 2 điểm nhận 0 xu)", selected: c.chan === 2 ? true : null }), h("option", { value: 3, text: "3 (nới rộng: lệch từ 3 điểm nhận 0 xu)", selected: c.chan === 3 ? true : null }));
   const tiLe = h("select", null, h("option", { value: 0.2, text: "Khoảng 1/5 (mặc định)", selected: Math.abs(c.tiLe - 0.2) < 1e-6 ? true : null }), h("option", { value: 1 / 3, text: "Khoảng 1/3 (răn đe mạnh hơn)", selected: Math.abs(c.tiLe - 1 / 3) < 1e-6 ? true : null }));
   const t1 = h("input", { type: "number", min: 1, max: 100, value: c.t1 }), t2 = h("input", { type: "number", min: 0, max: 100, value: c.t2 }), tb = h("input", { type: "number", min: 0, max: 100, value: c.tienBo }), m = h("p", { class: "msg" });
-  const fc = h("form", { class: "card stack", novalidate: true }, h("h3", { text: "Công thức xu" }), h("label", null, "Số chặn trong công thức (d ÷ …)²", chan), h("div", { class: "row3" }, h("label", null, "Xu tối đa T1", t1), h("label", null, "Xu tối đa T2", t2), h("label", null, "Thưởng tiến bộ", tb)), h("label", null, "Tỉ lệ rút mẫu đối chiếu", tiLe),
-    h("p", { class: "hint", text: "Thay đổi áp dụng cho mọi bản ghi, kể cả bản ghi cũ, vì xu luôn được tính lại từ bản ghi. Nên chốt trước đợt thử nghiệm và chỉ đổi khi có lí do từ số liệu (ví dụ tỉ lệ bản ghi lệch từ 2 điểm trở lên quá lớn)." }), h("button", { class: "btn sm", type: "submit", text: "Lưu công thức", style: "align-self:flex-start" }), m);
+  const fc = h("form", { class: "card stack", novalidate: true }, h("h3", { text: "Công thức xu" }), h("label", null, "Số chặn trong công thức (d ÷ …)²", chan), h("div", { class: "row3" }, h("label", null, "Xu tối đa T1", t1), h("label", null, "Xu tối đa T2", t2), h("label", null, "Thưởng tiến bộ", tb)), h("label", null, "Tỷ lệ rút mẫu đối chiếu", tiLe),
+    h("p", { class: "hint", text: "Thay đổi áp dụng cho mọi bản ghi, kể cả bản ghi cũ, vì xu luôn được tính lại từ bản ghi. Nên chốt trước đợt thử nghiệm và chỉ đổi khi có lý do từ số liệu (ví dụ tỷ lệ bản ghi lệch từ 2 điểm trở lên quá lớn)." }), h("button", { class: "btn sm", type: "submit", text: "Lưu công thức", style: "align-self:flex-start" }), m);
   fc.onsubmit = async e => {
     e.preventDefault();
     const xu = { chan: +chan.value, tiLe: +tiLe.value, t1: B.int(+t1.value, 1, 100, 10), t2: B.int(+t2.value, 0, 100, 5), tienBo: B.int(+tb.value, 0, 100, 10) };

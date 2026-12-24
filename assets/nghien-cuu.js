@@ -73,7 +73,7 @@ B.donutChart = (box, tests) => {
   const cats = [["over", "Quá tự tin", "var(--c-over)"], ["ok", "Chính xác", "var(--c-ok)"], ["under", "Thiếu tự tin", "var(--c-under)"]];
   const cnt = { over: 0, ok: 0, under: 0 }; done.forEach(t => cnt[gapClass(t.duDoan - t.thucTe)]++);
   const N = done.length, R = 80, r = 54, C = 100;
-  const svg = s("svg", { viewBox: "0 0 200 200", role: "img", "aria-label": "Biểu đồ tròn tỉ lệ quá tự tin, chính xác, thiếu tự tin" });
+  const svg = s("svg", { viewBox: "0 0 200 200", role: "img", "aria-label": "Biểu đồ tròn tỷ lệ quá tự tin, chính xác, thiếu tự tin" });
   let a0 = -Math.PI / 2;
   let tip;
   for (const [k, t, c] of cats) {
@@ -101,7 +101,7 @@ function renderDash() {
   if (document.activeElement !== $("pMa") && document.activeElement !== $("pLop")) { $("pMa").value = d.ma; $("pLop").value = d.lop; }
   const sc2 = d.baiKiemTra.filter(t => t.thucTe != null), gaps = sc2.map(t => t.duDoan - t.thucTe), g = avg(gaps), a = avg(gaps.map(Math.abs));
   const tg = $("tGap"); B.count(tg, signed(g)); tg.className = "v " + (g == null ? "" : gapClass(g));
-  $("tGapSub").textContent = g == null ? "Chưa có bài nào có điểm thật" : g > 0.5 ? "Bạn đang có xu hướng quá tự tin" : g < -0.5 ? "Bạn thường làm tốt hơn mình nghĩ" : "Bạn tự đánh giá khá chính xác";
+  $("tGapSub").textContent = g == null ? "Chưa có bài nào có điểm thật" : g > 0.5 ? "Bạn thường đoán cao hơn điểm thật" : g < -0.5 ? "Bạn thường làm tốt hơn mình nghĩ" : "Bạn tự đánh giá khá chính xác";
   B.count($("tAbs"), a == null ? "–" : num(a));
   const st = B.streakInfo(d.ngay, d.mucTieu);
   B.count($("tStreak"), st.cur); $("tStreakSub").textContent = "ngày liên tiếp · " + B.tierOf(st.cur).ten.toLowerCase();
@@ -122,6 +122,21 @@ $("fProfile").addEventListener("submit", e => {
   msg("pMsg", d.ma ? "Đã lưu hồ sơ " + d.ma + "." : "Đã lưu. Hãy thêm mã tham gia để nhóm nghiên cứu nhận ra dữ liệu của bạn.", "ok");
 });
 B.view("bang-cua-ban", { show: renderDash });
+
+/* ---------- Hỏi ngược: bộ câu lệnh trong Bảng 9 của báo cáo ---------- */
+const HOI_NGUOC = [
+  ["Cam kết trước", "Chưa mở công cụ. Tự viết hướng giải của mình và ghi điểm dự đoán T1.", "", "Có bài của mình trước thì mới biết lời giải của công cụ hơn mình ở đâu."],
+  ["Chất vấn bài của mình", "Gửi bài bạn vừa làm, kèm câu lệnh:", "Đừng đưa lời giải. Hãy chỉ ra tối đa ba chỗ có thể sai trong bài của mình và hỏi mình vì sao ở từng chỗ.", "Phần suy nghĩ vẫn là của bạn."],
+  ["Phản biện công cụ", "Đọc nhận xét của công cụ rồi hỏi lại:", "Nhận xét vừa rồi của bạn có thể sai ở đâu, và mình nên kiểm tra lại bằng nguồn nào?", "Công cụ trả lời trôi chảy vẫn có thể sai."],
+  ["Thử chuyển giao", "Khi thấy mình đã hiểu, xin một bài tương tự:", "Cho mình một bài tương tự đã đổi dữ kiện, chưa kèm đáp án.", "Ghi điểm dự đoán trước khi nộp, tự làm, rồi mới xem đáp án."]
+];
+B.view("hoi-nguoc", { show(root) {
+  const chep = t => h("button", { class: "btn-soft sm", type: "button", style: "align-self:flex-start", text: "Sao chép câu lệnh", onclick: async () => { try { await navigator.clipboard.writeText(t); toast("Đã sao chép."); } catch (e) { toast("Trình duyệt chưa cho sao chép, hãy bôi đen để chép."); } } });
+  root.replaceChildren(h("section", { class: "band" }, h("div", { class: "in" },
+    h("header", { class: "sec-head" }, h("p", { class: "kicker b", text: "Hỏi ngược" }), h("h2", { text: "Để công cụ hỏi lại bạn, thay vì giải hộ." }), h("p", { class: "lede", text: "Bốn bước dưới đây dùng được với mọi công cụ trí tuệ nhân tạo trò chuyện. Chép câu lệnh, dán vào công cụ, rồi tự trả lời." })),
+    h("ol", { class: "steps" }, ...HOI_NGUOC.map(([ten, viec, lenh, vi], i) => h("li", { class: "card" }, h("span", { class: "n", text: String(i + 1) }), h("h3", { text: ten }), h("p", { text: viec }), lenh ? h("blockquote", { class: "hn-lenh", text: "“" + lenh + "”" }) : h("a", { href: "#du-doan", text: "Mở Dự đoán điểm ›" }), lenh ? chep(lenh) : null, h("p", { class: "hint", text: vi })))),
+    h("p", { class: "hint", style: "margin-top:16px", text: "Không gửi họ tên, ảnh hay thông tin riêng của mình và của bạn bè cho công cụ." }))));
+} });
 
 /* ---------- Bài kiểm tra ---------- */
 function setRange(p, v) { $(p + "Ttnt").value = v; $(p + "TtntVal").textContent = v + "%"; $(p + "TtntLab").textContent = ttntLabel(+v); }

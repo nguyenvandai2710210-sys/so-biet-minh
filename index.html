@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Sổ Biết Mình</title>
-<meta name="description" content="Nhật ký tự nhận biết khi học cùng trí tuệ nhân tạo tạo sinh – đề tài nghiên cứu khoa học THPT Chuyên Lê Quý Đôn – Nam Nha Trang.">
+<meta name="description" content="Sổ ghi điểm dự đoán và điểm thật, giúp học sinh tự nhận biết thiên kiến quá tự tin khi học cùng trí tuệ nhân tạo tạo sinh.">
 <meta name="color-scheme" content="light dark">
 <meta name="darkreader-lock">
 <meta name="theme-color" content="#f6f5f1" media="(prefers-color-scheme: light)">
@@ -50,10 +50,10 @@
     <div class="hero-stick">
       <canvas id="heroCanvas" aria-hidden="true"></canvas>
       <div class="hero-copy">
-        <p class="eyebrow">Đề tài nghiên cứu khoa học · THPT Chuyên Lê Quý Đôn – Nam Nha Trang</p>
+        <p class="eyebrow">Đề tài nghiên cứu của học sinh trung học phổ thông</p>
         <h1><span id="heroL1">Bạn giỏi thật,</span><br><span class="grad" id="heroL2">hay chỉ tưởng là giỏi?</span></h1>
         <div class="stage-text">
-          <p data-k="0" id="heroDesc">Mối liên hệ giữa việc sử dụng <b>trí tuệ nhân tạo tạo sinh</b> và sự tự nhận biết xu hướng <b>quá tự tin</b> trong học tập của học sinh.</p>
+          <p data-k="0" id="heroDesc">Mối liên hệ giữa hành vi sử dụng <b>trí tuệ nhân tạo tạo sinh</b> và sự tự nhận biết <b>thiên kiến quá tự tin</b> trong học tập của học sinh trung học phổ thông chuyên và giải pháp hỗ trợ</p>
           <p data-k="1" class="off">Ánh sáng của máy có thể làm <b>cái bóng của bạn</b> cao hơn chính bạn.</p>
           <p data-k="2" class="off">Khi đèn tắt, <b>bạn thật sự cao bao nhiêu?</b></p>
           <p data-k="3" class="off"><b>Biết mình</b> là bước đầu tiên của mọi tiến bộ.</p>
@@ -95,8 +95,13 @@
           <div class="case c-ok"><b>Đúng sức</b><span>Lệch không quá 0,5.</span></div>
           <div class="case c-under"><b>Thiếu tự tin</b><span>Đoán thấp hơn điểm thật quá 0,5.</span></div>
         </div></details>
-        <details class="set"><summary>Mã tham gia lấy ở đâu?</summary><p>Thầy cô chủ nhiệm phát cho mỗi bạn một <b>mã 6 kí tự</b>. Trang chỉ lưu mã, khối và mã lớp, không lưu họ tên trong số liệu nghiên cứu.</p></details>
-        <details class="set"><summary>Khi nào thì khoá dự đoán?</summary><p>T1 khoá đúng giờ bắt đầu làm bài. T2 khoá khi lớp được trả bài hoặc sau 48 giờ.</p></details>
+        <details class="set"><summary>Học cùng công cụ trí tuệ nhân tạo thế nào?</summary><ul class="xu-nhac">
+          <li><b>Trước khi mở công cụ</b><span>Tự làm trước, dù chỉ được vài dòng, rồi ghi điểm bạn đoán mình sẽ được.</span></li>
+          <li><b>Trong khi dùng</b><span>Nhờ công cụ hỏi ngược lại bài làm của bạn thay vì xin lời giải. Câu lệnh mẫu có ở mục <a href="#hoi-nguoc">Hỏi ngược</a>.</span></li>
+          <li><b>Vài ngày sau</b><span>Tự làm lại khi không có công cụ, rồi so với điểm thật.</span></li>
+        </ul></details>
+        <details class="set"><summary>Mã tham gia lấy ở đâu?</summary><p>Thầy cô chủ nhiệm phát cho mỗi bạn một <b>mã 6 ký tự</b>. Trang chỉ lưu mã, khối và mã lớp, không lưu họ tên trong số liệu nghiên cứu.</p></details>
+        <details class="set"><summary>Khi nào thì khoá dự đoán?</summary><p>T1 khoá đúng giờ bắt đầu làm bài. T2 khoá khi lớp được trả bài hoặc sau 48 giờ. Nếu thầy cô trả điểm từng câu, bạn sẽ thấy ước lượng của mình đặt cạnh điểm thật của từng câu.</p></details>
         <details class="set"><summary>TTNT và mức dùng TTNT là gì?</summary><p><b>TTNT</b> là trí tuệ nhân tạo tạo sinh, tức các công cụ tự viết câu trả lời như ChatGPT, Gemini, Copilot. Mức dùng là phần bài có TTNT trợ giúp: bài 10 câu, nhờ 3 câu là <b>30%</b>.</p></details>
       </div>
     </div>
@@ -133,7 +138,7 @@
           <div class="chart" id="myBars"></div>
         </div>
         <div class="card spot">
-          <div class="card-head"><h3>Tỉ lệ các lần tự đánh giá</h3></div>
+          <div class="card-head"><h3>Tỷ lệ các lần tự đánh giá</h3></div>
           <div id="myDonut"></div>
         </div>
       </div>
@@ -214,7 +219,7 @@
           <p class="hint" style="margin-top:10px">Khoảng cách giữa hai cột trong cùng một nhóm chính là độ lệch tự tin trung bình của nhóm đó.</p>
         </div>
         <div class="card spot">
-          <div class="card-head"><h3>Tỉ lệ các lần tự đánh giá</h3></div>
+          <div class="card-head"><h3>Tỷ lệ các lần tự đánh giá</h3></div>
           <div id="allDonut"></div>
         </div>
       </div>
@@ -325,6 +330,7 @@
 <section class="view" id="v-uoc-mo"><div class="mount"></div></section>
 <section class="view" id="v-vi-xu"><div class="mount"></div></section>
 <section class="view" id="v-du-doan"><div class="mount"></div></section>
+<section class="view" id="v-hoi-nguoc"><div class="mount"></div></section>
 <section class="view" id="v-lich-kiem-tra"><div class="mount"></div></section>
 <section class="view" id="v-doi-chieu"><div class="mount"></div></section>
 
@@ -356,7 +362,7 @@
 <footer>
   <div class="in">
     <div class="links2"><a href="#cach-dung">Cách sử dụng</a><a href="#cai-dat">Cài đặt</a><a href="#phan-hoi" id="footFeedback">Gửi phản hồi</a></div>
-    <p><b style="color:var(--ink)">Sổ Biết Mình</b> · Công cụ hỗ trợ đề tài nghiên cứu khoa học của học sinh THPT Chuyên Lê Quý Đôn – Nam Nha Trang.</p>
+    <p><b style="color:var(--ink)">Sổ Biết Mình</b> · Sản phẩm của đề tài nghiên cứu khoa học do học sinh trung học phổ thông thực hiện.</p>
     <p>Dữ liệu nghiên cứu dùng mã tham gia, không ghi họ tên. Nhật ký, album ảnh và ghi chú cảm xúc chỉ người viết xem được.</p>
   </div>
 </footer>

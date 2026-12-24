@@ -154,7 +154,7 @@ const CURTAINS = [
   { y0: .62, a1: .05, k1: 3.7, s1: .09, a2: .025, k2: 8.9, s2: .06, h: .34, k3: 2.7, s3: .11, k4: 2.9, s4: .06, p: 4.1, p2: .3 }
 ];
 const AREF = 1200;
-// Wc, Hc: kích thước thật (px CSS) của vùng cực quang; q: tỉ lệ vẽ; trả về canvas cao Hc * 1.32 (gồm phần màu loang bên dưới)
+// Wc, Hc: kích thước thật (px CSS) của vùng cực quang; q: tỷ lệ vẽ; trả về canvas cao Hc * 1.32 (gồm phần màu loang bên dưới)
 function aurStatic(Wc, Hc, q, cols, dk, t) {
   t = t == null ? 3 : t;
   const Hx = Hc * 1.32, Wa = Math.max(2, Math.round(Wc * q)), Ha = Math.max(2, Math.round(Hx * q));

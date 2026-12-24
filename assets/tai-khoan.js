@@ -85,7 +85,7 @@ function setShow(root) {
       } })),
       !cloud() ? armed("Xoá dữ liệu trên máy này", "Xoá dữ liệu", () => { try { Object.keys(localStorage).filter(k => k.startsWith("sbm")).forEach(k => localStorage.removeItem(k)); indexedDB.deleteDatabase("so-biet-minh"); } catch (e) {} toast("Đã xoá. Trang sẽ tải lại."); setTimeout(() => location.reload(), 1000); }, "btn-soft") : null), dataMsg));
 
-  main.append(card("s-ph", "Phản hồi và giới thiệu", h("p", { class: "hint", text: "Sổ Biết Mình phiên bản " + ND.phienBan + " · Công cụ hỗ trợ đề tài nghiên cứu khoa học của học sinh THPT Chuyên Lê Quý Đôn – Nam Nha Trang." }), h("div", null, h("button", { class: "btn-soft", type: "button", onclick: B.feedback }, B.icon("mail"), "Gửi phản hồi qua Gmail"))));
+  main.append(card("s-ph", "Phản hồi và giới thiệu", h("p", { class: "hint", text: "Sổ Biết Mình phiên bản " + ND.phienBan + " · Sản phẩm của đề tài nghiên cứu khoa học do học sinh trung học phổ thông thực hiện." }), h("div", null, h("button", { class: "btn-soft", type: "button", onclick: B.feedback }, B.icon("mail"), "Gửi phản hồi qua Gmail"))));
 }
 B.view("cai-dat", { show: setShow });
 B.on("auth", () => { if (S.view === "cai-dat") B.rerender(); });
@@ -177,7 +177,7 @@ async function admMa(box) {
   const bulk = h("textarea", { rows: 5, placeholder: "Hoặc dán danh sách, mỗi dòng: MÃ, LỚP\nHS001, 11 Toán\nHS002, 11 Lí" }), m = h("p", { class: "msg" }), m1 = h("p", { class: "msg" });
   const save = async (rows, out) => {
     const seen = new Set(); rows = rows.filter(([ma]) => RX.test(ma) && !seen.has(ma) && seen.add(ma));
-    if (!rows.length) return msg(out, "Chưa có mã hợp lệ. Mã gồm chữ không dấu, số, dấu gạch; từ 2 đến 20 kí tự.", "err");
+    if (!rows.length) return msg(out, "Chưa có mã hợp lệ. Mã gồm chữ không dấu, số, dấu gạch; từ 2 đến 20 ký tự.", "err");
     const moi = rows.filter(([ma]) => !L.hl.has(ma)), bo = rows.length - moi.length;
     if (!moi.length) return msg(out, rows.length === 1 ? "Mã " + rows[0][0] + " đã có trong danh sách." : "Các mã này đều đã có trong danh sách.", "err");
     try {
@@ -186,7 +186,7 @@ async function admMa(box) {
       return true;
     } catch (e) { msg(out, "Chưa lưu được mã.", "err"); }
   };
-  /* ---- Mã tham gia ngẫu nhiên 6 kí tự: chỉ lưu mã, khối và mã lớp ---- */
+  /* ---- Mã tham gia ngẫu nhiên 6 ký tự: chỉ lưu mã, khối và mã lớp ---- */
   const LOPS = B.XU.LOPS, gKhoi = h("select", null, ...B.XU.KHOI.map(k => h("option", { value: k, text: "Khối " + k }))), gLop = h("select", null, ...LOPS.map(l => h("option", { value: l, text: l })));
   const gSo = h("input", { type: "number", min: 1, max: 60, value: 40 }), gm = h("p", { class: "msg" }), gOut = h("div", { class: "stack" });
   const ABC = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
@@ -202,7 +202,7 @@ async function admMa(box) {
       await load();
     } catch (e) { msg(gm, "Chưa tạo được mã.", "err"); }
   } });
-  box.append(h("div", { class: "card stack" }, h("h3", { text: "Tạo mã tham gia ngẫu nhiên" }), h("p", { class: "hint", text: "Mỗi mã gồm 6 kí tự ngẫu nhiên (bỏ các kí tự dễ nhầm như O, 0, I, 1). Trang chỉ lưu mã, khối và mã lớp. Bảng nối mã với họ tên do giáo viên chủ nhiệm lớp đó giữ ngoài trang; nhóm nghiên cứu không giữ bảng này. Chỉ mã có khối và mã lớp L01–L24 mới dự đoán điểm được." }),
+  box.append(h("div", { class: "card stack" }, h("h3", { text: "Tạo mã tham gia ngẫu nhiên" }), h("p", { class: "hint", text: "Mỗi mã gồm 6 ký tự ngẫu nhiên (bỏ các ký tự dễ nhầm như O, 0, I, 1). Trang chỉ lưu mã, khối và mã lớp. Bảng nối mã với họ tên do giáo viên chủ nhiệm lớp đó giữ ngoài trang; nhóm nghiên cứu không giữ bảng này. Chỉ mã có khối và mã lớp L01–L24 mới dự đoán điểm được." }),
     h("div", { class: "row3" }, h("label", null, "Khối", gKhoi), h("label", null, "Mã lớp", gLop), h("label", null, "Số mã", gSo)), gBtn, gm, gOut));
 
   const oneForm = h("form", { class: "code-add", novalidate: true }, h("label", null, "Mã mới", one), h("label", null, "Lớp", oneLop), h("button", { class: "btn sm", type: "submit", text: "Thêm mã" }));
@@ -299,7 +299,7 @@ async function admMa(box) {
 }
 async function admGopY(box) {
   const f = F(), list = h("div", { class: "adm-list" });
-  box.append(h("div", { class: "card stack" }, h("h3", { text: "Ý tưởng văn học chờ duyệt" }), h("p", { class: "hint", text: "Đọc kĩ và kiểm tra nguồn trước khi duyệt. Ý tưởng được duyệt sẽ hiện ở mục Văn học → Góp ý tưởng cho mọi người." }), list));
+  box.append(h("div", { class: "card stack" }, h("h3", { text: "Ý tưởng văn học chờ duyệt" }), h("p", { class: "hint", text: "Đọc kỹ và kiểm tra nguồn trước khi duyệt. Ý tưởng được duyệt sẽ hiện ở mục Văn học → Góp ý tưởng cho mọi người." }), list));
   const LOAI = { dc: "Dẫn chứng", td: "Trích dẫn", y: "Ý tưởng bài viết", khac: "Khác" };
   try {
     const sn = await f.getDocs(f.query(f.collection(f.db, "gopY"), f.where("trangThai", "==", "cho"), f.limit(100)));

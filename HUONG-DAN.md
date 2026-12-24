@@ -64,7 +64,7 @@ Tải toàn bộ thư mục lên lại Netlify (kéo thả cả thư mục) ho�
    - **Nội dung**: sửa thông báo chung, tiêu đề trang chủ, tư liệu, câu chuyện, dẫn chứng, trích dẫn.
    - **Kiểm duyệt**: xem báo cáo, xoá nội dung vi phạm, khoá hoặc mở khoá tài khoản.
    - **Vai trò**: nhập Gmail của giáo viên chủ nhiệm hoặc giáo viên bộ môn (vai trò **Giáo viên**) và cán sự học tập (vai trò **Cán sự**), chọn các lớp L01–L24 mà người đó phụ trách.
-   - **Xu và thưởng**: chốt công thức xu (số chặn 2 hoặc 3, xu tối đa T1/T2, thưởng tiến bộ, tỉ lệ rút mẫu 1/5 hoặc 1/3); công bố **danh mục phần thưởng** (bấm **Dùng danh mục gợi ý** rồi sửa giá, tên, sau đó **Công bố danh mục**); duyệt các yêu cầu đổi thưởng đang chờ, kèm số dư của học sinh.
+   - **Xu và thưởng**: chốt công thức xu (số chặn 2 hoặc 3, xu tối đa T1/T2, thưởng tiến bộ, tỷ lệ rút mẫu 1/5 hoặc 1/3); công bố **danh mục phần thưởng** (bấm **Dùng danh mục gợi ý** rồi sửa giá, tên, sau đó **Công bố danh mục**); duyệt các yêu cầu đổi thưởng đang chờ, kèm số dư của học sinh.
    - **Số liệu**: các chỉ số nghiên cứu của toàn trường, lọc theo khối, lớp, môn; tải CSV để dán vào bảng tính kiểm chứng.
 3. Tạo mã tham gia: **Mã học sinh → Tạo mã tham gia ngẫu nhiên**, chọn khối, mã lớp và số mã, bấm **Tạo mã**, rồi **Tải danh sách** gửi giáo viên chủ nhiệm lớp đó. Giáo viên tự ghi họ tên bên cạnh từng mã và giữ bảng này ngoài trang. Mã cũ (dạng HS01) muốn dùng để dự đoán thì bấm vào mã và gắn khối, mã lớp.
 4. Học sinh đăng nhập Google, vào **Nghiên cứu → Dự đoán điểm** để nhận mã và dự đoán.
@@ -117,13 +117,22 @@ Một số nhà văn chưa có ảnh chân dung được phép dùng tự do tr�
 - **Điện thoại**: một thanh dưới cố định (Trang chủ, Nghiên cứu, Tự lực, Học tập, Thêm). Các trang trong nhóm là một hàng chữ cuộn ngang. Cài đặt, tài khoản và Quản trị nằm trong **Thêm → Cài đặt và tài khoản**.
 - **Cách dùng**: bốn thẻ vuốt ngang; phần giải thích thêm được gấp lại bên dưới.
 - **Sửa lỗi**: ba biểu đồ của nhóm Nghiên cứu trước đây không hiện khi đã có điểm thật.
-- Bản này không đổi quy tắc bảo mật so với bản 2.4.
+- Bản này không đổi quy tắc bảo mật so với bản 2.5. Nếu bạn chưa dán quy tắc của bản 2.5 thì vẫn phải dán (Bước 4).
+
+## Có gì mới ở 2.5
+
+- **Điểm từng câu**: khi lập lịch, giáo viên hoặc cán sự có thể nhập điểm tối đa của từng câu (2 đến 10 câu, tổng bằng 10, ví dụ `1; 1; 2; 3; 3`). Học sinh ước lượng T2 và nhập điểm thật theo từng câu, rồi xem hai con số cạnh nhau. Bỏ trống ô này thì bài vận hành như bản 2.4.
+- **Tiêu chí chấm**: sau khi bấm **Đánh dấu đã trả bài**, bấm **Thêm tiêu chí** để tiêu chí của từng câu hiện dưới điểm câu đó. Máy chủ từ chối tiêu chí ghi trước khi trả bài. Nếu lớp khác sắp làm cùng đề, hãy đợi lớp đó làm xong.
+- **Hỏi ngược** (Nghiên cứu → Hỏi ngược): bốn bước dùng công cụ trí tuệ nhân tạo, kèm nút sao chép câu lệnh.
+- **CSV** có thêm hai cột `t2_tung_cau` và `diem_that_tung_cau`.
+
+**Phải dán lại toàn bộ `firebase/firestore.rules`** (Bước 4) thì phần điểm từng câu mới dùng được. Chưa dán, trang vẫn chạy như bản 2.4 và báo khi giáo viên nhập điểm từng câu. Các bản ghi cũ không bị ảnh hưởng.
 
 ## Có gì mới ở 2.4
 
 - **Cơ chế xu mới** theo tài liệu “Sổ biết mình: cơ chế hoạt động mới” (xem mục ở trên): Dự đoán điểm T1/T2 khoá giờ máy chủ, Ví xu tính lại từ bản ghi, đổi thưởng là tài nguyên học tập, Lịch kiểm tra, Đối chiếu điểm, vai trò Giáo viên/Cán sự.
-- **Công cụ thống kê** (Quản trị → Số liệu, và Đối chiếu điểm → Số liệu lớp): thiên lệch T1, độ lệch tuyệt đối, tỉ lệ quá tự tin có khoảng tin cậy 95% (so với 38,0% ở Câu 30), mức tự điều chỉnh |d1| − |d2|, Spearman giữa mức chắc chắn và độ lệch, kiểm định Wilcoxon cho cặp theo từng học sinh (p chính xác khi n ≤ 60), xu hướng theo tháng, theo môn, tỉ lệ d ≥ 2, xuất CSV không có tên.
-- **Mã tham gia ngẫu nhiên 6 kí tự** kèm khối và mã lớp L01–L24.
+- **Công cụ thống kê** (Quản trị → Số liệu, và Đối chiếu điểm → Số liệu lớp): thiên lệch T1, độ lệch tuyệt đối, tỷ lệ quá tự tin có khoảng tin cậy 95% (so với 62,3%, tức 43/69, ở thử nghiệm 15 phút), mức tự điều chỉnh |d1| − |d2|, Spearman giữa mức chắc chắn và độ lệch, kiểm định Wilcoxon cho cặp theo từng học sinh (p chính xác khi n ≤ 60), xu hướng theo tháng, theo môn, tỷ lệ d ≥ 2, xuất CSV không có tên.
+- **Mã tham gia ngẫu nhiên 6 ký tự** kèm khối và mã lớp L01–L24.
 - **Đồng hồ cà chua tự dừng** khi chuyển thẻ hoặc ứng dụng khác; thú cưng không tính thời gian rời trang. **Thú cưng phản hồi** độ lệch 4 bài gần nhất (khoẻ, bình thường, mệt).
 - “Bài kiểm tra” cũ đổi tên thành **Bài tự ghi**, vẫn dùng được để tự theo dõi nhưng không sinh xu. Xu cũ lưu trong trình duyệt không còn được tính.
 

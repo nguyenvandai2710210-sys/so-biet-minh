@@ -157,14 +157,14 @@ B.setLang = l => { B.lang = l === "en" ? "en" : "vi"; try { localStorage.setItem
 /* ---------- nhóm và trang ---------- */
 const GROUPS = [
   { id: "g-nghien-cuu", ten: "Nghiên cứu", mo: "Đo khoảng cách giữa điều bạn nghĩ và điều bạn làm được.", icon: "flask",
-    views: [["cach-dung", "Cách dùng", "Bốn bước và chỉ số chính"], ["du-doan", "Dự đoán điểm", "Đoán trước giờ làm bài, nhận xu theo độ khớp"], ["bang-cua-ban", "Bảng của bạn", "Độ lệch, sai số và biểu đồ"], ["bai-kiem-tra", "Bài tự ghi", "Tự theo dõi, không sinh xu"], ["tong-quan", "Tổng quan", "Tương quan của cả nhóm tham gia"]] },
+    views: [["cach-dung", "Cách dùng", "Bốn bước, ba lần tự kiểm tra"], ["du-doan", "Dự đoán điểm", "Đoán trước giờ làm bài, nhận xu theo độ khớp"], ["hoi-nguoc", "Hỏi ngược", "Câu lệnh để công cụ hỏi lại bạn"], ["bang-cua-ban", "Bảng của bạn", "Độ lệch, sai số và biểu đồ"], ["bai-kiem-tra", "Bài tự ghi", "Tự theo dõi, không sinh xu"], ["tong-quan", "Tổng quan", "Tương quan của cả nhóm tham gia"]] },
   { id: "g-tu-luc", ten: "Tự lực", mo: "Giảm phụ thuộc vào máy, từng ngày một.", icon: "flame",
     views: [["chuoi-ngay", "Chuỗi ngày", "Ngọn lửa những ngày ít dùng TTNT"], ["thu-cung", "Thú cưng tập trung", "Học tập trung, bé phản ánh độ tự biết mình"], ["ca-chua", "Đồng hồ cà chua", "Học tập trung, nghỉ đúng lúc"], ["uoc-mo", "Bầu trời ước mơ", "Đặt mục tiêu có hạn chót"], ["vi-xu", "Ví xu và thưởng", "Xu từ độ khớp, đổi tài nguyên học tập"]] },
   { id: "g-hoc-tap", ten: "Học tập", mo: "Học để nhớ, kiểm tra để biết mình thật sự ở đâu.", icon: "book",
     views: [["the-ghi-nho", "Thẻ ghi nhớ", "Học thuộc và tạo bài kiểm tra"], ["ky-thi", "Kỳ thi", "Đếm ngược ngày thi quan trọng"], ["van-hoc", "Văn học", "Dẫn chứng, trích dẫn, nghiên cứu"], ["tu-lieu", "Dùng quá mức thì sao?", "Video, nghiên cứu, báo chí"]] },
   { id: "g-nhat-ky", ten: "Nhật ký", mo: "Ghi lại hành trình, chỉ mình bạn xem được.", icon: "note",
     views: [["nhat-ky", "Nhật ký", "Ghi lại một ngày học"], ["khoanh-khac", "Khoảnh khắc", "Album ảnh hành trình học tập"], ["cam-xuc", "Cảm xúc", "Tự động viên, giải toả"]] },
-  { id: "g-cong-dong", ten: "Cộng đồng", mo: "Kết nối học sinh Chuyên Lê Quý Đôn – Nam Nha Trang.", icon: "people",
+  { id: "g-cong-dong", ten: "Cộng đồng", mo: "Nơi các bạn cùng học trao đổi với nhau.", icon: "people",
     views: [["bang-tin", "Bảng tin", "Bài viết của cả trường"], ["tin-nhan", "Tin nhắn", "Trò chuyện riêng và nhóm"], ["dien-dan", "Diễn đàn", "Thảo luận chuyện trường lớp"], ["ban-be", "Bạn bè", "Kết bạn bằng mã học sinh"]] },
   { id: "g-cam-hung", ten: "Cảm hứng", mo: "Những người đã tự đi hết con đường của mình.", icon: "bulb",
     views: [["cam-hung", "Tấm gương", "Danh nhân Việt Nam và thế giới"], ["nha-van", "Nhà văn", "Trung đại, hiện đại và thế giới"]] }
@@ -469,7 +469,7 @@ function openSearch() {
       list.append(h("p", { class: "sr-cap", text: "Lối tắt" }));
       const qk = h("div", { class: "sr-quick" });
       quick.forEach(t => { const it = idx.find(x => x.nhom === "Trang" && x.ten === t); if (it) qk.append(h("button", { type: "button", onclick: () => { closeSearch(); it.run(); } }, h("span", { class: "fi" }, ficon(it.icn || "star")), h("span", { text: t }))); });
-      list.append(qk, h("p", { class: "sr-tip", text: "Mẹo: nhấn phím / hoặc Ctrl + K ở bất kì đâu để mở tìm kiếm." }));
+      list.append(qk, h("p", { class: "sr-tip", text: "Mẹo: nhấn phím / hoặc Ctrl + K ở bất kỳ đâu để mở tìm kiếm." }));
       return;
     }
     const hits = idx.map(x => { let sc = 0; for (const w of words) { const i = x.k.indexOf(w); if (i < 0) return null; sc += i === 0 ? 3 : fold(x.ten).includes(w) ? 2 : 1; } return [sc, x]; }).filter(Boolean).sort((a, b) => b[0] - a[0]).slice(0, 40).map(x => x[1]);
@@ -532,7 +532,7 @@ B.signInButton = () => {
 };
 B.gate = (title, text) => h("div", { class: "card gate" }, h("span", { class: "gi" }, icon("people")), h("h3", { text: title }), h("p", { class: "hint", style: "max-width:46ch", text: text }),
   S.fbReady ? B.signInButton() : h("p", { class: "hint", html: "Trang chưa kết nối máy chủ Firebase. Quản trị viên cần làm theo hướng dẫn cài đặt để bật phần này." }));
-const VICON = { "cach-dung": "flag", "du-doan": "target", "bang-cua-ban": "chart", "bai-kiem-tra": "edit", "tong-quan": "group", "chuoi-ngay": "flame", "thu-cung": "paw", "ca-chua": "tomato", "uoc-mo": "sparkle", "vi-xu": "coin", "the-ghi-nho": "cards", "ky-thi": "calendar", "van-hoc": "book", "tu-lieu": "search", "nhat-ky": "note", "khoanh-khac": "camera", "cam-xuc": "smile", "bang-tin": "news", "tin-nhan": "chat", "dien-dan": "forum", "ban-be": "user", "cam-hung": "star", "nha-van": "pen" };
+const VICON = { "cach-dung": "flag", "du-doan": "target", "hoi-nguoc": "chat", "bang-cua-ban": "chart", "bai-kiem-tra": "edit", "tong-quan": "group", "chuoi-ngay": "flame", "thu-cung": "paw", "ca-chua": "tomato", "uoc-mo": "sparkle", "vi-xu": "coin", "the-ghi-nho": "cards", "ky-thi": "calendar", "van-hoc": "book", "tu-lieu": "search", "nhat-ky": "note", "khoanh-khac": "camera", "cam-xuc": "smile", "bang-tin": "news", "tin-nhan": "chat", "dien-dan": "forum", "ban-be": "user", "cam-hung": "star", "nha-van": "pen" };
 /* thanh dưới trên điện thoại: năm mục cố định cho cả trang. Các trang trong nhóm nằm ở một hàng chữ phía trên nội dung. */
 const TABS = [["trang-chu", "Trang chủ", "home"], ["g-nghien-cuu", "Nghiên cứu", "target"], ["g-tu-luc", "Tự lực", "flame"], ["g-hoc-tap", "Học tập", "book"], ["", "Thêm", "grid"]];
 const lastIn = {}; // trang xem gần nhất trong mỗi nhóm
@@ -613,7 +613,7 @@ function renderHome() {
     "g-tu-luc": [st.cur ? String(st.cur) : "", st.cur ? "ngày tự lực liên tiếp" : "Bắt đầu một chuỗi ngày tự học.", ""],
     "g-hoc-tap": [nx ? String(daysTo) : "", nx ? "ngày nữa đến " + nx.ten : "Thẻ ghi nhớ, kỳ thi và tư liệu.", ""],
     "g-nhat-ky": ["", "Ghi lại một ngày học, chỉ mình bạn đọc.", ""],
-    "g-cong-dong": ["", S.user ? "Bảng tin, tin nhắn và diễn đàn của trường." : "Đăng nhập để kết bạn và trò chuyện.", ""],
+    "g-cong-dong": ["", S.user ? "Bảng tin, tin nhắn và diễn đàn học sinh." : "Đăng nhập để kết bạn và trò chuyện.", ""],
     "g-cam-hung": ["", "Những người đã tự đi hết con đường của mình.", ""]
   };
   box.replaceChildren();

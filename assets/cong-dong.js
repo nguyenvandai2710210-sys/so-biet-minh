@@ -288,7 +288,7 @@ function forumShow(root) {
   FM.root = root;
   if (!root.querySelector("[data-fl]")) {
     const cats = h("div", { class: "chips", "data-fc": "1" });
-    root.replaceChildren(h("section", { class: "band" }, h("div", { class: "in" }, head("Diễn đàn THPT Chuyên Lê Quý Đôn – Nam Nha Trang", "Cùng nhau bàn chuyện trường lớp.", "Hãy lịch sự, tôn trọng bạn bè và không chia sẻ thông tin cá nhân. Bài viết vi phạm sẽ bị gỡ."),
+    root.replaceChildren(h("section", { class: "band" }, h("div", { class: "in" }, head("Diễn đàn học sinh", "Cùng nhau bàn chuyện trường lớp.", "Hãy lịch sự, tôn trọng bạn bè và không chia sẻ thông tin cá nhân. Bài viết vi phạm sẽ bị gỡ."),
       h("div", { class: "card-head" }, cats, h("button", { class: "btn sm", type: "button", text: "Tạo chủ đề", onclick: newTopic })), h("div", { class: "card" }, h("div", { class: "topics", "data-fl": "1" })))));
   }
   if (!FM.sub) { const f = F(); FM.sub = B.sub(f.onSnapshot(f.query(f.collection(f.db, "dienDan"), f.orderBy("at", "desc"), f.limit(80)), sn => { FM.list = sn.docs.map(d => Object.assign({ id: d.id }, d.data())); renderTopics(); }, () => {})); }
@@ -351,7 +351,7 @@ function friendsShow(root) {
     const inp = h("input", { type: "text", maxlength: 20, placeholder: "Nhập mã được cấp, ví dụ HS07" }), m2 = h("p", { class: "msg" });
     const f = h("form", { novalidate: true }, h("p", { class: "hint", text: "Bạn chưa có mã. Nhập mã học sinh mà nhóm nghiên cứu đã phát cho bạn." }), inp, h("button", { class: "btn sm", type: "submit", text: "Nhận mã", style: "align-self:flex-start" }), m2);
     f.onsubmit = async e => {
-      e.preventDefault(); const ma = inp.value.trim().toUpperCase().replace(/\s+/g, ""); if (!/^[A-Z0-9_-]{2,20}$/.test(ma)) return msg(m2, "Mã gồm chữ không dấu, số, dấu gạch; từ 2 đến 20 kí tự.", "err");
+      e.preventDefault(); const ma = inp.value.trim().toUpperCase().replace(/\s+/g, ""); if (!/^[A-Z0-9_-]{2,20}$/.test(ma)) return msg(m2, "Mã gồm chữ không dấu, số, dấu gạch; từ 2 đến 20 ký tự.", "err");
       const fb = F();
       try { const ex = await fb.getDoc(fb.doc(fb.db, "maHocSinh", ma)); if (ex.exists()) return msg(m2, "Mã này đã có người nhận. Hãy kiểm tra lại.", "err");
         const b = fb.writeBatch(fb.db); b.set(fb.doc(fb.db, "maHocSinh", ma), { uid: S.uid, at: Date.now() }); b.update(fb.doc(fb.db, "users", S.uid), { ma }); await b.commit();

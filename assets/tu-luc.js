@@ -326,7 +326,7 @@ function renderMirror() {
   let face = "normal", ten = "Đang chờ", txt = "Khi bạn có điểm thật của bài kiểm tra đầu tiên (ở mục Dự đoán điểm), bé sẽ phản ánh bạn tự đánh giá sát đến đâu.";
   if (done.length) {
     const g = done.map(t => t.duDoan - t.thucTe), m = B.avg(g.map(Math.abs)), cao = g.filter(x => x > 0.5).length;
-    if (cao >= 3) { face = "sleep"; ten = "Mệt"; txt = "Trong " + done.length + " bài gần nhất, bạn đoán cao hơn điểm thật " + cao + " lần. Bé mệt vì cứ phải chạy theo kì vọng. Lần tới thử tự làm lại một câu khó trước khi dự đoán nhé."; }
+    if (cao >= 3) { face = "sleep"; ten = "Mệt"; txt = "Trong " + done.length + " bài gần nhất, bạn đoán cao hơn điểm thật " + cao + " lần. Bé mệt vì cứ phải chạy theo kỳ vọng. Lần tới thử tự làm lại một câu khó trước khi dự đoán nhé."; }
     else if (m <= 0.5) { face = "happy"; ten = "Khoẻ"; txt = "Độ lệch trung bình " + done.length + " bài gần nhất là " + B.num(m) + " điểm. Bạn biết khá rõ mình đang ở đâu, bé rất khoẻ."; }
     else { ten = "Bình thường"; txt = "Độ lệch trung bình " + done.length + " bài gần nhất là " + B.num(m) + " điểm. Đoán sát hơn (dưới 0,5 điểm) để bé khoẻ lên."; }
   }
