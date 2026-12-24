@@ -694,7 +694,7 @@ B.signIn = async () => {
   try { await A.signInWithPopup(B.fb.auth, p); }
   catch (e) {
     if (e && /popup-blocked|operation-not-supported|popup-closed-by-user/.test(e.code || "")) { if (e.code !== "auth/popup-closed-by-user") await A.signInWithRedirect(B.fb.auth, p); }
-    else if (e && e.code === "auth/unauthorized-domain") toast("Tên miền này chưa được thêm vào danh sách cho phép trong Firebase Authentication.");
+    else if (e && e.code === "auth/unauthorized-domain") toast("Địa chỉ " + location.hostname + " không đăng nhập được. Hãy mở trang ở so-biet-minh.web.app rồi đăng nhập.");
     else toast("Chưa đăng nhập được. Hãy thử lại.");
   }
 };
