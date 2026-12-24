@@ -6,11 +6,11 @@ const B = window.SBM, ND = window.ND, { $, h, s, frag, num, clamp, dm, dmy, toda
 /* ================= NGỌN LỬA ================= */
 const TIERS = [
   { n: 0, ten: "Chưa nhóm lửa", c: ["#8e8e93", "#c7c7cc", "#e5e5ea"] },
-  { n: 3, ten: "Lửa vàng", c: ["#ff9f0a", "#ffd60a", "#fff4b8"] },
-  { n: 10, ten: "Lửa cam", c: ["#ff5e00", "#ff9f0a", "#ffd60a"] },
-  { n: 30, ten: "Lửa đỏ", c: ["#c3001a", "#ff3b30", "#ffa260"] },
-  { n: 100, ten: "Lửa tím", c: ["#6e2bd9", "#bf5af2", "#f3c6ff"] },
-  { n: 365, ten: "Lửa xanh", c: ["#0040dd", "#0a84ff", "#a6e6ff"] }
+  { n: 3, ten: "Lửa vàng", c: ["#a8854a", "#cdaa6a", "#efe0ba"] },
+  { n: 10, ten: "Lửa cam", c: ["#a4613c", "#cc8c5c", "#eccaa0"] },
+  { n: 30, ten: "Lửa đỏ", c: ["#8f3f2e", "#b8644c", "#e4ae92"] },
+  { n: 100, ten: "Lửa tím", c: ["#5a5470", "#87809f", "#cfc9dc"] },
+  { n: 365, ten: "Lửa xanh", c: ["#24506a", "#5b8ea8", "#c4dce6"] }
 ];
 B.TIERS = TIERS;
 B.tierOf = n => TIERS.filter(t => n >= t.n).pop();
@@ -239,7 +239,7 @@ let ui = null, pick = { loai: "meo" }, lastSceneKey = "";
 function petInit(root) {
   root.append(frag(`<section class="band"><div class="in">
     <header class="sec-head reveal"><p class="kicker g">Thú cưng tập trung</p><h2>Ấp một quả trứng. Nuôi nó bằng thời gian tự học.</h2>
-    <p class="lede">Chọn một bạn nhỏ, đặt tên và thời gian học. Thú cưng lớn dần theo phần trăm thời gian bạn tập trung, qua 11 giai đoạn từ <b>quả trứng</b> đến khi <b>có gia đình</b>. Bé chỉ giúp bạn tập trung, <b>không sinh xu</b>: xu chỉ đến từ độ khớp giữa điểm dự đoán và điểm thật. Đến giờ nghỉ, bạn được cho bé ăn và chơi cùng. Nếu bạn rời trang, bé sẽ <b>giận dỗi</b>, rồi <b>đói lả</b>; rời quá <b>5 phút</b> bé sẽ không qua khỏi.</p></header>
+    <p class="lede">Chọn một bạn nhỏ và thời gian học. Bạn càng tập trung, bé càng lớn. Nếu bạn rời trang quá <b>5 phút</b>, bé sẽ không qua khỏi.</p></header>
     <div class="card pet-mirror" data-r="mirror"></div>
     <div class="two even">
       <div class="card stack" data-r="setup">
@@ -400,26 +400,26 @@ B.on("data", k => { if ((k === "thuCung" || k === "vi" || k === "nc" || !k) && B
 
 /* ================= ĐỒNG HỒ CÀ CHUA ================= */
 B.defData("caChua", d => { d = d && typeof d === "object" ? d : {}; const ca = {}; if (d.ngay && typeof d.ngay === "object") for (const [k, v] of Object.entries(d.ngay)) if (isKey(k)) ca[k] = int(v, 0, 99, 0); const c = d.caiDat || {}; return { ngay: ca, caiDat: { tap: int(c.tap, 5, 90, 25), nghi: int(c.nghi, 1, 30, 5), nghiDai: int(c.nghiDai, 5, 60, 15), vong: int(c.vong, 2, 8, 4) } }; });
-const QKEY = "sbm-ca-chua", MODE = { tap: { ten: "Tập trung", mau: "#ff3b30" }, nghi: { ten: "Nghỉ ngắn", mau: "#34c759" }, nghiDai: { ten: "Nghỉ dài", mau: "#0a84ff" } };
+const QKEY = "sbm-ca-chua", MODE = { tap: { ten: "Tập trung", mau: "var(--over)" }, nghi: { ten: "Nghỉ ngắn", mau: "var(--ok)" }, nghiDai: { ten: "Nghỉ dài", mau: "var(--under)" } };
 let Q = (() => { try { const o = JSON.parse(localStorage.getItem(QKEY)); if (o && MODE[o.mode]) return o; } catch (e) {} return { mode: "tap", running: false, endAt: 0, left: null, done: 0 }; })();
 const saveQ = () => { try { localStorage.setItem(QKEY, JSON.stringify(Q)); } catch (e) {} };
 const qLen = m => B.data.caChua.caiDat[m] * 60;
 const qLeft = () => Q.running ? Math.max(0, (Q.endAt - Date.now()) / 1000) : (Q.left == null ? qLen(Q.mode) : Q.left);
 let qui = null;
-function miniTomato() { const g = s("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" }); g.append(s("ellipse", { cx: 12, cy: 14, rx: 9, ry: 8, fill: "#ff3b30" }), s("path", { d: "M12 5l1.6 3 3.2-.6-2 2.6 1.6 2.2-3-.6-1.4 2.4-1.4-2.4-3 .6 1.6-2.2-2-2.6 3.2.6z", fill: "#34c759" })); return g; }
+function miniTomato() { const g = s("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" }); g.append(s("ellipse", { cx: 12, cy: 14, rx: 9, ry: 8, fill: "#b8644c" }), s("path", { d: "M12 5l1.6 3 3.2-.6-2 2.6 1.6 2.2-3-.6-1.4 2.4-1.4-2.4-3 .6 1.6-2.2-2-2.6 3.2.6z", fill: "#71854f" })); return g; }
 B.miniTomato = miniTomato;
 function caInit(root) {
   const pts = []; for (let i = 0; i < 10; i++) { const r = i % 2 ? 9 : 30, a = -Math.PI / 2 + i * Math.PI / 5; pts.push((110 + r * Math.cos(a)).toFixed(1) + " " + (62 + r * Math.sin(a) * .62).toFixed(1)); }
   root.append(frag(`<section class="band alt"><div class="in">
-    <header class="sec-head reveal"><p class="kicker">Đồng hồ cà chua</p><h2>Một quả cà chua là một quãng tập trung.</h2><p class="lede">Học tập trung một quãng, nghỉ ngắn, rồi lặp lại. Sau vài quả cà chua, bạn được nghỉ dài. Đồng hồ <b>tự dừng khi bạn chuyển sang thẻ hay ứng dụng khác</b> và chờ bạn bấm Tiếp tục; đồng hồ không sinh xu.</p></header>
+    <header class="sec-head reveal"><p class="kicker">Đồng hồ cà chua</p><h2>Một quả cà chua là một quãng tập trung.</h2><p class="lede">Học một quãng, nghỉ ngắn, rồi lặp lại. Đồng hồ <b>tự dừng khi bạn rời trang</b> và chờ bạn quay về.</p></header>
     <div class="two even"><div class="card stack pomo-card" data-q="card">
       <div class="card-head" style="margin:0"><h3>Quả cà chua hôm nay</h3><span class="hint" data-q="round"></span></div>
       <div class="seg pomo-seg" role="radiogroup" aria-label="Chế độ"><label><input type="radio" name="qmode" value="tap"><span>Tập trung</span></label><label><input type="radio" name="qmode" value="nghi"><span>Nghỉ ngắn</span></label><label><input type="radio" name="qmode" value="nghiDai"><span>Nghỉ dài</span></label></div>
-      <div class="tomato" data-q="tom"><i class="tglow" aria-hidden="true"></i><svg viewBox="0 0 220 220" aria-hidden="true"><defs><radialGradient id="tomBody" cx="38%" cy="30%" r="78%"><stop offset="0" stop-color="#ff9a80"/><stop offset=".5" stop-color="#ff4b3a"/><stop offset="1" stop-color="#d1202a"/></radialGradient><linearGradient id="tomLeaf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6ae889"/><stop offset="1" stop-color="#1f9d44"/></linearGradient>
-        <linearGradient id="qArcTap" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9f0a"/><stop offset="1" stop-color="#ff2d55"/></linearGradient><linearGradient id="qArcNghi" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#30d158"/><stop offset="1" stop-color="#00c7be"/></linearGradient><linearGradient id="qArcDai" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#64d2ff"/><stop offset="1" stop-color="#5e5ce6"/></linearGradient></defs>
+      <div class="tomato" data-q="tom"><i class="tglow" aria-hidden="true"></i><svg viewBox="0 0 220 220" aria-hidden="true"><defs><radialGradient id="tomBody" cx="38%" cy="30%" r="78%"><stop offset="0" stop-color="#d99a82"/><stop offset=".5" stop-color="#b8644c"/><stop offset="1" stop-color="#8f3f2e"/></radialGradient><linearGradient id="tomLeaf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a3b77f"/><stop offset="1" stop-color="#5d7142"/></linearGradient>
+        <linearGradient id="qArcTap" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b0604a"/><stop offset="1" stop-color="#b0604a"/></linearGradient><linearGradient id="qArcNghi" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#71854f"/><stop offset="1" stop-color="#71854f"/></linearGradient><linearGradient id="qArcDai" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7890a6"/><stop offset="1" stop-color="#7890a6"/></linearGradient></defs>
         <circle class="ring t-track" cx="110" cy="110" r="102"/><circle class="ring t-arc" data-q="arc" cx="110" cy="110" r="102" transform="rotate(-90 110 110)" stroke="url(#qArcTap)" stroke-dasharray="640.88" stroke-dashoffset="0"/><circle class="t-knob" data-q="knob" cx="110" cy="8" r="7"/>
-        <g class="tbody"><ellipse cx="110" cy="124" rx="70" ry="63" fill="url(#tomBody)"/><path d="M62 132q48 40 96 0" fill="none" stroke="#b3121f" stroke-width="3" opacity=".18" stroke-linecap="round"/><ellipse cx="82" cy="100" rx="17" ry="9.5" fill="#fff" opacity=".38" transform="rotate(-32 82 100)"/><ellipse cx="68" cy="122" rx="5" ry="3.5" fill="#fff" opacity=".25" transform="rotate(-50 68 122)"/></g>
-        <g class="tleaf"><path fill="url(#tomLeaf)" stroke="#1f9d44" stroke-width="3" stroke-linejoin="round" d="M${pts.join(" L")}Z"/><rect x="106" y="42" width="8" height="20" rx="4" fill="#1f9d44"/></g></svg>
+        <g class="tbody"><ellipse cx="110" cy="124" rx="70" ry="63" fill="url(#tomBody)"/><path d="M62 132q48 40 96 0" fill="none" stroke="#6d2c20" stroke-width="3" opacity=".18" stroke-linecap="round"/><ellipse cx="82" cy="100" rx="17" ry="9.5" fill="#fff" opacity=".38" transform="rotate(-32 82 100)"/><ellipse cx="68" cy="122" rx="5" ry="3.5" fill="#fff" opacity=".25" transform="rotate(-50 68 122)"/></g>
+        <g class="tleaf"><path fill="url(#tomLeaf)" stroke="#5d7142" stroke-width="3" stroke-linejoin="round" d="M${pts.join(" L")}Z"/><rect x="106" y="42" width="8" height="20" rx="4" fill="#5d7142"/></g></svg>
         <div class="digits"><b data-q="digits">25:00</b><small data-q="sub">phút tập trung</small></div></div>
       <div class="pomo-state"><span data-q="mode">Tập trung</span><span class="qdots" data-q="dots"></span></div>
       <p class="pomo-tip" data-q="tip"></p>
@@ -502,7 +502,7 @@ const starPos = w => ({ x: .08 + .84 * hash(w.id + "x"), y: .1 + .5 * hash(w.id 
 function skyInit(root) {
   root.append(frag(`<section class="band"><div class="in">
     <header class="sec-head reveal"><p class="kicker p">Bầu trời ước mơ</p><h2>Thắp một vì sao cho mỗi điều bạn muốn làm được.</h2>
-    <p class="lede">Mỗi điều ước là một vì sao kèm <b>hạn chót</b>. Càng nhiều ước mơ, bầu trời càng sáng. Di chuột để ngắm cảnh, rê lên một vì sao để đọc điều ước. Làm được trước hạn, vì sao <b>vụt bay ra khỏi Hệ Mặt Trời</b>: giấc mơ ấy sẽ đưa bạn đi thật xa. Quá hạn mà chưa làm được, vì sao sẽ <b>rơi xuống mặt đất</b>, và bạn có thể thắp lại một vì sao mới.</p></header>
+    <p class="lede">Mỗi điều ước là một vì sao có <b>hạn chót</b>. Làm được, sao bay đi thật xa. Quá hạn, sao rơi, và bạn có thể thắp lại.</p></header>
     <div class="sky" data-u="sky"><span class="meta" data-u="meta"></span><div class="cap" data-u="cap"></div></div>
     <div class="two" style="margin-top:16px">
       <form class="card" data-u="form" novalidate><h3>Thắp một vì sao</h3>
@@ -547,7 +547,7 @@ function skyList() {
     const acts = h("div", { class: "acts" });
     if (w.tt === "cho") acts.append(h("button", { class: "btn sm", type: "button", text: "Đã làm được", onclick: () => { w.tt = "thanh"; w.luc = Date.now(); B.save("uocMo"); skyAnim({ type: "burst", id: w.id, t: 0 }); skyList(); kick(); } }));
     acts.append(armed("Xoá", "Xoá điều ước", () => { B.data.uocMo.ds = B.data.uocMo.ds.filter(x => x.id !== w.id); B.save("uocMo"); skyList(); kick(); }));
-    u.list.append(h("div", { class: "wish" }, h("span", { class: "st", text: w.tt === "thanh" ? "✦" : w.tt === "roi" ? "☄" : "★", style: w.tt === "thanh" ? "color:#d99a00" : w.tt === "roi" ? "color:var(--over)" : "color:var(--accent)" }), h("div", null, h("p", { text: w.noiDung }), h("small", { text: when })), acts));
+    u.list.append(h("div", { class: "wish" }, h("span", { class: "st" }, B.icon(w.tt === "thanh" ? "check" : w.tt === "roi" ? "x" : "sparkle")), h("div", null, h("p", { text: w.noiDung }), h("small", { text: when })), acts));
   }
 }
 function skyAnim(o) {

@@ -22,7 +22,7 @@ function renderF() {
 }
 const go = (screen, deck) => { FS.screen = screen; if (deck !== undefined) FS.deck = deck; renderF(); window.scrollTo({ top: 0 }); };
 function fList(w) {
-  w.append(head("Thẻ ghi nhớ", "Học để nhớ. Kiểm tra để biết.", "Tạo bộ thẻ cho mỗi môn, học bằng cách lật thẻ, rồi để trang tự tạo bài kiểm tra. Bạn dự đoán điểm trước khi làm, và kết quả được ghi vào nhật ký nghiên cứu."));
+  w.append(head("Thẻ ghi nhớ", "Học để nhớ. Kiểm tra để biết.", "Tạo bộ thẻ cho mỗi môn, lật để học, rồi để trang tự ra bài kiểm tra."));
   const grid = h("div", { class: "decks" });
   const add = h("button", { class: "card lift up deck", type: "button", style: "align-items:center;justify-content:center;text-align:center;min-height:150px;color:var(--link);border:2px dashed var(--hair)" }, B.icon("plus"), h("b", { text: "Tạo bộ thẻ mới" }));
   add.onclick = () => editDeck(null);
@@ -52,7 +52,7 @@ function fDeck(w) {
     h("button", { class: "btn", type: "button", disabled: b.the.length ? null : true, onclick: () => startStudy(b, studyOrder(b), "Cả bộ thẻ"), text: "Học thẻ" }),
     weakOf(b).length ? h("button", { class: "btn tone-orange", type: "button", onclick: () => startStudy(b, shuffle(weakOf(b)).map(c => c.id), "Thẻ chưa nhớ"), text: "Học lại thẻ chưa nhớ · " + weakOf(b).length }) : null,
     wrongOf(b).length ? h("button", { class: "btn tone-pink", type: "button", onclick: () => startStudy(b, wrongOf(b).sort((x, y) => y.sai - x.sai).map(c => c.id), "Câu từng làm sai"), text: "Ôn câu làm sai · " + wrongOf(b).length }) : null,
-    h("button", { class: "btn", type: "button", disabled: enough ? null : true, style: "background:#30b158", onclick: () => go("setup"), text: "Tạo bài kiểm tra" }),
+    h("button", { class: "btn", type: "button", disabled: enough ? null : true, style: "background:#71854f", onclick: () => go("setup"), text: "Tạo bài kiểm tra" }),
     h("button", { class: "btn-soft", type: "button", onclick: () => editDeck(b), text: "Sửa thông tin" }),
     armed("Xoá bộ thẻ", "Xoá bộ thẻ", () => { B.data.the.bo = B.data.the.bo.filter(x => x.id !== b.id); B.save("the"); go("list"); }, "btn-soft")));
   const t = h("textarea", { maxlength: 300, placeholder: "Mặt trước: thuật ngữ, câu hỏi…", rows: 2 }), d = h("textarea", { maxlength: 600, placeholder: "Mặt sau: định nghĩa, đáp án…", rows: 2 });
@@ -89,7 +89,7 @@ function fStudy(w) {
   }
   const c = b.the.find(x => x.id === ids[st.i]);
   const prog = h("div", { class: "fc-prog" }, h("i", { style: "width:" + (100 * st.i / ids.length) + "%" }));
-  w.append(h("div", { class: "fc-top" }, h("span", { class: "chip", text: st.ten || "Học thẻ" }), h("span", { class: "hint", text: "Thẻ " + (st.i + 1) + " / " + ids.length }), h("span", { class: "fc-tally" }, h("b", { class: "ok", text: "✓ " + st.nho.length }), h("b", { class: "no", text: "↺ " + st.quen.length }))), prog);
+  w.append(h("div", { class: "fc-top" }, h("span", { class: "chip", text: st.ten || "Học thẻ" }), h("span", { class: "hint", text: "Thẻ " + (st.i + 1) + " / " + ids.length }), h("span", { class: "fc-tally" }, h("b", { class: "ok", text: "Nhớ " + st.nho.length }), h("b", { class: "no", text: "Ôn lại " + st.quen.length }))), prog);
   const card = h("div", { class: "flip" + (st.flip ? " on" : ""), tabindex: "0", role: "button", "aria-label": "Lật thẻ" }, h("div", { class: "inner" }, h("div", { class: "face" }, h("small", { text: "MẶT TRƯỚC" }), h("span", { text: c.t }), c.sai ? h("em", { class: "fc-flag", text: "Từng làm sai " + c.sai + " lần" }) : null), h("div", { class: "face back" }, h("small", { text: "MẶT SAU" }), h("span", { text: c.d }))));
   const flip = () => { st.flip = !st.flip; card.classList.toggle("on", st.flip); };
   card.onclick = () => { if (!card._drag) flip(); };
@@ -106,7 +106,7 @@ function fStudy(w) {
   card.addEventListener("pointermove", e => { if (sx == null) return; const dx = e.clientX - sx; if (Math.abs(dx) > 8) { card._drag = true; card.style.transform = "translateX(" + dx + "px) rotate(" + dx / 30 + "deg)"; card.dataset.hint = dx > 0 ? "ok" : "no"; } });
   const up = e => { if (sx == null) return; const dx = e.clientX - sx; sx = null; card.style.transform = ""; delete card.dataset.hint; if (Math.abs(dx) > 90) mark(dx > 0); setTimeout(() => { card._drag = false; }, 0); };
   card.addEventListener("pointerup", up); card.addEventListener("pointercancel", up);
-  w.append(card, h("div", { class: "study-ctrl onband" }, h("button", { class: "btn-soft", type: "button", text: "↺ Chưa nhớ", onclick: () => mark(false) }), h("button", { class: "btn", type: "button", text: "Đã nhớ ✓", onclick: () => mark(true) })),
+  w.append(card, h("div", { class: "study-ctrl onband" }, h("button", { class: "btn-soft", type: "button", text: "↺ Chưa nhớ", onclick: () => mark(false) }), h("button", { class: "btn", type: "button", text: "Đã nhớ", onclick: () => mark(true) })),
     h("p", { class: "hint", style: "text-align:center;margin-top:12px", text: "Bấm vào thẻ hoặc phím cách để lật · vuốt phải là đã nhớ, vuốt trái là chưa nhớ" }));
   card.addEventListener("keydown", e => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); flip(); } if (e.key === "ArrowRight") mark(true); if (e.key === "ArrowLeft") mark(false); });
   setTimeout(() => card.focus({ preventScroll: true }), 30);
@@ -176,7 +176,7 @@ function tickQuiz() {
   const Z = FS.quiz; if (!Z || FS.screen !== "quiz") return;
   const el = fRoot && fRoot.querySelector("[data-qt]"); if (!el) return;
   if (!Z.limit) { el.textContent = mmss((Date.now() - Z.start) / 1000); return; }
-  const left = Z.limit - (Date.now() - Z.start) / 1000; el.textContent = "⏱ " + mmss(left); el.style.color = left < 30 ? "var(--bad)" : "";
+  const left = Z.limit - (Date.now() - Z.start) / 1000; el.textContent = mmss(left); el.style.color = left < 30 ? "var(--bad)" : "";
   if (left <= 0) { toast("Hết giờ! Bài làm đã được nộp tự động."); submitQuiz(); }
 }
 B.ticks.push(() => { if (FS.screen === "quiz" && B.state.view === "the-ghi-nho") tickQuiz(); });
@@ -226,7 +226,6 @@ B.view("the-ghi-nho", { show: fShow });
 /* ================= KỲ THI ================= */
 B.defData("kythi", d => ({ ds: arr(d, "ds").map(x => x && isKey(x.tu) && isKey(x.den) ? { id: str(x.id, 40) || newId(), ten: str(x.ten, 80), tu: x.tu, den: x.den } : null).filter(Boolean).slice(-30) }));
 const EXAM_HINTS = ["Kỳ thi tốt nghiệp THPT", "Học sinh giỏi quốc gia", "Học sinh giỏi cấp tỉnh", "IELTS", "Đánh giá năng lực (HSA)", "Đánh giá tư duy (TSA)", "Đánh giá năng lực ĐHQG TP.HCM", "Kiểm tra cuối học kỳ"];
-const EXAM_BG = ["linear-gradient(135deg,#0a84ff,#5e5ce6)", "linear-gradient(135deg,#ff375f,#ff9f0a)", "linear-gradient(135deg,#30b158,#00a6a0)", "linear-gradient(135deg,#bf5af2,#5e5ce6)", "linear-gradient(135deg,#ff6b00,#e0281c)", "linear-gradient(135deg,#0a84ff,#00b8d9)"];
 let eRoot;
 function kyInit(root) {
   eRoot = root;
@@ -262,8 +261,8 @@ function kyShow() {
   E.list.replaceChildren();
   if (!list.length) { E.list.append(h("div", { class: "card", style: "grid-column:1/-1" }, h("p", { class: "empty", text: "Chưa có kỳ thi nào. Thêm kỳ thi đầu tiên để bắt đầu đếm ngược." }))); return; }
   list.forEach((x, i) => {
-    const card = h("div", { class: "exam lift up", style: "background:" + EXAM_BG[i % EXAM_BG.length], "data-tu": x.tu, "data-den": x.den });
-    card.append(h("h3", { text: x.ten || "Kỳ thi" }), h("span", { class: "meta", text: dmy(x.tu) + (x.den !== x.tu ? " – " + dmy(x.den) : "") }), h("span", { class: "st glass" }), h("div", { class: "d" }), h("span", { class: "clock" }));
+    const card = h("div", { class: "exam", "data-tu": x.tu, "data-den": x.den });
+    card.append(h("h3", { text: x.ten || "Kỳ thi" }), h("span", { class: "meta", text: dmy(x.tu) + (x.den !== x.tu ? " – " + dmy(x.den) : "") }), h("span", { class: "st" }), h("div", { class: "d" }), h("span", { class: "clock" }));
     card.append(armed("Xoá", "Xoá kỳ thi " + x.ten, () => { B.data.kythi.ds = B.data.kythi.ds.filter(y => y.id !== x.id); B.save("kythi"); }, "del"));
     E.list.append(card);
   });
@@ -277,7 +276,7 @@ function tickExams() {
     const st = card.querySelector(".st"), d = card.querySelector(".d"), ck = card.querySelector(".clock");
     if (now < tu) { const ms = tu - now, days = Math.floor(ms / 864e5), rest = ms - days * 864e5; st.textContent = "Sắp diễn ra"; d.replaceChildren(String(days), h("small", { text: "ngày" })); ck.textContent = "và " + pad(Math.floor(rest / 36e5)) + ":" + pad(Math.floor(rest % 36e5 / 6e4)) + ":" + pad(Math.floor(rest % 6e4 / 1e3)); }
     else if (now <= den) { const n = Math.round((den - tu) / 864e5), i = Math.floor((now - tu) / 864e5) + 1; st.textContent = "Đang diễn ra"; d.replaceChildren("Ngày " + i, h("small", { text: "/ " + n })); ck.textContent = "Chúc bạn làm bài thật tốt!"; }
-    else { st.textContent = "Đã kết thúc"; d.replaceChildren("✓"); ck.textContent = "Bạn đã hoàn thành kỳ thi này."; }
+    else { st.textContent = "Đã kết thúc"; d.replaceChildren("Xong"); ck.textContent = "Bạn đã hoàn thành kỳ thi này."; }
   });
 }
 let es = 0; B.ticks.push(() => { const t = Math.floor(Date.now() / 1000); if (t !== es) { es = t; tickExams(); } });
@@ -304,7 +303,7 @@ function vhShow(root) {
   const v = B.data.vi, all = pool(), owned = all.filter(x => v.moKhoa.includes(x.id)), locked = all.filter(x => !v.moKhoa.includes(x.id));
   const w = h("div", { class: "in" });
   root.replaceChildren(h("section", { class: "band" }, w));
-  w.append(head("Văn học · Nghị luận xã hội", "Dẫn chứng thật. Trích dẫn đúng.", "Kho dẫn chứng và trích dẫn có nguồn rõ ràng cho bài nghị luận xã hội, cùng các bài báo và nghiên cứu của các trường Đại học Sư phạm và Đại học Khoa học Xã hội và Nhân văn. Đổi xu trong Ví xu để mở thêm dẫn chứng và trích dẫn."));
+  w.append(head("Văn học · Nghị luận xã hội", "Dẫn chứng thật. Trích dẫn đúng.", "Dẫn chứng, trích dẫn và bài nghiên cứu có nguồn rõ ràng cho bài nghị luận xã hội."));
   const luot = B.XU && B.state.mode === "cloud" ? B.XU.luotMo() : [];
   const reward = h("div", { class: "card reward", style: "margin-bottom:16px" }, h("div", null, h("h3", { text: "Đã mở " + owned.length + " / " + all.length + " dẫn chứng và trích dẫn" }), h("p", { class: "hint", text: luot.length ? "Bạn có " + luot.length + " lượt mở từ phần thưởng đã đổi." : "Xu đến từ độ khớp giữa điểm dự đoán và điểm thật. Đổi phần thưởng “mở dẫn chứng” trong Ví xu để có thêm lượt mở." })));
   const acts = h("div", { class: "chips", style: "gap:10px" });
@@ -340,7 +339,7 @@ function vhShow(root) {
       h("span", { class: "qmark", text: "“" }),
       h("div", { class: "qmain" }, h("p", { class: "quote", text: x.cau }), h("p", { class: "src" }, h("b", { text: "— " + x.tacGia }), x.xuatXu ? ", " + x.xuatXu : "")),
       h("div", { class: "qside" }, h("span", { class: "kind" + (kind(x) === "vh" ? " lit" : ""), text: x.chuDe || "" }), copyBtn("“" + x.cau + "” — " + x.tacGia + (x.xuatXu ? ", " + x.xuatXu : ""))))));
-    if (lk.length) list.append(h("div", { class: "qrow locked" }, h("span", { class: "qmark", text: "🔒" }), h("div", { class: "qmain" }, h("p", { class: "quote", text: "Còn " + lk.length + " trích dẫn chưa mở" }), h("p", { class: "src", text: "Chủ đề: " + [...new Set(lk.map(x => x.chuDe).filter(Boolean))].slice(0, 12).join(" · ") + (lk.length > 12 ? "…" : "") })), h("div", { class: "qside" }, h("span", { class: "hint", text: "Quay 3 tư liệu ở phía trên để mở thêm" }))));
+    if (lk.length) list.append(h("div", { class: "qrow locked" }, h("span", { class: "qmark" }, B.icon("lock")), h("div", { class: "qmain" }, h("p", { class: "quote", text: "Còn " + lk.length + " trích dẫn chưa mở" }), h("p", { class: "src", text: "Chủ đề: " + [...new Set(lk.map(x => x.chuDe).filter(Boolean))].slice(0, 12).join(" · ") + (lk.length > 12 ? "…" : "") })), h("div", { class: "qside" }, h("span", { class: "hint", text: "Quay 3 tư liệu ở phía trên để mở thêm" }))));
     if (!mine.length && !lk.length) list.append(h("p", { class: "empty", text: "Chưa có mục nào." }));
     w.append(list);
   } else if (VH.tab === "danChung") {
@@ -433,8 +432,8 @@ function tlShow(root) {
   const items = B.content("tuLieu"), seen = B.data.tuLieuXem.ds;
   const done = items.filter(x => seen.includes(x.id)).length;
   const w = h("div", { class: "in" }); root.replaceChildren(h("section", { class: "band alt" }, w));
-  w.append(head("Tư liệu", "Dùng quá mức thì sao?", "Video, nghiên cứu và bài báo về hệ quả của việc lạm dụng TTNT tạo sinh. Mỗi mục có tóm tắt ngắn để bạn nắm ý chính. Liên kết mở ở thẻ mới, một số nguồn viết bằng tiếng nước ngoài."));
-  w.append(h("div", { class: "card reward", style: "margin-bottom:18px" }, h("div", { style: "flex:1;min-width:220px" }, h("h3", { text: done >= items.length ? "Bạn đã xem hết " + items.length + " tư liệu" : "Bạn đã xem " + done + " trên " + items.length + " tư liệu" }), h("div", { class: "fbar", style: "max-width:none;margin-top:10px" }, h("div", { class: "tr" }, h("i", { style: "width:" + Math.round(100 * done / Math.max(1, items.length)) + "%;--n1:#34c759;--n2:#00c7be" })), h("span", { class: "hint", text: "Đã xem " + done + " / " + items.length + ". Đánh dấu “Đã xem” sau khi đọc hoặc xem xong." })))));
+  w.append(head("Tư liệu", "Dùng quá mức thì sao?", "Video, nghiên cứu và bài báo về hệ quả của việc lạm dụng TTNT, kèm tóm tắt ngắn. Một số nguồn viết bằng tiếng nước ngoài."));
+  w.append(h("div", { class: "card reward", style: "margin-bottom:18px" }, h("div", { style: "flex:1;min-width:220px" }, h("h3", { text: done >= items.length ? "Bạn đã xem hết " + items.length + " tư liệu" : "Bạn đã xem " + done + " trên " + items.length + " tư liệu" }), h("div", { class: "fbar", style: "max-width:none;margin-top:10px" }, h("div", { class: "tr" }, h("i", { style: "width:" + Math.round(100 * done / Math.max(1, items.length)) + "%;--n1:#71854f;--n2:#8a9f6b" })), h("span", { class: "hint", text: "Đã xem " + done + " / " + items.length + ". Đánh dấu “Đã xem” sau khi đọc hoặc xem xong." })))));
   const seg = h("div", { class: "seg filters", style: "max-width:560px;margin-bottom:22px" });
   for (const [k, t] of [["tatca", "Tất cả"], ["video", "Video"], ["nghiencuu", "Nghiên cứu"], ["bao", "Báo chí"]]) seg.append(h("label", null, h("input", { type: "radio", name: "tlloc", value: k, checked: TL.loc === k ? true : null, onchange: () => { TL.loc = k; tlShow(root); } }), h("span", { text: t })));
   w.append(seg);
@@ -487,7 +486,7 @@ function chShow(root, arg) {
   B.content("camHung").filter(x => CH.the === "tat-ca" || x.the === CH.the).forEach((x, i) => {
     const ph = h("div", { class: "photo" });
     const art = ND.hinh[x.hinh];
-    if (art) ph.innerHTML = art; else ph.append(h("div", { style: `width:100%;height:100%;display:grid;place-items:center;font-size:72px;background:${x.mau || "linear-gradient(135deg,#0a84ff,#bf5af2)"}`, text: x.bieuTuong || "★" }));
+    if (art) ph.innerHTML = art; else ph.append(h("div", { style: `width:100%;height:100%;display:grid;place-items:center;font-size:72px;background:var(--field);color:var(--muted)` }, x.bieuTuong && !/\p{Extended_Pictographic}/u.test(x.bieuTuong) ? x.bieuTuong : B.icon("star")));
     if (x.nhan && x.nhan[0]) ph.append(h("span", { class: "pill glass top", text: x.nhan[0] }));
     if (x.nhan && x.nhan[1]) ph.append(h("span", { class: "pill glass", text: x.nhan[1] }));
     grid.append(h("article", { class: "card story spot lift up cascade", style: "--i:" + Math.min(i, 12) }, ph, h("div", { class: "body" }, h("h3", { text: x.ten }), h("p", { text: x.noiDung }), h("p", { class: "lesson", text: x.baiHoc }))));

@@ -159,7 +159,7 @@ function subConvs() {
   }, () => {}));
 }
 function convTitle(c, nameEl, avEl) {
-  if (c.loai === "nhom") { nameEl.textContent = c.ten || "Nhóm"; avEl.replaceChildren(h("span", { class: "avatar md", style: "background:linear-gradient(135deg,#5e5ce6,#0a84ff)" }, icon("group"))); return; }
+  if (c.loai === "nhom") { nameEl.textContent = c.ten || "Nhóm"; avEl.replaceChildren(h("span", { class: "avatar md", style: "background:var(--accent)" }, icon("group"))); return; }
   const o = c.members.find(x => x !== S.uid) || S.uid;
   B.users.get(o).then(p => { nameEl.textContent = (p && p.ten) || "Người dùng"; avEl.replaceChildren(B.avatarEl(p, "md")); });
 }
@@ -238,7 +238,7 @@ function openConv(id, keep) {
       if (!me) msgs.append(h("div", { class: "who-line" }, lastTu === m.tu ? h("span", { style: "width:28px" }) : B.avatarOf(m.tu, "sm"), bub)); else msgs.append(bub);
       lastTu = m.tu;
     }
-    if (!docs.length) msgs.append(h("div", { class: "none", text: "Hãy gửi lời chào đầu tiên 👋" }));
+    if (!docs.length) msgs.append(h("div", { class: "none", text: "Hãy gửi lời chào đầu tiên." }));
     msgs.scrollTop = msgs.scrollHeight; markRead();
   }, () => {});
   B.sub(() => CV.msub && CV.msub());

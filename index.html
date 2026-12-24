@@ -5,13 +5,18 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Sổ Biết Mình</title>
 <meta name="description" content="Nhật ký tự nhận biết khi học cùng trí tuệ nhân tạo tạo sinh – đề tài nghiên cứu khoa học THPT Chuyên Lê Quý Đôn – Nam Nha Trang.">
-<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="light dark">
+<meta name="darkreader-lock">
+<meta name="theme-color" content="#f6f5f1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a0a0c" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="assets/app.css?v=2.4.1">
+<link rel="stylesheet" href="assets/app.css?v=3.0">
+</head>
+<body>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <filter id="lgFilter" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
@@ -22,10 +27,10 @@
 
 <header class="gnav" id="gnav">
   <div class="in">
-    <a class="brand" href="#trang-chu"><i class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lgBk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8a3d"/><stop offset=".38" stop-color="#ff3d7f"/><stop offset=".7" stop-color="#a95cff"/><stop offset="1" stop-color="#3d8bff"/></linearGradient></defs><rect width="32" height="32" rx="8.5" fill="url(#lgBk)"/><path d="M5.5 9.4c3.9-.7 7.4.1 10.5 2.4v13c-3.1-2.2-6.6-3-10.5-2.3z" fill="#fff"/><path d="M26.5 9.4c-3.9-.7-7.4.1-10.5 2.4v13c3.1-2.2 6.6-3 10.5-2.3z" fill="#fff" fill-opacity=".82"/><path d="M8.3 13.4c2-.1 3.8.4 5.4 1.3M8.3 16.6c2-.1 3.8.4 5.4 1.3M18.3 14.7c1.6-.9 3.4-1.4 5.4-1.3M18.3 17.9c1.6-.9 3.4-1.4 5.4-1.3" stroke="#c2b5ff" stroke-width="1.2" stroke-linecap="round" fill="none"/></svg></i><span>Sổ Biết Mình</span></a>
+    <a class="brand" href="#trang-chu"><i class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="var(--btn)"/><path d="M16 11.4c-2.9-2-6-2.6-9.5-2.1v12.2c3.5-.5 6.6.1 9.5 2.1M16 11.4c2.9-2 6-2.6 9.5-2.1v12.2c-3.5-.5-6.6.1-9.5 2.1M16 11.4v12.2" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></i><span>Sổ Biết Mình</span></a>
     <nav class="groups" id="groups" aria-label="Các nhóm chức năng"></nav>
     <div class="nav-right">
-      <a class="coin-pill" id="coinPill" href="#vi-xu" title="Ví xu"><span class="coin">★</span><span id="coinNum">0</span></a>
+      <a class="coin-pill" id="coinPill" href="#vi-xu" title="Ví xu"><span class="coin"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 7.4l1.4 2.9 3.2.4-2.3 2.2.6 3.1-2.9-1.5-2.9 1.5.6-3.1-2.3-2.2 3.2-.4z"/></svg></span><span id="coinNum">0</span></a>
       <button class="icon-btn" id="bellBtn" type="button" aria-label="Thông báo" hidden></button>
       <button class="icon-btn" id="searchBtn" type="button" aria-label="Tìm kiếm" title="Tìm kiếm (phím /)"></button>
       <button class="icon-btn" id="meBtn" type="button" aria-label="Cài đặt và tài khoản" title="Cài đặt"></button>
@@ -63,7 +68,7 @@
   </section>
   <section class="band">
     <div class="in">
-      <header class="sec-head reveal"><p class="kicker b">Khám phá</p><h2>Mọi thứ bạn cần, gọn trong sáu nhóm.</h2></header>
+      <header class="sec-head reveal"><h2>Bắt đầu từ đâu cũng được.</h2></header>
       <div class="bento" id="homeBento"></div>
     </div>
   </section>
@@ -73,29 +78,26 @@
 <section class="view" id="v-cach-dung">
   <section class="band alt">
     <div class="in">
-      <header class="sec-head reveal">
-        <p class="kicker b">Cách sử dụng</p>
-        <h2>Bốn bước. Mỗi ngày vài phút.</h2>
-        <p class="lede">Trang giúp bạn so sánh <b>điểm bạn nghĩ mình sẽ được</b> với <b>điểm bạn thật sự đạt</b>, và xem việc dùng trí tuệ nhân tạo tạo sinh có làm khoảng cách đó lớn hơn hay không.</p>
-      </header>
-      <ol class="steps reveal">
-        <li class="card spot lift up"><span class="n">1</span><h3>Nhận mã tham gia</h3><p>Đăng nhập bằng Google và nhập <b>mã 6 kí tự</b> do thầy cô chủ nhiệm phát. Trang chỉ lưu mã, khối và mã lớp, không lưu họ tên.</p></li>
-        <li class="card spot lift up"><span class="n">2</span><h3>Dự đoán T1 trước giờ làm bài</h3><p>Mở <a href="#du-doan">Dự đoán điểm</a>, chọn bài đã có trong lịch, nhập điểm dự đoán (bước 0,25), mức chắc chắn và một câu lí do. Đúng giờ bắt đầu, máy chủ khoá T1.</p></li>
-        <li class="card spot lift up"><span class="n">3</span><h3>T2, điểm thật và soi sau</h3><p>Làm xong thì ước lượng lại (T2 khoá khi lớp được trả bài hoặc sau 48 giờ). Có điểm thì nhập <b>điểm thật</b>, rồi viết một dòng “lần sau mình sẽ…”.</p></li>
-        <li class="card spot lift up"><span class="n">4</span><h3>Nhận xu theo độ khớp</h3><p>Đoán càng sát càng nhiều xu: tối đa 10 xu cho T1 và 5 xu cho T2, dù điểm cao hay thấp. Xu chờ đối chiếu 7 ngày rồi đổi được <a href="#vi-xu">tài nguyên học tập</a>.</p></li>
-      </ol>
-      <div class="card formula spot reveal">
-        <p class="hint">Chỉ số chính của đề tài</p>
-        <p class="eq">Độ lệch tự tin = <span class="grad">Điểm dự đoán − Điểm thật</span></p>
-        <div class="cases">
-          <div class="case c-over"><b>Lớn hơn 0,5</b><span>Quá tự tin: bạn nghĩ mình làm tốt hơn thực tế.</span></div>
-          <div class="case c-ok"><b>Từ −0,5 đến 0,5</b><span>Tự đánh giá chính xác: bạn hiểu rõ năng lực của mình.</span></div>
-          <div class="case c-under"><b>Nhỏ hơn −0,5</b><span>Thiếu tự tin: bạn làm tốt hơn mình nghĩ.</span></div>
+      <div class="flow" id="flow" aria-roledescription="Hướng dẫn từng bước">
+        <div class="flow-bar" role="progressbar" aria-label="Tiến độ" aria-valuemin="1" aria-valuemax="4" aria-valuenow="1"><i></i><i></i><i></i><i></i></div>
+        <div class="flow-track" id="flowTrack" tabindex="0">
+          <article class="flow-card"><div class="flow-art" data-b="1"></div><h2>Đoán trước.</h2><p>Trước giờ kiểm tra, ghi điểm bạn nghĩ mình sẽ được. Đó là <b>T1</b>.</p></article>
+          <article class="flow-card"><div class="flow-art" data-b="2"></div><h2>Đoán lại.</h2><p>Làm bài xong, đoán thêm một lần nữa. Đó là <b>T2</b>.</p></article>
+          <article class="flow-card"><div class="flow-art" data-b="3"></div><h2>So với điểm thật.</h2><p>Có điểm rồi thì đặt ba con số cạnh nhau.</p></article>
+          <article class="flow-card"><div class="flow-art" data-b="4"></div><h2>Đoán sát thì có xu.</h2><p>Xu đến từ việc hiểu mình, không phải từ điểm cao.</p></article>
         </div>
+        <div class="flow-act"><button type="button" class="btn-link" id="flowBack">Quay lại</button><button type="button" class="btn" id="flowNext">Tiếp</button></div>
       </div>
-      <div class="defs reveal">
-        <div class="card spot lift up"><h3>Trí tuệ nhân tạo tạo sinh là gì?</h3><p>Là các công cụ <b>tự tạo ra câu trả lời, bài giải hay đoạn văn</b> khi bạn đặt câu hỏi, ví dụ ChatGPT, Gemini, Copilot. Trên trang này, chúng được viết tắt là <b>TTNT</b>.</p></div>
-        <div class="card spot lift up"><h3>Mức dùng TTNT tính thế nào?</h3><p>Là <b>phần trăm bài làm có sự trợ giúp của TTNT</b>. Ví dụ: bài có 10 câu, bạn nhờ TTNT gợi ý hoặc giải 3 câu thì mức dùng là <b>30%</b>. Tự làm hoàn toàn là 0%.</p></div>
+      <div class="more-info">
+        <details class="set"><summary>Độ lệch tự tin là gì?</summary><div class="cases">
+          <p class="hint">Lấy điểm bạn đoán trừ đi điểm thật.</p>
+          <div class="case c-over"><b>Quá tự tin</b><span>Đoán cao hơn điểm thật quá 0,5.</span></div>
+          <div class="case c-ok"><b>Đúng sức</b><span>Lệch không quá 0,5.</span></div>
+          <div class="case c-under"><b>Thiếu tự tin</b><span>Đoán thấp hơn điểm thật quá 0,5.</span></div>
+        </div></details>
+        <details class="set"><summary>Mã tham gia lấy ở đâu?</summary><p>Thầy cô chủ nhiệm phát cho mỗi bạn một <b>mã 6 kí tự</b>. Trang chỉ lưu mã, khối và mã lớp, không lưu họ tên trong số liệu nghiên cứu.</p></details>
+        <details class="set"><summary>Khi nào thì khoá dự đoán?</summary><p>T1 khoá đúng giờ bắt đầu làm bài. T2 khoá khi lớp được trả bài hoặc sau 48 giờ.</p></details>
+        <details class="set"><summary>TTNT và mức dùng TTNT là gì?</summary><p><b>TTNT</b> là trí tuệ nhân tạo tạo sinh, tức các công cụ tự viết câu trả lời như ChatGPT, Gemini, Copilot. Mức dùng là phần bài có TTNT trợ giúp: bài 10 câu, nhờ 3 câu là <b>30%</b>.</p></details>
       </div>
     </div>
   </section>
@@ -145,7 +147,7 @@
       <header class="sec-head reveal">
         <p class="kicker b">Bài tự ghi</p>
         <h2>Tự theo dõi. Không sinh xu.</h2>
-        <p class="lede">Ghi những bài không có trong lịch của lớp (bài tập về nhà, đề tự luyện) để tự theo dõi. Ghi dự đoán <b>trước khi biết điểm</b>. Bài tự ghi <b>không sinh xu</b>: xu chỉ đến từ <a href="#du-doan">Dự đoán điểm</a>, nơi bài do thầy cô hoặc cán sự lập lịch và giờ được khoá theo máy chủ.</p>
+        <p class="lede">Ghi bài tập về nhà hay đề tự luyện, nhớ đoán điểm <b>trước khi biết điểm</b>. Muốn có xu, bạn vào <a href="#du-doan">Dự đoán điểm</a>.</p>
       </header>
       <div class="two">
         <form class="card" id="fTest" novalidate>
@@ -196,7 +198,7 @@
       <header class="sec-head reveal">
         <p class="kicker b">Tổng quan nghiên cứu</p>
         <h2>Dùng TTNT càng nhiều, có càng quá tự tin?</h2>
-        <p class="lede">Gộp dữ liệu của tất cả các bạn tham gia (chỉ hiện mã) để tìm <b>hệ số tương quan</b> giữa mức dùng TTNT khi ôn bài và độ lệch tự tin.</p>
+        <p class="lede">Dữ liệu của tất cả các bạn tham gia, chỉ hiện mã, không hiện tên.</p>
       </header>
       <div class="demo-note" id="demoNote" hidden>Đang xem <b>dữ liệu minh hoạ do máy tạo ngẫu nhiên</b> để giải thích cách đọc biểu đồ. Đây không phải kết quả nghiên cứu.</div>
       <div class="tiles3">
@@ -257,7 +259,7 @@
       <header class="sec-head reveal">
         <p class="kicker g">Chuỗi ngày tự lực</p>
         <h2>Giữ lửa. Mỗi ngày một chút.</h2>
-        <p class="lede">Chọn mức mục tiêu, rồi mỗi ngày ghi lại bạn đã dùng TTNT bao nhiêu phần trăm khi làm bài tập. Ngày nào dùng <b>không vượt mục tiêu</b>, ngọn lửa cháy thêm một ngày: <b>3 ngày lửa vàng, 10 ngày lửa cam, 30 ngày lửa đỏ, 100 ngày lửa tím, 365 ngày lửa xanh</b>.</p>
+        <p class="lede">Mỗi ngày, ghi lại bạn đã nhờ TTNT bao nhiêu khi làm bài. Không vượt mục tiêu thì ngọn lửa cháy thêm một ngày.</p>
       </header>
       <div class="streak">
         <div class="card flamebox spot" id="flameBox">
@@ -361,23 +363,21 @@
 <div id="modalRoot"></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="assets/firebase-config.js?v=2.4.1"></script>
-<script src="assets/noi-dung.js?v=2.4.1"></script>
-<script src="assets/nha-van.js?v=2.4.1"></script>
-<script src="assets/core.js?v=2.4.1"></script>
-<script src="assets/bau-troi.js?v=2.4.1"></script>
-<script src="assets/kinh-long.js?v=2.4.1"></script>
-<script src="assets/nen-ve.js?v=2.4.1"></script>
-<script src="assets/nen.js?v=2.4.1"></script>
-<script src="assets/nghien-cuu.js?v=2.4.1"></script>
-<script src="assets/tu-luc.js?v=2.4.1"></script>
-<script src="assets/hoc-tap.js?v=2.4.1"></script>
-<script src="assets/nhat-ky.js?v=2.4.1"></script>
-<script src="assets/cong-dong.js?v=2.4.1"></script>
-<script src="assets/xu.js?v=2.4.1"></script>
-<script src="assets/tai-khoan.js?v=2.4.1"></script>
+<script src="assets/firebase-config.js?v=3.0"></script>
+<script src="assets/noi-dung.js?v=3.0"></script>
+<script src="assets/nha-van.js?v=3.0"></script>
+<script src="assets/core.js?v=3.0"></script>
+<script src="assets/bau-troi.js?v=3.0"></script>
+<script src="assets/kinh-long.js?v=3.0"></script>
+<script src="assets/nen-ve.js?v=3.0"></script>
+<script src="assets/nen.js?v=3.0"></script>
+<script src="assets/nghien-cuu.js?v=3.0"></script>
+<script src="assets/tu-luc.js?v=3.0"></script>
+<script src="assets/hoc-tap.js?v=3.0"></script>
+<script src="assets/nhat-ky.js?v=3.0"></script>
+<script src="assets/cong-dong.js?v=3.0"></script>
+<script src="assets/xu.js?v=3.0"></script>
+<script src="assets/tai-khoan.js?v=3.0"></script>
 <script>SBM.start();</script>
-</head>
-<body>
 </body>
 </html>

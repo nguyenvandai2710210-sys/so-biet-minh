@@ -42,15 +42,15 @@ const GROUPS3 = [["Dùng ít", "0–20%", x => x <= 20], ["Dùng vừa", "30–5
 B.barsChart = (box, tests) => {
   const done = tests.filter(t => t.thucTe != null);
   if (!done.length) { box.replaceChildren(h("p", { class: "empty", text: "Biểu đồ hiện khi có ít nhất một bài có điểm thật." })); return; }
-  const W = 560, H = 280, L = 34, R = 10, T = 22, Bt = 48;
+  const W = B.chartW(560), H = 280, L = 34, R = 10, T = 22, Bt = 48;
   const y = v => T + (10 - v) * (H - T - Bt) / 10;
-  const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", style: "display:block;min-width:340px", role: "img", "aria-label": "Biểu đồ cột điểm dự đoán và điểm thật theo mức dùng TTNT" });
+  const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", style: "display:block;min-width:" + Math.min(W, 340) + "px", role: "img", "aria-label": "Biểu đồ cột điểm dự đoán và điểm thật theo mức dùng TTNT" });
   for (let v = 0; v <= 10; v += 2) { svg.append(s("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), class: "gl" }), s("text", { x: L - 8, y: y(v) + 4, "text-anchor": "end" }, String(v))); }
   const gw = (W - L - R) / 3, bw = Math.min(46, gw * .28);
   let tip;
   GROUPS3.forEach(([ten, khoang, f], i) => {
     const g = done.filter(t => f(t.ttnt)), cx = L + gw * i + gw / 2;
-    svg.append(s("text", { x: cx, y: H - 26, "text-anchor": "middle", class: "lbl" }, ten), s("text", { x: cx, y: H - 10, "text-anchor": "middle" }, khoang + " · " + g.length + " bài"));
+    svg.append(s("text", { x: cx, y: H - 26, "text-anchor": "middle", class: "lbl" }, ten), s("text", { x: cx, y: H - 10, "text-anchor": "middle" }, khoang + (W < 420 ? " (" + g.length + ")" : " · " + g.length + " bài")));
     if (!g.length) { svg.append(s("text", { x: cx, y: y(5), "text-anchor": "middle" }, "chưa có")); return; }
     const pd = avg(g.map(t => t.duDoan)), th = avg(g.map(t => t.thucTe));
     const bar = (v, x, solid) => {
@@ -62,7 +62,7 @@ B.barsChart = (box, tests) => {
     bar(pd, cx - bw - 1, false); bar(th, cx + 1, true);
     const hit = s("rect", { x: cx - gw / 2, y: T, width: gw, height: H - T - Bt, fill: "transparent" });
     hit.addEventListener("pointermove", e => { const r = box.getBoundingClientRect(); tip.show(e.clientX - r.left + box.scrollLeft, e.clientY - r.top, ten + " (" + khoang + ")", ["Dự đoán trung bình: " + num(pd), "Điểm thật trung bình: " + num(th), "Độ lệch: " + signed(pd - th) + " · " + gapWord(pd - th).toLowerCase(), g.length + " bài kiểm tra"]); });
-    hit.addEventListener("pointerleave", tip.hide);
+    hit.addEventListener("pointerleave", () => tip.hide());
     svg.append(hit);
   });
   box.replaceChildren(svg); tip = tipFor(box);
@@ -86,7 +86,7 @@ B.donutChart = (box, tests) => {
     else { const [x0, y0] = p(s0, R), [x1, y1] = p(s1, R), [x2, y2] = p(s1, r), [x3, y3] = p(s0, r); d = `M${x0} ${y0}A${R} ${R} 0 ${large} 1 ${x1} ${y1}L${x2} ${y2}A${r} ${r} 0 ${large} 0 ${x3} ${y3}Z`; }
     const path = s("path", { d, fill: c, "fill-rule": "evenodd" });
     path.addEventListener("pointermove", e => { const rr = box.getBoundingClientRect(); tip.show(e.clientX - rr.left, e.clientY - rr.top, t, [n + " / " + N + " bài · " + Math.round(100 * n / N) + "%"]); });
-    path.addEventListener("pointerleave", tip.hide);
+    path.addEventListener("pointerleave", () => tip.hide());
     svg.append(path); a0 = a1;
   }
   svg.append(s("text", { x: C, y: C - 2, "text-anchor": "middle", style: "font-size:30px;font-weight:700;fill:var(--ink)" }, String(N)), s("text", { x: C, y: C + 18, "text-anchor": "middle", style: "font-size:12px;fill:var(--muted)" }, "bài có điểm"));
@@ -100,12 +100,12 @@ function renderDash() {
   const d = me();
   if (document.activeElement !== $("pMa") && document.activeElement !== $("pLop")) { $("pMa").value = d.ma; $("pLop").value = d.lop; }
   const sc2 = d.baiKiemTra.filter(t => t.thucTe != null), gaps = sc2.map(t => t.duDoan - t.thucTe), g = avg(gaps), a = avg(gaps.map(Math.abs));
-  const tg = $("tGap"); tg.textContent = signed(g); tg.className = "v " + (g == null ? "" : gapClass(g));
+  const tg = $("tGap"); B.count(tg, signed(g)); tg.className = "v " + (g == null ? "" : gapClass(g));
   $("tGapSub").textContent = g == null ? "Chưa có bài nào có điểm thật" : g > 0.5 ? "Bạn đang có xu hướng quá tự tin" : g < -0.5 ? "Bạn thường làm tốt hơn mình nghĩ" : "Bạn tự đánh giá khá chính xác";
-  $("tAbs").textContent = a == null ? "–" : num(a);
+  B.count($("tAbs"), a == null ? "–" : num(a));
   const st = B.streakInfo(d.ngay, d.mucTieu);
-  $("tStreak").textContent = st.cur; $("tStreakSub").textContent = "ngày liên tiếp · " + B.tierOf(st.cur).ten.toLowerCase();
-  $("tCount").textContent = d.baiKiemTra.length; $("tCountSub").textContent = (d.baiKiemTra.length - sc2.length) + " bài đang chờ điểm thật";
+  B.count($("tStreak"), st.cur); $("tStreakSub").textContent = "ngày liên tiếp · " + B.tierOf(st.cur).ten.toLowerCase();
+  B.count($("tCount"), d.baiKiemTra.length); $("tCountSub").textContent = (d.baiKiemTra.length - sc2.length) + " bài đang chờ điểm thật";
   const hi = sc2.filter(t => t.ttnt >= 50).map(t => t.duDoan - t.thucTe), lo = sc2.filter(t => t.ttnt < 50).map(t => t.duDoan - t.thucTe);
   const ins = $("insight"); ins.replaceChildren();
   if (hi.length && lo.length) {
@@ -160,10 +160,10 @@ function renderGapChart() {
   const box = $("gapChart");
   const list = me().baiKiemTra.filter(t => t.thucTe != null).sort((a, b) => (a.ngay || "").localeCompare(b.ngay || "")).slice(-16);
   if (!list.length) { box.replaceChildren(h("p", { class: "empty", text: "Biểu đồ hiện khi bạn có điểm thật của ít nhất một bài." })); return; }
-  const W = 640, H = 270, L = 34, R = 14, T = 16, Bt = 44;
+  const W = B.chartW(640, list.length * 44), H = 270, L = 34, R = 14, T = 16, Bt = 44;
   const x = i => list.length === 1 ? (L + W - R) / 2 : L + 16 + i * (W - L - R - 32) / (list.length - 1);
   const y = v => T + (10 - v) * (H - T - Bt) / 10;
-  const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", style: `display:block;min-width:${Math.max(360, list.length * 42)}px`, role: "img", "aria-label": "Điểm dự đoán so với điểm thật của từng bài" });
+  const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", style: `display:block;min-width:${Math.min(W, Math.max(360, list.length * 44))}px`, role: "img", "aria-label": "Điểm dự đoán so với điểm thật của từng bài" });
   for (let v = 0; v <= 10; v += 2) svg.append(s("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), class: "gl" }), s("text", { x: L - 8, y: y(v) + 4, "text-anchor": "end" }, String(v)));
   let tip;
   list.forEach((t, i) => {
@@ -173,7 +173,7 @@ function renderGapChart() {
     svg.append(s("text", { x: x(i), y: H - 24, "text-anchor": "middle" }, t.ngay ? dm(t.ngay) : "Bài " + (i + 1)), s("text", { x: x(i), y: H - 8, "text-anchor": "middle", style: "font-size:11px" }, (t.mon || "").split(" ")[0]));
     const hit = s("rect", { x: x(i) - 16, y: T, width: 32, height: H - T - Bt, fill: "transparent" });
     hit.addEventListener("pointermove", e => { const r = box.getBoundingClientRect(); tip.show(e.clientX - r.left + box.scrollLeft, e.clientY - r.top, (t.mon || "Bài kiểm tra") + (t.ngay ? " · " + dm(t.ngay) : ""), ["Dự đoán " + num(t.duDoan) + " · Thật " + num(t.thucTe), "Độ lệch " + signed(g) + " · TTNT " + t.ttnt + "%"]); });
-    hit.addEventListener("pointerleave", tip.hide); svg.append(hit);
+    hit.addEventListener("pointerleave", () => tip.hide()); svg.append(hit);
   });
   box.replaceChildren(svg); tip = tipFor(box);
 }
@@ -274,10 +274,10 @@ function renderOverview() {
 function renderScatter(pts, c) {
   const box = $("scatter");
   if (!pts.length) { box.replaceChildren(h("p", { class: "empty", text: "Biểu đồ hiện khi có ít nhất một lượt kiểm tra có điểm thật. Bấm “Xem dữ liệu minh hoạ” để xem trước." })); return; }
-  const W = 640, H = 330, L = 44, R = 14, T = 14, Bt = 46;
+  const W = B.chartW(640), H = 330, L = 44, R = 14, T = 14, Bt = 46;
   const lim = Math.max(3, Math.ceil(Math.max(...pts.map(p => Math.abs(p.y)))));
   const x = v => L + v * (W - L - R) / 100, y = v => T + (lim - v) * (H - T - Bt) / (2 * lim);
-  const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", style: "display:block;min-width:360px", role: "img", "aria-label": "Biểu đồ phân tán mức dùng TTNT và độ lệch tự tin" });
+  const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", style: "display:block;min-width:" + Math.min(W, 360) + "px", role: "img", "aria-label": "Biểu đồ phân tán mức dùng TTNT và độ lệch tự tin" });
   const step = lim > 6 ? 2 : 1;
   for (let v = -lim; v <= lim; v += step) svg.append(s("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), class: v === 0 ? "zero" : "gl", "stroke-width": v === 0 ? 1.5 : 1 }), s("text", { x: L - 8, y: y(v) + 4, "text-anchor": "end" }, (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v)));
   for (let v = 0; v <= 100; v += 20) svg.append(s("text", { x: x(v), y: H - 24, "text-anchor": "middle" }, v + "%"));
@@ -313,4 +313,35 @@ $("importFile").addEventListener("change", async e => {
 B.view("tong-quan", { show() { renderOverview(); loadCloud(); } });
 B.on("auth", () => { OV.cloud = null; });
 B.on("data", k => { const v = B.state.view; if (v === "bang-cua-ban") renderDash(); else if (v === "bai-kiem-tra") { renderTests(); renderGapChart(); } else if (v === "tong-quan" && (k === "nc" || k === "ncNhap" || !k)) renderOverview(); });
+
+/* ---------- Cách dùng: bốn bước, vuốt ngang hoặc bấm Tiếp ---------- */
+function flowArt(n) {
+  // cùng một thước điểm, mỗi bước thêm một dấu, để T1, T2 và điểm thật tự giải thích nhau
+  const X = v => 40 + (v - 5) * 64, g = B.s("svg", { viewBox: "0 0 400 182", role: "img", "aria-label": ["T1 là 8,5 điểm", "T2 là 7,5 điểm", "Điểm thật là 7,25", "Đoán sát điểm thật thì có xu"][n - 1] });
+  g.append(B.s("line", { x1: 40, x2: 360, y1: 110, y2: 110, class: "fa-l" }));
+  for (let v = 5; v <= 10; v++) g.append(B.s("line", { x1: X(v), x2: X(v), y1: 110, y2: 117, class: "fa-l" }), B.s("text", { x: X(v), y: 138, class: "fa-n", "text-anchor": "middle" }, String(v)));
+  const mark = (v, name, y, cls, now) => { const c = B.s("g", { class: "fa-m " + cls + (now ? " now" : "") }); c.append(B.s("line", { x1: X(v), x2: X(v), y1: y + 8, y2: 104 }), B.s("circle", { cx: X(v), cy: 110, r: 6 }), B.s("text", { x: X(v) - 5, y: y - 2 }, name)); g.append(c); };
+  mark(8.5, "T1 · 8,5", 78, "t1", n === 1);
+  if (n >= 2) mark(7.5, "T2 · 7,5", 48, "t2", n === 2);
+  if (n >= 3) mark(7.25, "Điểm thật · 7,25", 18, "th", n === 3);
+  if (n === 4) g.append(B.s("line", { x1: X(7.25), x2: X(8.5), y1: 152, y2: 152, class: "fa-gap" }), B.s("text", { x: (X(7.25) + X(8.5)) / 2, y: 176, class: "fa-s", "text-anchor": "middle" }, "càng ngắn, càng nhiều xu"));
+  return g;
+}
+B.view("cach-dung", { init() {
+  const tr = $("flowTrack"), cards = [...tr.children], bars = [...document.querySelectorAll(".flow-bar i")], next = $("flowNext"), back = $("flowBack"), bar = document.querySelector(".flow-bar");
+  document.querySelectorAll(".flow-art").forEach(e => e.append(flowArt(+e.dataset.b)));
+  let at = 0;
+  const show = () => {
+    bars.forEach((b, i) => b.classList.toggle("on", i <= at)); bar.setAttribute("aria-valuenow", at + 1);
+    cards.forEach((c, i) => { c.classList.toggle("cur", i === at); c.inert = i !== at; });
+    back.style.visibility = at ? "visible" : "hidden"; next.textContent = at === cards.length - 1 ? "Đoán bài đầu tiên" : "Tiếp";
+  };
+  const go = i => { at = clamp(i, 0, cards.length - 1); tr.scrollTo({ left: at * tr.clientWidth, behavior: B.reduced ? "auto" : "smooth" }); show(); };
+  next.onclick = () => { if (at === cards.length - 1) B.go("du-doan"); else go(at + 1); };
+  back.onclick = () => go(at - 1);
+  let t = 0; tr.addEventListener("scroll", () => { clearTimeout(t); t = setTimeout(() => { const i = Math.round(tr.scrollLeft / Math.max(1, tr.clientWidth)); if (i !== at) { at = clamp(i, 0, cards.length - 1); show(); } }, 90); }, { passive: true });
+  tr.addEventListener("keydown", e => { if (e.key === "ArrowRight") { e.preventDefault(); go(at + 1); } else if (e.key === "ArrowLeft") { e.preventDefault(); go(at - 1); } });
+  addEventListener("resize", () => { if (B.state.view === "cach-dung") tr.scrollLeft = at * tr.clientWidth; });
+  show();
+} });
 })();

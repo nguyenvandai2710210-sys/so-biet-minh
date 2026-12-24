@@ -160,11 +160,11 @@ B.view("khoanh-khac", { init: kkInit, show: kkShow, hide: stopLive });
 
 /* ================= CẢM XÚC ================= */
 const MOODS = [
-  { k: "vui", e: "😄", t: "Rất vui", m: "Tuyệt quá! Hãy nhớ điều gì đã làm bạn vui hôm nay, vì đó là “bí quyết” để lặp lại." },
-  { k: "on", e: "🙂", t: "Ổn", m: "Một ngày ổn định cũng là một ngày tiến bộ. Giữ nhịp này nhé, bạn đang đi đúng hướng." },
-  { k: "thuong", e: "😐", t: "Bình thường", m: "Thử đặt một mục tiêu nhỏ cho ngày mai: tự giải một bài trọn vẹn trước khi hỏi bất kỳ ai, kể cả máy." },
-  { k: "lo", e: "😟", t: "Lo lắng", m: "Hít vào 4 giây, giữ 4 giây, thở ra 4 giây, lặp lại 3 lần. Lo lắng cho thấy bạn quan tâm đến việc học, và bạn không phải đối mặt một mình." },
-  { k: "buon", e: "😢", t: "Buồn, mệt", m: "Nghỉ ngơi cũng là một phần của học tập. Hãy ngủ đủ, uống nước, và chia sẻ với bạn bè, thầy cô hoặc gia đình khi bạn cần." }
+  { k: "vui", e: "cam1", t: "Rất vui", m: "Tuyệt quá! Hãy nhớ điều gì đã làm bạn vui hôm nay, vì đó là “bí quyết” để lặp lại." },
+  { k: "on", e: "cam2", t: "Ổn", m: "Một ngày ổn định cũng là một ngày tiến bộ. Giữ nhịp này nhé, bạn đang đi đúng hướng." },
+  { k: "thuong", e: "cam3", t: "Bình thường", m: "Thử đặt một mục tiêu nhỏ cho ngày mai: tự giải một bài trọn vẹn trước khi hỏi bất kỳ ai, kể cả máy." },
+  { k: "lo", e: "cam4", t: "Lo lắng", m: "Hít vào 4 giây, giữ 4 giây, thở ra 4 giây, lặp lại 3 lần. Lo lắng cho thấy bạn quan tâm đến việc học, và bạn không phải đối mặt một mình." },
+  { k: "buon", e: "cam5", t: "Buồn, mệt", m: "Nghỉ ngơi cũng là một phần của học tập. Hãy ngủ đủ, uống nước, và chia sẻ với bạn bè, thầy cô hoặc gia đình khi bạn cần." }
 ];
 const moodOf = k => MOODS.find(x => x.k === k) || MOODS[2];
 const normNote = n => n && typeof n === "object" && MOODS.some(m => m.k === n.camXuc) ? { id: str(n.id, 40) || newId(), ngay: isKey(n.ngay) ? n.ngay : todayKey(), gio: str(n.gio, 5), camXuc: n.camXuc, noiDung: str(n.noiDung, 280), chiaSe: n.chiaSe === true } : null;
@@ -183,14 +183,14 @@ function cxInit(root) {
     </div><div class="card"><div class="card-head"><h3>Bảng động viên</h3><p class="hint" data-m="wallHint"></p></div><ul class="wall" data-m="wall"></ul>
       <p class="hint" style="margin-top:16px">Nếu bạn buồn hoặc lo lắng kéo dài, hãy nói chuyện với <b>giáo viên chủ nhiệm</b>, <b>phòng tư vấn tâm lí học đường</b> hoặc người thân. Bạn cũng có thể gọi <b>Tổng đài quốc gia bảo vệ trẻ em 111</b> (miễn phí).</p></div></div></div></section>`));
   M = {}; root.querySelectorAll("[data-m]").forEach(x => { M[x.dataset.m] = x; });
-  for (const m of MOODS) { const b = h("button", { type: "button", "aria-pressed": "false", "data-k": m.k }, h("span", { class: "e", text: m.e, "aria-hidden": "true" }), h("span", { text: m.t })); b.onclick = () => { mood = m.k; M.pick.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.k === m.k))); }; M.pick.append(b); }
+  for (const m of MOODS) { const b = h("button", { type: "button", "aria-pressed": "false", "data-k": m.k }, h("span", { class: "e", "aria-hidden": "true" }, B.icon(m.e)), h("span", { text: m.t })); b.onclick = () => { mood = m.k; M.pick.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.k === m.k))); }; M.pick.append(b); }
   M.f.addEventListener("submit", async e => {
     e.preventDefault();
     if (!mood) return msg(M.msg, "Chọn một biểu cảm trước nhé.", "err");
     const now = new Date(), share = M.share.checked, n = { id: newId(), ngay: todayKey(), gio: hhmm(now), camXuc: mood, noiDung: M.note.value.trim().slice(0, 280), chiaSe: share };
     B.data.camxuc.ghiChu.push(n); B.save("camxuc");
     if (share && cloud() && B.fb) { const F = B.fb; F.setDoc(F.doc(F.db, "dongVien", n.id), { chu: B.state.uid, camXuc: n.camXuc, noiDung: n.noiDung, ngay: n.ngay, gio: n.gio, at: Date.now() }).catch(() => toast(B.state.banned ? "Tài khoản của bạn đang bị tạm khoá đăng bài." : "Chưa đăng được lên Bảng động viên.")); }
-    M.cheer.hidden = false; M.cheer.replaceChildren(h("b", { text: moodOf(mood).e + " " }), moodOf(mood).m);
+    M.cheer.hidden = false; M.cheer.replaceChildren(moodOf(mood).m);
     M.note.value = ""; M.share.checked = false; mood = null; M.pick.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", "false"));
     msg(M.msg, share ? "Đã lưu và đăng lên Bảng động viên." : "Đã lưu. Chỉ mình bạn xem được ghi chú này.", "ok");
   });
@@ -198,11 +198,11 @@ function cxInit(root) {
 function cxShow() {
   const notes = B.data.camxuc.ghiChu, byDay = {}; notes.forEach(n => { byDay[n.ngay] = n; });
   M.strip.replaceChildren();
-  for (let i = 13; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); const k = B.keyOf(d), n = byDay[k]; M.strip.append(h("span", { title: dm(k) + (n ? " · " + moodOf(n.camXuc).t : " · chưa ghi"), text: n ? moodOf(n.camXuc).e : "" })); }
+  for (let i = 13; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); const k = B.keyOf(d), n = byDay[k]; M.strip.append(h("span", { title: dm(k) + (n ? " · " + moodOf(n.camXuc).t : " · chưa ghi"), class: n ? "co" : "" }, n ? B.icon(moodOf(n.camXuc).e) : null)); }
   M.notes.replaceChildren();
   const list = notes.slice().reverse().slice(0, 8);
   if (!list.length) M.notes.append(h("li", { style: "display:block" }, h("p", { class: "hint", text: "Chưa có ghi chú nào. Chọn một biểu cảm ở trên để bắt đầu." })));
-  for (const n of list) { const m = moodOf(n.camXuc); M.notes.append(h("li", null, h("span", { class: "e", text: m.e }), h("div", null, h("p", { text: n.noiDung || m.t }), h("small", { text: dm(n.ngay) + (n.gio ? " · " + n.gio : "") + (n.chiaSe ? " · Đã đăng lên Bảng động viên" : "") })), armed("Xoá", "Xoá ghi chú", () => { B.data.camxuc.ghiChu = B.data.camxuc.ghiChu.filter(x => x.id !== n.id); B.save("camxuc"); if (n.chiaSe && cloud()) B.fb.deleteDoc(B.fb.doc(B.fb.db, "dongVien", n.id)).catch(() => {}); }))); }
+  for (const n of list) { const m = moodOf(n.camXuc); M.notes.append(h("li", null, h("span", { class: "e" }, B.icon(m.e)), h("div", null, h("p", { text: n.noiDung || m.t }), h("small", { text: dm(n.ngay) + (n.gio ? " · " + n.gio : "") + (n.chiaSe ? " · Đã đăng lên Bảng động viên" : "") })), armed("Xoá", "Xoá ghi chú", () => { B.data.camxuc.ghiChu = B.data.camxuc.ghiChu.filter(x => x.id !== n.id); B.save("camxuc"); if (n.chiaSe && cloud()) B.fb.deleteDoc(B.fb.doc(B.fb.db, "dongVien", n.id)).catch(() => {}); }))); }
   if (cloud() && B.fb && !wallSub) { const F = B.fb; wallSub = B.sub(F.onSnapshot(F.query(F.collection(F.db, "dongVien"), F.orderBy("at", "desc"), F.limit(40)), sn => { wall = sn.docs.map(d => Object.assign({ id: d.id }, d.data())); renderWall(); }, () => {})); }
   renderWall();
 }
@@ -214,7 +214,7 @@ function renderWall() {
   if (!posts.length) { M.wall.append(h("li", { style: "display:block" }, h("p", { class: "hint", text: "Chưa có lời nhắn nào. Hãy là người đầu tiên gửi một lời động viên." }))); return; }
   for (const p of posts) {
     const mine = p.chu === B.state.uid || p.chu === "ban", m = moodOf(p.camXuc);
-    M.wall.append(h("li", null, h("span", { class: "e", text: m.e }), h("div", null, h("p", { text: p.noiDung || m.t }), h("small", { text: dm(p.ngay) + (mine ? " · Của bạn" : "") })),
+    M.wall.append(h("li", null, h("span", { class: "e" }, B.icon(m.e)), h("div", null, h("p", { text: p.noiDung || m.t }), h("small", { text: dm(p.ngay) + (mine ? " · Của bạn" : "") })),
       cloud() && (mine || B.state.isAdmin) ? armed("Gỡ", "Gỡ lời nhắn", () => B.fb.deleteDoc(B.fb.doc(B.fb.db, "dongVien", p.id)).catch(() => toast("Chưa gỡ được."))) : cloud() ? h("button", { class: "btn-link", type: "button", text: "Báo cáo", onclick: () => B.report && B.report("dongVien/" + p.id, p.noiDung) }) : h("span")));
   }
 }

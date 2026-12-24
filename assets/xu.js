@@ -187,7 +187,7 @@ async function taiCuaToi(force) {
 X.tai = taiCuaToi;
 function capNhatPill() {
   B.xuHienThi = ME.kq ? ME.kq.soDu : 0;
-  const n = $("coinNum"); if (n) n.textContent = String(B.xuHienThi);
+  const n = $("coinNum"); if (n) B.count(n, B.xuHienThi);
 }
 X.capNhatPill = capNhatPill;
 /* Chép các bài đã có điểm vào "Bảng của bạn" để biểu đồ cá nhân và trang Tổng quan dùng chung số liệu. */
@@ -239,11 +239,11 @@ const monNgan = m => MON_NGAN[m] || (m || "").split(" ")[0];
 function bieuDoLech(rows) {
   const list = rows.filter(x => x.b1 != null || x.b2 != null).slice(-20);
   if (!list.length) return h("p", { class: "empty", text: "Biểu đồ hiện khi bạn có điểm thật của ít nhất một bài." });
-  const W = 640, H = 260, L = 40, R = 14, T = 16, Bt = 44;
+  const W = B.chartW(640, list.length * 44), H = 260, L = 40, R = 14, T = 16, Bt = 44;
   const mx = Math.max(2, ...list.map(x => Math.max(Math.abs(x.b1 || 0), Math.abs(x.b2 || 0)))), lim = Math.ceil(mx);
   const xx = i => list.length === 1 ? (L + W - R) / 2 : L + 18 + i * (W - L - R - 36) / (list.length - 1);
   const yy = v => T + (lim - v) * (H - T - Bt) / (2 * lim);
-  const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", style: `display:block;min-width:${Math.max(360, list.length * 40)}px`, role: "img", "aria-label": "Độ lệch giữa điểm dự đoán và điểm thật qua từng bài" });
+  const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", style: `display:block;min-width:${Math.min(W, Math.max(360, list.length * 44))}px`, role: "img", "aria-label": "Độ lệch giữa điểm dự đoán và điểm thật qua từng bài" });
   svg.append(s("rect", { x: L, y: yy(NGUONG), width: W - L - R, height: yy(-NGUONG) - yy(NGUONG), fill: "color-mix(in srgb,var(--c-ok) 12%,transparent)" }));
   for (let v = -lim; v <= lim; v++) svg.append(s("line", { x1: L, x2: W - R, y1: yy(v), y2: yy(v), class: "gl", style: v === 0 ? "stroke:var(--muted);opacity:.55" : null }), s("text", { x: L - 8, y: yy(v) + 4, "text-anchor": "end" }, (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v)));
   const path = (key, dash, col) => {
@@ -265,7 +265,7 @@ function bieuDoLech(rows) {
 const DD = { mo: {} };
 function ddShow(root) {
   const w = h("div", { class: "in" }); root.replaceChildren(h("section", { class: "band" }, w));
-  w.append(head("Dự đoán điểm", "Đoán trước giờ làm bài. Xu đến từ độ khớp.", "Mỗi bài kiểm tra do thầy cô hoặc cán sự lập lịch có hai mốc: T1 trước giờ làm bài và T2 sau khi làm xong. Giờ ghi nhận lấy theo máy chủ, nên không ai sửa được. Bạn đoán càng sát điểm thật thì càng nhận nhiều xu, dù điểm cao hay thấp."));
+  w.append(head("Dự đoán điểm", "Bạn nghĩ mình được mấy điểm?", "Đoán một lần trước giờ làm bài, một lần sau khi nộp. Đoán càng sát điểm thật càng nhiều xu, dù điểm cao hay thấp."));
   if (!gateCloud(w, "Đăng nhập để dự đoán điểm", "Dự đoán chỉ được tính khi giờ ghi nhận lấy từ máy chủ. Hãy đăng nhập bằng Google và nhập mã tham gia do thầy cô chủ nhiệm phát.")) return;
   const body = h("div", { class: "stack" }, h("p", { class: "hint", text: "Đang tải lịch kiểm tra của lớp…" })); w.append(body);
   taiCuaToi().then(() => { if (S.view === "du-doan" && body.isConnected) ddDraw(body); }).catch(e => { console.error(e); body.replaceChildren(h("p", { class: "empty", text: "Chưa tải được dữ liệu. Hãy thử tải lại trang." })); });
@@ -298,7 +298,7 @@ function ddDraw(body) {
   const tiles = h("div", { class: "tiles4" },
     tile("Xu dùng được", String(kq.soDu), "đổi tài nguyên học tập"),
     tile("Xu chờ đối chiếu", String(kq.cho), "tự ghi sau 7 ngày nếu không bị rút mẫu"),
-    tile("Độ lệch 4 bài gần nhất", last4.length ? num(mean(last4.map(x => x.d1))) : "–", "trung bình |T1 − điểm thật|"),
+    tile("Độ lệch 4 bài gần nhất", last4.length ? num(mean(last4.map(x => x.d1))) : "–", "điểm, tính trung bình"),
     tile("Số lần đoán cao", done.length ? done.filter(x => x.b1 > NGUONG).length + "/" + done.length : "–", "T1 cao hơn điểm thật quá 0,5"));
   body.append(tiles);
   const last3 = done.slice(-3);
@@ -460,7 +460,7 @@ function viShow(root) {
 function viDraw(body) {
   const kq = ME.kq || tinh(ME.recs, ME.doi, ME.lich);
   body.replaceChildren();
-  body.append(h("div", { class: "card", style: "margin-bottom:16px" }, h("div", { class: "wallet-hero" }, h("span", { class: "coin", text: "★" }), h("div", null, h("div", { class: "v", text: String(kq.soDu) }), h("span", { class: "hint", text: "xu dùng được" }))),
+  body.append(h("div", { class: "card", style: "margin-bottom:16px" }, h("div", { class: "wallet-hero" }, h("span", { class: "coin" }, B.icon("coin")), h("div", null, h("div", { class: "v", text: String(kq.soDu) }), h("span", { class: "hint", text: "xu dùng được" }))),
     kq.cho ? h("p", { class: "hint", style: "margin-top:10px", text: "Còn " + kq.cho + " xu đang chờ thầy cô xác nhận." }) : null));
   body.append(h("div", { style: "margin-bottom:16px" }, doiThuongCard(kq)));
   const left = h("div", { class: "stack" }), right = h("div", { class: "stack" });
@@ -514,7 +514,7 @@ const lopCuaToi = () => S.isAdmin ? LOPS : (S.vaiTro ? S.vaiTro.lop : []);
 function khongQuyen(w, text) { w.append(h("div", { class: "card stack" }, h("h3", { text: "Bạn chưa có quyền dùng trang này" }), h("p", { class: "hint", text }))); if (!S.user) w.append(B.gate("Đăng nhập", "Đăng nhập bằng tài khoản Google đã được nhóm nghiên cứu cấp vai trò.")); }
 function lkShow(root) {
   const w = h("div", { class: "in" }); root.replaceChildren(h("section", { class: "band" }, w));
-  w.append(head("Lịch kiểm tra", "Lập lịch trước, khoá dự đoán đúng giờ.", "Học sinh chỉ dự đoán được bài đã có trong lịch, nên không ai chọn được “bài mình chắc chắn”. Dự đoán T1 khoá đúng giờ bắt đầu theo đồng hồ máy chủ; ước lượng T2 khoá khi bạn đánh dấu “đã trả bài” hoặc sau 48 giờ."));
+  w.append(head("Lịch kiểm tra", "Lập lịch trước, khoá dự đoán đúng giờ.", "Học sinh chỉ dự đoán được bài có trong lịch. T1 khoá đúng giờ bắt đầu, T2 khoá khi trả bài hoặc sau 48 giờ."));
   const lops = lopCuaToi();
   if (S.mode !== "cloud" || !lops.length) return khongQuyen(w, "Trang này dành cho giáo viên bộ môn, giáo viên chủ nhiệm và cán sự học tập đã được nhóm nghiên cứu cấp vai trò.");
   if (!lops.includes(LK.lop)) LK.lop = lops[0];
@@ -593,7 +593,7 @@ function batBuocCuaLop(recs) {
 }
 function dcShow(root) {
   const w = h("div", { class: "in" }); root.replaceChildren(h("section", { class: "band" }, w));
-  w.append(head("Đối chiếu điểm", "Rút mẫu ngẫu nhiên, đối chiếu với sổ điểm.", "Trang chỉ hiện mã tham gia, không hiện họ tên. Thầy cô dùng bảng nối mã với họ tên của lớp (giữ ngoài trang) để mở sổ điểm và đánh dấu khớp hoặc không khớp. Bản ghi không bị rút trúng sẽ tự được ghi xu sau 7 ngày."));
+  w.append(head("Đối chiếu điểm", "Rút mẫu ngẫu nhiên, đối chiếu với sổ điểm.", "Thầy cô tra mã trong bảng nối của lớp, mở sổ điểm rồi đánh dấu khớp hoặc không khớp. Bài không bị rút trúng tự được ghi xu sau 7 ngày."));
   const lops = S.isAdmin ? LOPS : (S.vaiTro && S.vaiTro.vai === "giaoVien" ? S.vaiTro.lop : []);
   if (S.mode !== "cloud" || !lops.length) return khongQuyen(w, "Trang này dành cho giáo viên chủ nhiệm đã được nhóm nghiên cứu cấp vai trò giáo viên cho lớp của mình.");
   if (!lops.includes(DC.lop)) DC.lop = lops[0];
@@ -728,10 +728,10 @@ function soLieu(box, recsAll, lichAll, opts) {
 }
 function bieuDoThang(mrow) {
   if (mrow.length < 2) return h("p", { class: "hint", text: "Biểu đồ xu hướng hiện khi có số liệu từ hai tháng trở lên." });
-  const W = 640, H = 220, L = 40, R = 14, T = 16, Bt = 30;
+  const W = B.chartW(640), H = 220, L = 40, R = 14, T = 16, Bt = 30;
   const vals = mrow.flatMap(x => [x.abs, x.bias]), lo = Math.min(0, Math.floor(Math.min(...vals) * 2) / 2), hi = Math.max(1, Math.ceil(Math.max(...vals) * 2) / 2);
   const xx = i => L + 20 + i * (W - L - R - 40) / (mrow.length - 1), yy = v => T + (hi - v) * (H - T - Bt) / (hi - lo);
-  const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", style: "display:block;min-width:360px", role: "img", "aria-label": "Độ lệch tuyệt đối và thiên lệch T1 trung bình theo tháng" });
+  const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", style: "display:block;min-width:" + Math.min(W, 360) + "px", role: "img", "aria-label": "Độ lệch tuyệt đối và thiên lệch T1 trung bình theo tháng" });
   for (let v = lo; v <= hi + 1e-9; v += 0.5) svg.append(s("line", { x1: L, x2: W - R, y1: yy(v), y2: yy(v), class: "gl", style: Math.abs(v) < 1e-9 ? "stroke:var(--muted);opacity:.55" : null }), s("text", { x: L - 8, y: yy(v) + 4, "text-anchor": "end" }, num(v, 1)));
   const line = (k, col, dash) => { svg.append(s("path", { d: mrow.map((x, i) => (i ? "L" : "M") + xx(i).toFixed(1) + " " + yy(x[k]).toFixed(1)).join(""), fill: "none", stroke: col, "stroke-width": 2.5, "stroke-dasharray": dash ? "5 5" : null })); mrow.forEach((x, i) => svg.append(s("circle", { cx: xx(i), cy: yy(x[k]), r: 4.5, fill: col }))); };
   line("abs", "var(--c-blue)"); line("bias", "var(--c-over)", true);

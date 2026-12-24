@@ -1,5 +1,5 @@
-/* Nền trang theo chủ đề: Mặc định, Hoa (mỗi mục lớn một loài hoa), Tranh Van Gogh (đêm đầy sao),
-   Xuân (cây hoa đào, gió thổi cánh hoa bay), Hạ (hoa phượng trôi lượn), Thu (lá phong), Đông (cây thông, hộp quà, tuyết), hoặc Tắt.
+/* Nền trang: Tối giản (mặc định, không vẽ gì) và các chủ đề tuỳ chọn: Cực quang, Hoa (mỗi mục lớn một loài hoa), Tranh Van Gogh (đêm đầy sao),
+   Xuân (cây hoa đào, gió thổi cánh hoa bay), Hạ (hoa phượng trôi lượn), Thu (lá phong), Đông (tuyết).
    Cảnh tĩnh được vẽ MỘT lần lên một canvas riêng (bộ vẽ ở nen-ve.js); mỗi khung hình chỉ vẽ lại những gì chuyển động.
    Tán hoa đào là một lớp riêng chỉ xoay bằng transform. Tự dừng khi thẻ bị ẩn, vẽ tĩnh khi máy bật "giảm chuyển động". */
 (function () {
@@ -8,17 +8,21 @@ const B = window.SBM;
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const KEY = "sbm-nen";
 const LIST = [
-  ["mac-dinh", "Mặc định", "Sắc màu dịu, đổi theo từng mục"],
-  ["hoa", "Hoa", "Mỗi mục lớn nở một loài hoa"],
-  ["van-gogh", "Tranh Van Gogh", "Đêm đầy sao xoáy theo nét cọ"],
-  ["xuan", "Mùa xuân", "Cây hoa đào, gió thổi cánh hoa bay"],
-  ["ha", "Mùa hạ", "Hoa phượng trôi lượn trong nắng"],
-  ["thu", "Mùa thu", "Lá phong đỏ vàng bay trong gió"],
-  ["dong", "Mùa đông", "Cây thông, hộp quà và tuyết rơi"],
-  ["tat", "Tắt", "Nền trơn, tiết kiệm pin"]
+  ["mac-dinh", "Tối giản", "Nền trơn, chỉ có nội dung"],
+  ["cuc-quang", "Cực quang", "Một dải sáng nhạt ở đầu trang"],
+  ["hoa", "Hoa", "Mỗi mục lớn một loài hoa"],
+  ["van-gogh", "Tranh Van Gogh", "Nét cọ đêm sao, rất mờ"],
+  ["xuan", "Mùa xuân", "Bóng hoa đào trong gió"],
+  ["ha", "Mùa hạ", "Hoa phượng trôi chậm"],
+  ["thu", "Mùa thu", "Lá phong và Hồ Gươm"],
+  ["dong", "Mùa đông", "Tuyết rơi nhẹ"]
 ];
 let mode = "mac-dinh";
-try { const v = localStorage.getItem(KEY); if (LIST.some(x => x[0] === v)) mode = v; } catch (e) {}
+// bản 3.0: mọi người bắt đầu lại từ nền Tối giản một lần; sau đó chủ đề nào được chọn trong Cài đặt thì giữ nguyên
+try {
+  if (localStorage.getItem("sbm-nen-3") !== "1") { localStorage.setItem("sbm-nen-3", "1"); localStorage.removeItem(KEY); }
+  const v = localStorage.getItem(KEY); if (LIST.some(x => x[0] === v)) mode = v;
+} catch (e) {}
 const root = document.documentElement;
 root.dataset.nen = mode;
 
@@ -288,7 +292,7 @@ function seasonStep(dt, now) {
 
 /* ---------- Sân khấu ở đầu trang: tấm bảng phấn (mùa hạ), Hồ Gươm (mùa thu) ----------
    Máy tính: đặt vào khoảng trống bên phải tiêu đề trang. Màn hình hẹp: thành một dải ở đầu trang, nội dung lùi xuống nhường chỗ. */
-const STAGE = { ha: "board", thu: "lake" };
+const STAGE = { thu: "lake" };
 const PHRASES = ["Mùa hạ, mùa thi, mùa chia ly", "Viết cho chúng ta những người quen thành lạ, vẫn còn mùa hạ nhưng không còn chúng ta"];
 const CHALK_FONT = '"Patrick Hand","Segoe Print","Bradley Hand","Comic Sans MS",cursive';
 let bd = null;
@@ -460,11 +464,12 @@ function build() {
   W = innerWidth; H = innerHeight; const dk = dark(), m = mode;
   const { base, sway, dyn, bg } = sc;
   // lớp hoa lá rơi: màn hình lớn vẽ ở 1x (hoa lá vốn mềm), màn hình nhỏ nét hơn; còn dư sức cho 120 khung hình/giây
-  parts = []; frameN = 0; st = { mode: m, dd: m === "van-gogh" || W * H > 640000 ? 1 : Math.min(1.5, window.devicePixelRatio || 1) };
+  parts = []; frameN = 0; st = { mode: m, dd: m === "van-gogh" ? 1 : .6 };
   dyn.width = Math.round(W * st.dd); dyn.height = Math.round(H * st.dd);
   sway.style.display = "none"; if (!STAGE[m]) { stopBoard(); if (sc.stage) sc.stage.el.style.display = "none"; root.classList.remove("nen-banner"); }
   if (m === "hoa") { seedFlowers(true); start(); return; }
-  if (m === "mac-dinh") { aurTop(); return; }
+  if (m === "mac-dinh") return;
+  if (m === "cuc-quang") { aurTop(); return; }
   if (!SCENE[m] || !V()) return;
   const bd = m === "van-gogh" ? 1 : DB;
   base.width = Math.round(W * bd); base.height = Math.round(H * bd); bg.setTransform(bd, 0, 0, bd, 0, 0); bg.globalAlpha = 1; bg.globalCompositeOperation = "source-over";
@@ -508,6 +513,7 @@ function drawStatic() {
 }
 function tick(now) {
   raf = 0; if (!running) return;
+  if (now - last < 40) { raf = requestAnimationFrame(tick); return; } // lớp nền đã làm nhoè: 24 khung hình/giây là đủ, đỡ tốn pin
   const dt = Math.min(.05, (now - last) / 1000 || .016); last = now;
   if (mode === "hoa") hoaStep(dt, now);
   else if (mode === "van-gogh") vgStep(dt, now);
@@ -515,7 +521,7 @@ function tick(now) {
   raf = requestAnimationFrame(tick);
 }
 function start() {
-  if (mode === "tat" || mode === "mac-dinh" || document.hidden || !sc) return;
+  if (mode === "cuc-quang" || mode === "mac-dinh" || document.hidden || !sc) return;
   if (reduce) { if (mode === "van-gogh" && st.painter) { for (const _ of st.painter); st.painter = null; } if (mode !== "mac-dinh") drawStatic(); return; }
   if (running) return; running = true; last = performance.now(); raf = requestAnimationFrame(tick);
 }
@@ -526,13 +532,9 @@ function apply(m) { mode = m; root.dataset.nen = m; ensure(); build(); }
 function preview(c, m) {
   const w = c.width = 240, h = c.height = 116, g = c.getContext("2d"), ve = V();
   const put = (k, x, y, s, r) => { const img = SPR[k] ? sprImg(k) : sprite(k, 96, (gg, rr) => FLOWERS[k](gg, rr * .92, "")); g.save(); g.translate(x, y); g.rotate(r || 0); g.drawImage(img, -s, -s, s * 2, s * 2); g.restore(); };
-  if (m === "mac-dinh" || m === "tat" || m === "hoa") {
-    const bgs = { "mac-dinh": ["#e8f1ff", "#fbe9f3"], hoa: ["#fff6e0", "#ffe8f1"], tat: ["#f5f5f7", "#f5f5f7"] }[m];
-    const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, bgs[0]); gr.addColorStop(1, bgs[1]); g.fillStyle = gr; g.fillRect(0, 0, w, h);
-    if (m === "mac-dinh") { g.fillStyle = "#f5f5f7"; g.fillRect(0, 0, w, h); g.drawImage(aurStatic(w * 3, h * 2.2, 1 / 3, AUR[""], false, 3), 0, 0, w, h * 1.32 * 2.2 / 3); }
-    if (m === "hoa") { put("mai", 40, 40, 26, .3); put("anhdao", 200, 34, 24, 1); put("huongduong", 120, 84, 28, 0); put("sen", 210, 92, 22, 0); put("camtucau", 36, 96, 20, 0); }
-    return;
-  }
+  if (m === "mac-dinh") { g.fillStyle = "#f6f5f1"; g.fillRect(0, 0, w, h); g.fillStyle = "#0a0a0c"; g.beginPath(); g.moveTo(w * .62, 0); g.lineTo(w, 0); g.lineTo(w, h); g.lineTo(w * .38, h); g.fill(); return; }
+  if (m === "cuc-quang") { g.fillStyle = "#f6f5f1"; g.fillRect(0, 0, w, h); g.drawImage(aurStatic(w * 3, h * 2.2, 1 / 3, AUR[""], false, 3), 0, 0, w, h * 1.32 * 2.2 / 3); return; }
+  if (m === "hoa") { g.fillStyle = "#f6f5f1"; g.fillRect(0, 0, w, h); put("mai", 40, 40, 26, .3); put("anhdao", 200, 34, 24, 1); put("huongduong", 120, 84, 28, 0); put("sen", 210, 92, 22, 0); put("camtucau", 36, 96, 20, 0); return; }
   if (!ve) return;
   if (m === "van-gogh") { for (const _ of ve.vgPaint(g, ve.vgScene(w, h, false), true)); return; }
   if (m === "xuan") { ve.paintSpring(g, w, h, { flat: true, preview: true }); for (let i = 0; i < 7; i++) put("canh" + (i % 4), 150 + i * 13, 20 + (i * 29) % 70, 5, i); return; }
@@ -546,10 +548,10 @@ B.on("route", ({ g }) => {
   if (STAGE[mode]) stageSoon();
   if (g === group) return; group = g;
   if (mode === "hoa" && sc) { seedFlowers(false); if (reduce) drawStatic(); }
-  if (mode === "mac-dinh" && sc) aurTop();
+  if (mode === "cuc-quang" && sc) aurTop();
 });
 B.on("ready", () => { group = document.body.dataset.g || ""; apply(mode); });
-const reTheme = () => { if (SCENE[mode] && sc) build(); else if (mode === "mac-dinh" && sc) aurTop(); };
+const reTheme = () => { if (SCENE[mode] && sc) build(); else if (mode === "cuc-quang" && sc) aurTop(); };
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", reTheme);
 new MutationObserver(reTheme).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
 })();

@@ -1,4 +1,4 @@
-# Hướng dẫn cài đặt Sổ Biết Mình 2.4
+# Hướng dẫn cài đặt Sổ Biết Mình 3.0
 
 Bộ file gồm:
 
@@ -8,7 +8,7 @@ Bộ file gồm:
 - `assets/bau-troi.js` – Bầu trời ước mơ vẽ tay chuyển động và hai đoạn phim (sao bay khỏi Hệ Mặt Trời khi thành công, sao rơi và phát nổ khi quá hạn)
 - `assets/kinh-long.js` – hiệu ứng kính lỏng phiên bản 3, chỉ dùng phép biến đổi nên mượt trên điện thoại yếu (giọt kính trượt trên các thanh chọn, thanh mục nổi dưới đáy trên điện thoại)
 - `assets/nen-ve.js` – bộ vẽ cảnh nền bằng thuật toán (tranh Đêm đầy sao, cây hoa đào, hoa phượng, lá phong, cây thông và hộp quà)
-- `assets/nen.js` – nền trang theo chủ đề: Mặc định, Hoa (mỗi mục một loài hoa), Nét cọ Van Gogh, Xuân, Hạ, Thu, Đông; người dùng chọn trong **Cài đặt → Ngôn ngữ và giao diện → Nền trang**
+- `assets/nen.js` – nền trang. Mặc định là **Tối giản** (nền trơn). Các chủ đề (cực quang, hoa, Van Gogh, bốn mùa) nằm trong **Cài đặt → Giao diện → Chủ đề nền**, đã làm mờ và giảm màu
 - `assets/xu.js` – cơ chế xu mới: dự đoán điểm khoá giờ máy chủ, ví xu, lịch kiểm tra, đối chiếu điểm, vai trò, danh mục thưởng và công cụ thống kê (Wilcoxon, Spearman, xuất CSV)
 - `assets/firebase-config.js` – **nơi dán cấu hình Firebase**
 - `firebase/firestore.rules` – quy tắc bảo mật, dán vào Firebase
@@ -108,6 +108,16 @@ Một số nhà văn chưa có ảnh chân dung được phép dùng tự do tr�
 2. Đặt ảnh vào thư mục `assets/anh/`, tên tệp trùng mã nhà văn trong `assets/nha-van.js` (ví dụ `thach-lam.jpg`).
 3. Mở `assets/nha-van.js`, thêm một dòng vào `ND.anhNguon`, ví dụ:
    `"thach-lam": { "tacGia": "Tên người chụp", "giayPhep": "Giấy phép", "url": "đường dẫn nguồn" },`
+
+## Có gì mới ở 3.0
+
+- **Giao diện tối giản**: nền trơn (giấy ấm hoặc than đậm), một màu nhấn xanh biển sâu, một bộ biểu tượng nét mảnh. Màu chỉ dùng khi có nghĩa: xanh rêu là đoán đúng sức, đỏ gạch là quá tự tin, lam xám là thiếu tự tin.
+- **Nền**: lần đầu mở bản 3.0, máy của mọi người đều về nền Tối giản. Ai thích chủ đề cũ thì chọn lại trong **Cài đặt → Giao diện → Chủ đề nền**.
+- **Trang chủ**: cuộn xuống thì đèn tắt dần, bóng thu lại đúng bằng chiều cao thật, rồi thước đo vẽ từ dưới lên.
+- **Điện thoại**: một thanh dưới cố định (Trang chủ, Nghiên cứu, Tự lực, Học tập, Thêm). Các trang trong nhóm là một hàng chữ cuộn ngang. Cài đặt, tài khoản và Quản trị nằm trong **Thêm → Cài đặt và tài khoản**.
+- **Cách dùng**: bốn thẻ vuốt ngang; phần giải thích thêm được gấp lại bên dưới.
+- **Sửa lỗi**: ba biểu đồ của nhóm Nghiên cứu trước đây không hiện khi đã có điểm thật.
+- Bản này không đổi quy tắc bảo mật so với bản 2.4.
 
 ## Có gì mới ở 2.4
 

@@ -12,7 +12,7 @@ function setShow(root) {
   const w = h("div", { class: "in" }); root.replaceChildren(h("section", { class: "band" }, w));
   w.append(head("Cài đặt", "Tài khoản và tuỳ chọn của bạn.", null));
   const nav = h("nav", { "aria-label": "Mục cài đặt" }), main = h("div", { class: "stack" });
-  const secs = [["s-tk", "Tài khoản"], ["s-hs", "Hồ sơ"], ["s-nn", "Ngôn ngữ và giao diện"], ["s-tb", "Thông báo"], ["s-dl", "Dữ liệu"], ["s-ph", "Phản hồi"]];
+  const secs = [["s-tk", "Tài khoản"], ["s-hs", "Hồ sơ"], ["s-nn", "Giao diện"], ["s-tb", "Thông báo"], ["s-dl", "Dữ liệu"], ["s-ph", "Phản hồi"]];
   secs.forEach(([id, t]) => nav.append(h("a", { href: "javascript:void 0", text: t, onclick: () => { const e = document.getElementById(id); if (e) e.scrollIntoView({ behavior: "smooth", block: "start" }); } })));
   w.append(h("div", { class: "settings" }, nav, main));
   const card = (id, title, ...kids) => h("section", { class: "card stack set-sec", id }, h("h3", { text: title }), ...kids);
@@ -59,8 +59,10 @@ function setShow(root) {
   [["", "Theo máy"], ["light", "Sáng"], ["dark", "Tối"]].forEach(([k, t]) => theme.append(h("label", null, h("input", { type: "radio", name: "theme", checked: th === k ? true : null, onchange: () => { try { localStorage.setItem("sbm-theme", k); } catch (e) {} if (k) document.documentElement.dataset.theme = k; else delete document.documentElement.dataset.theme; } }), h("span", { text: t }))));
   const nen = h("div", { class: "nen-grid", role: "radiogroup", "aria-label": "Nền trang" });
   if (B.nen) B.nen.list.forEach(([k, t, d]) => { const c = h("canvas", { "aria-hidden": "true" }); B.nen.preview(c, k); const o = h("button", { type: "button", role: "radio", "aria-checked": String(B.nen.get() === k), class: "nen-opt" + (B.nen.get() === k ? " on" : "") }, h("span", { class: "pv" }, c), h("b", { text: t }), h("small", { text: d })); o.onclick = () => { B.nen.set(k); nen.querySelectorAll(".nen-opt").forEach(x => { x.classList.toggle("on", x === o); x.setAttribute("aria-checked", String(x === o)); }); toast("Đã đổi nền: " + t + "."); }; nen.append(o); });
-  main.append(card("s-nn", "Ngôn ngữ và giao diện", h("div", { class: "lab" }, "Ngôn ngữ", lang), h("p", { class: "hint", text: "Ngôn ngữ áp dụng cho thanh điều hướng và các nút chính. Nội dung bài viết và tư liệu giữ nguyên tiếng Việt." }), h("div", { class: "lab" }, "Giao diện", theme),
-    h("div", { class: "lab" }, "Nền trang", nen), h("p", { class: "hint", text: "Với nền Hoa, mỗi mục lớn có một loài hoa riêng: mai vàng ở Trang chủ, cẩm tú cầu ở Nghiên cứu, hướng dương ở Tự lực, sen ở Học tập, oải hương ở Nhật ký, bồ công anh ở Cộng đồng và anh đào ở Cảm hứng." })));
+  main.append(card("s-nn", "Giao diện và ngôn ngữ", h("div", { class: "lab" }, "Sáng hay tối", theme), h("div", { class: "lab" }, "Ngôn ngữ", lang),
+    h("details", { class: "set", open: B.nen && B.nen.get() !== "mac-dinh" ? true : null }, h("summary", { text: "Chủ đề nền (không bắt buộc)" }),
+      h("p", { class: "hint", style: "margin-bottom:16px", text: "Trang mặc định để nền trơn cho dễ đọc. Nếu thích, bạn có thể thêm một lớp không khí rất nhạt phía sau." }), nen,
+      h("p", { class: "hint", style: "margin:14px 0 12px", text: "Ảnh Hồ Gươm trong chủ đề Mùa thu: Người Hà Nội." }))));
 
   /* thông báo */
   let on = false; try { on = localStorage.getItem("sbm-noti") === "on"; } catch (e) {}
