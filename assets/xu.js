@@ -169,7 +169,7 @@ const pStr = p => p == null ? "–" : p < 0.001 ? "< 0,001" : num(p, 3);
 const yNghia = p => p == null ? "" : p < 0.05 ? "Khác biệt có ý nghĩa thống kê ở mức 5%" : "Chưa đủ bằng chứng ở mức 5%";
 
 /* ================= DỮ LIỆU CỦA HỌC SINH ĐANG ĐĂNG NHẬP ================= */
-const ME = X.me = { ma: "", lop: "", khoi: 0, lich: [], recs: [], doi: [], p: null, kq: null };
+const ME = X.me = { ma: "", lop: "", khoi: 0, lich: [], recs: [], doi: [], p: null, kq: null, chon: null, luatMoi: false };
 const docs = sn => sn.docs.map(d => Object.assign({ id: d.id }, d.data()));
 const q1 = (col, k, v) => { const f = F(); return f.getDocs(f.query(f.collection(f.db, col), f.where(k, "==", v))).then(docs); };
 async function taiCuaToi(force) {
@@ -180,10 +180,13 @@ async function taiCuaToi(force) {
     ME.ma = (S.profile && S.profile.ma) || ""; ME.lop = ""; ME.khoi = 0;
     if (ME.ma) { try { const d = await f.getDoc(f.doc(f.db, "maHopLe", ME.ma)); if (d.exists()) { ME.lop = str(d.data().lop, 10); ME.khoi = d.data().khoi | 0; } } catch (e) {} }
     const soft = p => p.catch(e => { console.warn(e); return []; });
-    const [lich, recs, doi] = await Promise.all([/^L\d\d$/.test(ME.lop) ? soft(q1("lich", "lop", ME.lop)) : [], soft(q1("duDoan", "uid", uid)), soft(q1("doiThuong", "uid", uid))]);
+    /* Bìa sổ giấy đã chọn. Máy chủ từ chối nghĩa là quy tắc bảo mật bản 4.2 chưa được dán, khi đó phần khoá bằng sổ giấy tạm ẩn. */
+    const soGiay = f.getDoc(f.doc(f.db, "chonSo", uid)).then(d => [true, d.exists() ? d.data() : null], () => [false, null]);
+    const [lich, recs, doi, [luatMoi, chon]] = await Promise.all([/^L\d\d$/.test(ME.lop) ? soft(q1("lich", "lop", ME.lop)) : [], soft(q1("duDoan", "uid", uid)), soft(q1("doiThuong", "uid", uid)), soGiay]);
     if (S.uid !== uid) return ME;
+    ME.luatMoi = luatMoi; ME.chon = chon;
     ME.lich = lich; ME.recs = recs; ME.doi = doi; ME.kq = tinh(recs, doi, lich);
-    dongBoNc(); capNhatPill();
+    dongBoNc(); capNhatPill(); B.emit("xu");
     return ME;
   })();
   return ME.p;
@@ -212,14 +215,14 @@ X.luotMo = () => {
 
 /* Vai trò giáo viên / cán sự */
 B.on("auth", async () => {
-  ME.p = null; ME.recs = []; ME.doi = []; ME.lich = []; ME.kq = null; S.vaiTro = null; capNhatPill();
+  ME.p = null; ME.recs = []; ME.doi = []; ME.lich = []; ME.kq = null; ME.chon = null; ME.luatMoi = false; ME.ma = ME.lop = ""; S.vaiTro = null; capNhatPill();
   if (S.mode !== "cloud" || !S.user) return;
   const em = S.user.email;
   if (em && S.user.emailVerified) {
     try { const f = F(), d = await f.getDoc(f.doc(f.db, "vaiTro", em)); if (d.exists() && S.user && S.user.email === em) { const v = d.data(); S.vaiTro = { vai: v.vai === "giaoVien" ? "giaoVien" : "canSu", lop: Array.isArray(v.lop) ? v.lop.filter(x => LOPS.includes(x)) : [] }; } } catch (e) {}
     B.renderMe();
   }
-  taiCuaToi().then(() => { if (["du-doan", "vi-xu", "van-hoc"].includes(S.view)) B.rerender(); });
+  taiCuaToi().then(() => { if (["du-doan", "vi-xu", "van-hoc", "so-giay", "quet-so"].includes(S.view)) B.rerender(); });
 });
 B.on("cms", () => { if (ME.recs.length || ME.doi.length) { ME.kq = tinh(ME.recs, ME.doi, ME.lich); capNhatPill(); } });
 
@@ -315,7 +318,7 @@ function ddShow(root) {
   taiCuaToi().then(() => { if (S.view === "du-doan" && body.isConnected) ddDraw(body); }).catch(e => { console.error(e); body.replaceChildren(h("p", { class: "empty", text: "Chưa tải được dữ liệu. Hãy thử tải lại trang." })); });
 }
 function nhanMa(box) {
-  const inp = h("input", { type: "text", maxlength: 20, placeholder: "Ví dụ K7M2QX", autocomplete: "off" }), m = h("p", { class: "msg" });
+  const inp = h("input", { type: "text", maxlength: 20, placeholder: "Ví dụ K7M2QX", autocomplete: "off", value: DD.maNhap || "", oninput: () => { DD.maNhap = inp.value; } }), m = h("p", { class: "msg" });
   const f = h("form", { class: "card stack", novalidate: true }, h("h3", { text: "Nhập mã tham gia" }), h("p", { class: "hint", text: "Mã gồm 6 ký tự do thầy cô chủ nhiệm phát. Trang chỉ lưu mã, khối và mã lớp của bạn, không lưu họ tên. Mỗi mã chỉ gắn với một tài khoản." }), inp, h("button", { class: "btn sm", type: "submit", text: "Nhận mã", style: "align-self:flex-start" }), m);
   f.onsubmit = async e => {
     e.preventDefault(); const ma = inp.value.trim().toUpperCase().replace(/\s+/g, "");
@@ -379,10 +382,12 @@ function baiSap(l, r) {
   if (r && r.t1) { row.append(h("div", { class: "xu-khoa" }, icon("shield"), h("span", { text: "Đã khoá T1: " + num(r.t1.diem) + " điểm · " + TUTIN[r.t1.chacChan].toLowerCase() + " · lúc " + ngayGio(ms(r.t1.at)) }))); return row; }
   const open = !!DD.mo[l.id];
   const btn = h("button", { class: open ? "btn-soft sm" : "btn sm", type: "button", text: open ? "Đóng" : "Dự đoán T1", onclick: () => { DD.mo[l.id] = !open; B.rerender(); } });
-  row.append(h("div", { class: "act" }, btn));
+  row.append(h("div", { class: "act" }, open ? null : nutQuet(l), btn));
   if (open) row.append(formT1(l));
   return row;
 }
+/* Nút mở máy quét cho đúng bài này; chỉ hiện khi máy chủ đã có quy tắc cho sổ giấy */
+const nutQuet = l => X.quetMo && X.quetMo() ? h("button", { class: "btn-soft sm", type: "button", text: "Quét từ sổ", onclick: () => X.moQuet(l.id) }) : null;
 function formT1(l) {
   const diem = scoreInput("Điểm dự đoán bài " + l.mon), m = h("p", { class: "msg" });
   const cc = h("div", { class: "seg filters xu-cc", role: "radiogroup", "aria-label": "Mức chắc chắn" });
@@ -422,6 +427,7 @@ function baiDaLam(l, r) {
   if (r && r.t2) info.append(h("span", { text: "T2: " + num(r.t2.diem) }));
   if (!r && !t2Mo) { row.append(h("p", { class: "hint", text: "Bạn đã bỏ lỡ cả T1 và T2 của bài này, nên bài không tính xu. Bài vẫn được tính vào số bài đã lập lịch khi xét thưởng tiến bộ." })); return row; }
   if (info.childNodes.length) row.append(info);
+  if (r || t2Mo) { const n = nutQuet(l); if (n) row.append(h("div", { class: "act" }, n)); }
   const fb = F(), ref = fb.doc(fb.db, "duDoan", l.id + "_" + S.uid);
   if (t2Mo && !(r && r.t2)) {
     const cau = cauCua(l), tc = cau ? oTungCau(cau, "Ước lượng T2 bài " + l.mon) : null;
@@ -813,11 +819,13 @@ function bieuDoThang(mrow) {
 const csvCell = v => { v = v == null ? "" : typeof v === "number" ? String(Math.round(v * 1e4) / 1e4) : String(v); return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
 const csv = (name, rows) => B.saveFile(name, "﻿" + rows.map(r => r.map(csvCell).join(",")).join("\r\n"), "text/csv;charset=utf-8");
 function csvBanGhi(R, hinh) {
-  const c = X.cfg(), rows = [["ma", "khoi", "lop", "mon", "hinh_thuc", "ngay_kiem_tra", "t1_diem", "t1_chac_chan", "t1_ttnt", "t2_diem", "diem_that", "thien_lech_t1", "do_lech_t1", "do_lech_t2", "xu_t1", "xu_t2", "doi_chieu", "t2_tung_cau", "diem_that_tung_cau"]];
+  const c = X.cfg(), rows = [["ma", "khoi", "lop", "mon", "hinh_thuc", "ngay_kiem_tra", "t1_diem", "t1_chac_chan", "t1_ttnt", "t2_diem", "diem_that", "thien_lech_t1", "do_lech_t1", "do_lech_t2", "xu_t1", "xu_t2", "doi_chieu", "t2_tung_cau", "diem_that_tung_cau", "nguon_t1", "nguon_t2", "nguon_diem_that", "trang_so", "cach_on", "t2_khi_da_to_diem_that", "o_may_chua_chac", "o_ban_da_sua"]];
+  const ng = x => !x ? "" : x.nguon === "quet" ? "quet_so" : x.nguon === "tay" ? "so_giay_go_tay" : "go_tren_web", gop = (r, k) => ["t1", "t2", "thuc"].flatMap(m => r[m] && Array.isArray(r[m][k]) ? r[m][k].map(v => (m === "thuc" ? "that" : m) + (v === m || v === "that" ? "" : ":" + v)) : []).join("; ");
   for (const r of R.slice().sort((a, b) => (a.ma || "").localeCompare(b.ma || "") || ms(a.batDau) - ms(b.batDau))) {
     const th = r.thuc ? r.thuc.diem : null, d1 = r.t1 && th != null ? Math.abs(r.t1.diem - th) : null, d2 = r.t2 && th != null ? Math.abs(r.t2.diem - th) : null;
     rows.push([r.ma, r.khoi, r.lop, r.mon, hinh.get(r.baiId) || "", ngayVN(ms(r.batDau)), r.t1 ? r.t1.diem : "", r.t1 ? r.t1.chacChan : "", r.t1 ? r.t1.ttnt : "", r.t2 ? r.t2.diem : "", th == null ? "" : th,
-      d1 == null ? "" : r.t1.diem - th, d1 == null ? "" : d1, d2 == null ? "" : d2, d1 == null ? "" : xuOf(d1, c.t1, c.chan), d2 == null ? "" : xuOf(d2, c.t2, c.chan), r.doiChieu || (r.rut ? "khong_trung_mau" : ""), r.t2 && r.t2.cau ? r.t2.cau.join("; ") : "", r.thuc && r.thuc.cau ? r.thuc.cau.join("; ") : ""]);
+      d1 == null ? "" : r.t1.diem - th, d1 == null ? "" : d1, d2 == null ? "" : d2, d1 == null ? "" : xuOf(d1, c.t1, c.chan), d2 == null ? "" : xuOf(d2, c.t2, c.chan), r.doiChieu || (r.rut ? "khong_trung_mau" : ""), r.t2 && r.t2.cau ? r.t2.cau.join("; ") : "", r.thuc && r.thuc.cau ? r.thuc.cau.join("; ") : "",
+      ng(r.t1), ng(r.t2), ng(r.thuc), [r.t1, r.t2, r.thuc].map(x => x && x.trang).find(Boolean) || "", r.t1 && Array.isArray(r.t1.cachOn) ? r.t1.cachOn.join("; ") : "", r.t2 && r.t2.thay ? "co" : "", gop(r, "hoi"), gop(r, "sua")]);
   }
   csv("so-biet-minh-ban-ghi-" + B.todayKey() + ".csv", rows);
 }
@@ -939,4 +947,5 @@ X.admSoLieu = async box => {
   } catch (e) { box.replaceChildren(h("p", { class: "empty", text: "Chưa tải được số liệu." })); }
 };
 X.LOPS = LOPS; X.KHOI = KHOI;
+Object.assign(X, { ms, q1, docs, loi, cauCua, oTungCau, LOI_CAU, KHOA_T2, conLai, TUTIN, csv, monNgan });
 })();

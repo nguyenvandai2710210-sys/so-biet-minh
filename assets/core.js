@@ -134,7 +134,7 @@ const LOGO = '<svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" heigh
 Object.assign(B, { icon, ficon, GOOGLE, LOGO });
 /* biểu tượng nhiều màu (bieu-tuong.js); tên nào chưa có hình màu thì dùng nét mảnh */
 const NHOM_HINH = { "g-nghien-cuu": "du-doan", "g-tu-luc": "chuoi-ngay", "g-hoc-tap": "van-hoc", "g-nhat-ky": "nhat-ky", "g-cong-dong": "tin-nhan", "g-cam-hung": "cam-hung" };
-const NET_HINH = { pen: "nha-van", star: "cam-hung", book: "van-hoc", chat: "hoi-nguoc", flask: "tong-quan", news: "bang-tin", search: "tu-lieu", cards: "the-ghi-nho", people: "ban-be" };
+const NET_HINH = { "quet-so": "khoanh-khac", "so-giay": "nhat-ky", pen: "nha-van", star: "cam-hung", book: "van-hoc", chat: "hoi-nguoc", flask: "tong-quan", news: "bang-tin", search: "tu-lieu", cards: "the-ghi-nho", people: "ban-be" };
 const hinh = (k, cls) => { const H = window.SBM_HINH, n = NHOM_HINH[k] || NET_HINH[k] || k; return H && H.co(n) ? h("span", { class: "hinh" + (cls ? " " + cls : ""), "aria-hidden": "true", html: H(n, 60) }) : h("span", { class: "hinh net" + (cls ? " " + cls : ""), "aria-hidden": "true" }, icon(k)); };
 B.hinh = hinh;
 
@@ -162,7 +162,7 @@ B.setLang = l => { B.lang = l === "en" ? "en" : "vi"; try { localStorage.setItem
 /* ---------- nhóm và trang ---------- */
 const GROUPS = [
   { id: "g-nghien-cuu", ten: "Nghiên cứu", mo: "Đo khoảng cách giữa điều bạn nghĩ và điều bạn làm được.", icon: "flask",
-    views: [["du-doan", "Dự đoán điểm", "Đoán trước giờ làm bài, nhận xu theo độ khớp"], ["bang-cua-ban", "Bảng của bạn", "Độ lệch, sai số và biểu đồ"], ["cach-dung", "Cách dùng", "Bốn bước, ba lần tự kiểm tra"], ["hoi-nguoc", "Hỏi ngược", "Câu lệnh để công cụ hỏi lại bạn"], ["bai-kiem-tra", "Bài tự ghi", "Tự theo dõi, không sinh xu"], ["tong-quan", "Tổng quan", "Tương quan của cả nhóm tham gia"]] },
+    views: [["du-doan", "Dự đoán điểm", "Đoán trước giờ làm bài, nhận xu theo độ khớp"], ["quet-so", "Quét trang sổ", "Chụp trang sổ giấy, máy đọc các ô đã tô"], ["so-giay", "Sổ của bạn", "Chọn bìa sổ giấy, xem khi nào nhận"], ["bang-cua-ban", "Bảng của bạn", "Độ lệch, sai số và biểu đồ"], ["cach-dung", "Cách dùng", "Bốn bước, ba lần tự kiểm tra"], ["hoi-nguoc", "Hỏi ngược", "Câu lệnh để công cụ hỏi lại bạn"], ["bai-kiem-tra", "Bài tự ghi", "Tự theo dõi, không sinh xu"], ["tong-quan", "Tổng quan", "Tương quan của cả nhóm tham gia"]] },
   { id: "g-tu-luc", ten: "Tự lực", mo: "Giảm phụ thuộc vào máy, từng ngày một.", icon: "flame",
     views: [["chuoi-ngay", "Chuỗi ngày", "Ngọn lửa những ngày ít dùng TTNT"], ["thu-cung", "Thú cưng tập trung", "Học tập trung, bé phản ánh độ tự biết mình"], ["ca-chua", "Đồng hồ cà chua", "Học tập trung, nghỉ đúng lúc"], ["uoc-mo", "Bầu trời ước mơ", "Đặt mục tiêu có hạn chót"], ["vi-xu", "Ví xu và thưởng", "Xu từ độ khớp, đổi tài nguyên học tập"]] },
   { id: "g-hoc-tap", ten: "Học tập", mo: "Học để nhớ, kiểm tra để biết mình thật sự ở đâu.", icon: "book",
@@ -547,7 +547,7 @@ B.signInButton = () => {
 };
 B.gate = (title, text) => h("div", { class: "card gate" }, hinh("ban-be", "to"), h("h3", { text: title }), h("p", { class: "hint", style: "max-width:46ch", text: text }),
   S.fbReady ? B.signInButton() : h("p", { class: "hint", html: "Trang chưa kết nối máy chủ Firebase. Quản trị viên cần làm theo hướng dẫn cài đặt để bật phần này." }));
-const VICON = { "cach-dung": "flag", "du-doan": "target", "hoi-nguoc": "chat", "bang-cua-ban": "chart", "bai-kiem-tra": "edit", "tong-quan": "group", "chuoi-ngay": "flame", "thu-cung": "paw", "ca-chua": "tomato", "uoc-mo": "sparkle", "vi-xu": "coin", "the-ghi-nho": "cards", "ky-thi": "calendar", "van-hoc": "book", "tu-lieu": "search", "nhat-ky": "note", "khoanh-khac": "camera", "cam-xuc": "smile", "bang-tin": "news", "tin-nhan": "chat", "dien-dan": "forum", "ban-be": "user", "cam-hung": "star", "nha-van": "pen" };
+const VICON = { "quet-so": "camera", "so-giay": "book", "cach-dung": "flag", "du-doan": "target", "hoi-nguoc": "chat", "bang-cua-ban": "chart", "bai-kiem-tra": "edit", "tong-quan": "group", "chuoi-ngay": "flame", "thu-cung": "paw", "ca-chua": "tomato", "uoc-mo": "sparkle", "vi-xu": "coin", "the-ghi-nho": "cards", "ky-thi": "calendar", "van-hoc": "book", "tu-lieu": "search", "nhat-ky": "note", "khoanh-khac": "camera", "cam-xuc": "smile", "bang-tin": "news", "tin-nhan": "chat", "dien-dan": "forum", "ban-be": "user", "cam-hung": "star", "nha-van": "pen" };
 /* thanh dưới trên điện thoại: năm mục cố định cho cả trang. Các trang trong nhóm nằm ở một hàng chữ phía trên nội dung. */
 const TABS = [["trang-chu", "Trang chủ", "home"], ["g-nghien-cuu", "Nghiên cứu", "target"], ["g-tu-luc", "Tự lực", "flame"], ["g-hoc-tap", "Học tập", "book"], ["", "Thêm", "grid"]];
 const lastIn = {}; // trang xem gần nhất trong mỗi nhóm

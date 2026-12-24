@@ -1,4 +1,4 @@
-# Hướng dẫn cài đặt Sổ Biết Mình 4.1
+# Hướng dẫn cài đặt Sổ Biết Mình 4.2
 
 Bộ file gồm:
 
@@ -13,6 +13,9 @@ Bộ file gồm:
 - `assets/nen-ve.js` – bộ vẽ cảnh nền bằng thuật toán (tranh Đêm đầy sao, cây hoa đào, hoa phượng, lá phong, cây thông và hộp quà)
 - `assets/nen.js` – nền trang. Mặc định là **Tối giản** (nền trơn). Các chủ đề (cực quang, hoa, Van Gogh, bốn mùa) nằm trong **Cài đặt → Giao diện → Chủ đề nền**, đã làm mờ và giảm màu
 - `assets/xu.js` – cơ chế xu mới: dự đoán điểm khoá giờ máy chủ, ví xu, lịch kiểm tra, đối chiếu điểm, vai trò, danh mục thưởng và công cụ thống kê (Wilcoxon, Spearman, xuất CSV)
+- `assets/so-giay.js`, `assets/so-giay.css` – trang **Sổ của bạn** (chọn một trong chín bìa) và trang **Quét trang sổ**
+- `assets/doc-trang.js` – máy đọc ô tô tròn trên trang ghi, chạy ngay trên điện thoại, không gửi ảnh đi đâu
+- `assets/anh/so/` – ảnh nhỏ của chín bìa sổ và hai trang ruột
 - `assets/firebase-config.js` – **nơi dán cấu hình Firebase**
 - `firebase/firestore.rules` – quy tắc bảo mật, dán vào Firebase
 - `sw.js`, `manifest.webmanifest`, `icons/` – để thêm trang vào màn hình chính điện thoại
@@ -120,6 +123,18 @@ Một số nhà văn chưa có ảnh chân dung được phép dùng tự do tr�
 - Gói miễn phí của Firebase Hosting cho tải 10 GB mỗi tháng. Vượt mức thì địa chỉ chính tạm tắt đến đầu tháng sau, khi đó dùng địa chỉ dự phòng. Xem mức đã dùng ở Firebase → Hosting → Usage.
 - `firebase/cap-quyen.sh` đã chạy một lần trong Cloud Shell để cho phép kho này đăng trang; không cần chạy lại.
 - Người không đăng nhập có dữ liệu lưu riêng theo từng địa chỉ. Đăng nhập Google thì dữ liệu tài khoản dùng chung.
+
+## Có gì mới ở 4.2
+
+**Việc phải làm một lần:** dán lại toàn bộ `firebase/firestore.rules` vào Firebase → Firestore Database → Rules → **Publish** (như Bước 4). Chưa dán thì học sinh vẫn dự đoán bình thường như bản 4.1, chỉ xem bìa và thử máy đọc, chưa chọn sổ và chưa khoá bằng máy quét được.
+
+- **Sổ của bạn:** học sinh lật xem chín bìa rồi chọn một cuốn, hoặc chọn chỉ dùng trang web. Lời mời hiện một lần sau khi đăng nhập, chỉ với lớp đang mở đợt.
+- **Mở đợt chọn sổ:** **Quản trị → Sổ giấy** → đánh dấu lớp → đặt ngày giờ chốt → **Lưu đợt chọn sổ**. Cùng chỗ này có bảng số lượng từng bìa, tệp gửi nhà in và danh sách phát sổ theo mã.
+- **Quét trang sổ:** chọn bài kiểm tra, chụp khung bốn góc, dò lại từng con số rồi mới khoá. Có thể chọn ảnh có sẵn hoặc nhập tay. Giờ khoá vẫn lấy từ máy chủ; hạn của T1 và T2 không đổi.
+- **Ảnh chụp** chỉ xử lý trong máy của học sinh rồi bỏ, không tải lên và không lưu lại. Máy chủ chỉ nhận các con số học sinh đã xem lại.
+- **Thử máy đọc** dùng được cả khi chưa đăng nhập và không lưu gì. Máy đọc mới thử trên 200 ảnh mô phỏng (1.173 trên 1.200 ô đọc đúng, 27 ô báo cần xem lại, không ô nào đọc sai), chưa thử trên ảnh chụp thật. Có trục trặc thì tắt công tắc **Cho khoá dự đoán bằng máy quét** ở Quản trị → Sổ giấy.
+- **Tệp CSV bản ghi** có thêm các cột ở cuối: nguồn nhập của T1, T2 và điểm thật, số trang sổ, cách ôn, T2 ghi khi đã tô điểm thật, ô máy chưa chắc, ô học sinh đã sửa.
+- **Sửa lỗi có từ trước:** với quy tắc cũ, bài nhiều câu mà học sinh chưa khoá T1 thì không gửi được T2 theo từng câu. Quy tắc mới đã xử lý.
 
 ## Có gì mới ở 4.1
 

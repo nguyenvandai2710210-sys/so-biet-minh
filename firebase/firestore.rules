@@ -161,15 +161,31 @@ service cloud.firestore {
     function giaoVien(lop) { return canBo(lop) && get(vaiTroDoc()).data.vai == 'giaoVien'; }
     function diemOk(x) { return (x is int || x is float) && x >= 0 && x <= 10 && math.floor(x * 4) == x * 4; }
     // Điểm từng câu: tối đa 10 câu, mỗi câu theo bước 0,25, tổng các câu bằng điểm cả bài
-    function o(a, i) { return i < a.size() ? a[i] : 0; }
-    function buocOk(a, i) { return i >= a.size() || ((a[i] is int || a[i] is float) && a[i] >= 0 && a[i] <= 10 && math.floor(a[i] * 4) == a[i] * 4); }
-    function dsOk(a) { return a is list && a.size() >= 2 && a.size() <= 10
-      && buocOk(a, 0) && buocOk(a, 1) && buocOk(a, 2) && buocOk(a, 3) && buocOk(a, 4) && buocOk(a, 5) && buocOk(a, 6) && buocOk(a, 7) && buocOk(a, 8) && buocOk(a, 9); }
-    function tongCau(a) { return o(a, 0) + o(a, 1) + o(a, 2) + o(a, 3) + o(a, 4) + o(a, 5) + o(a, 6) + o(a, 7) + o(a, 8) + o(a, 9); }
-    function khongQua(a, m) { return o(a, 0) <= o(m, 0) && o(a, 1) <= o(m, 1) && o(a, 2) <= o(m, 2) && o(a, 3) <= o(m, 3) && o(a, 4) <= o(m, 4)
-      && o(a, 5) <= o(m, 5) && o(a, 6) <= o(m, 6) && o(a, 7) <= o(m, 7) && o(a, 8) <= o(m, 8) && o(a, 9) <= o(m, 9); }
-    function cauDeOk(d) { return !('cau' in d) || (dsOk(d.cau) && tongCau(d.cau) == 10); }
-    function cauLamOk(x, l) { return !('cau' in x) || ('cau' in l && dsOk(x.cau) && x.cau.size() == l.cau.size() && khongQua(x.cau, l.cau) && tongCau(x.cau) == x.diem); }
+    // Danh sách được nối thêm số 0 cho đủ mười ô rồi so từng ô, để không vượt 1000 phép tính mỗi yêu cầu.
+    function du10(a) { return a.concat([0, 0, 0, 0, 0, 0, 0, 0, 0, 0]); }
+    function buocOk(a) {
+      return math.floor(a[0] * 4) == a[0] * 4 && math.floor(a[1] * 4) == a[1] * 4 && math.floor(a[2] * 4) == a[2] * 4
+        && math.floor(a[3] * 4) == a[3] * 4 && math.floor(a[4] * 4) == a[4] * 4 && math.floor(a[5] * 4) == a[5] * 4
+        && math.floor(a[6] * 4) == a[6] * 4 && math.floor(a[7] * 4) == a[7] * 4 && math.floor(a[8] * 4) == a[8] * 4
+        && math.floor(a[9] * 4) == a[9] * 4;
+    }
+    function tongCau(a) { return a[0] + a[1] + a[2] + a[3] + a[4] + a[5] + a[6] + a[7] + a[8] + a[9]; }
+    function khongQua(a, m) {
+      return a[0] >= 0 && a[0] <= m[0] && a[1] >= 0 && a[1] <= m[1] && a[2] >= 0 && a[2] <= m[2]
+        && a[3] >= 0 && a[3] <= m[3] && a[4] >= 0 && a[4] <= m[4] && a[5] >= 0 && a[5] <= m[5]
+        && a[6] >= 0 && a[6] <= m[6] && a[7] >= 0 && a[7] <= m[7] && a[8] >= 0 && a[8] <= m[8]
+        && a[9] >= 0 && a[9] <= m[9];
+    }
+    function deOk(c) {
+      let a = du10(c);
+      return c.size() >= 2 && c.size() <= 10 && khongQua(a, [10, 10, 10, 10, 10, 10, 10, 10, 10, 10]) && buocOk(a) && tongCau(a) == 10;
+    }
+    function lamOk(c, l, diem) {
+      let a = du10(c);
+      return c.size() == l.cau.size() && khongQua(a, du10(l.cau)) && buocOk(a) && tongCau(a) == diem;
+    }
+    function cauDeOk(d) { return !('cau' in d) || (d.cau is list && deOk(d.cau)); }
+    function cauLamOk(x, l) { return !('cau' in x) || ('cau' in l && x.cau is list && lamOk(x.cau, l, x.diem)); }
     function lichDoc(id) { return get(/databases/$(database)/documents/lich/$(id)).data; }
 
     // Vai trò: giáo viên (lập lịch, đối chiếu điểm của lớp mình) và cán sự (lập lịch, đánh dấu đã trả bài)
@@ -205,18 +221,25 @@ service cloud.firestore {
 
     // Bản ghi dự đoán: mã tài liệu = mã bài + "_" + uid, nên mỗi tài khoản chỉ có một bản ghi cho mỗi bài
     match /duDoan/{id} {
+      // Bản ghi lấy từ sổ giấy ghi thêm: nguồn (quét hay gõ tay), số trang 1 đến 20, ô máy chưa chắc, ô bạn đã sửa
+      function oOk(a) { return a is list && a.size() <= 6 && a.hasOnly(['t1', 'chac', 'dua', 'on', 't2', 'that']); }
+      function soOk(x) {
+        return !x.keys().hasAny(['nguon', 'trang', 'hoi', 'sua'])
+          || (x.nguon in ['quet', 'tay'] && x.trang is int && x.trang >= 1 && x.trang <= 20 && oOk(x.get('hoi', [])) && oOk(x.get('sua', [])));
+      }
       function t1Ok(d, l) {
-        return d.t1.keys().hasOnly(['diem', 'chacChan', 'lyDo', 'ttnt', 'at']) && diemOk(d.t1.diem)
+        return d.t1.keys().hasOnly(['diem', 'chacChan', 'lyDo', 'ttnt', 'at', 'cachOn', 'nguon', 'trang', 'hoi', 'sua']) && soOk(d.t1)
+          && (!('cachOn' in d.t1) || (d.t1.cachOn is list && d.t1.cachOn.size() <= 3 && d.t1.cachOn.hasOnly(['tuLam', 'hoiNguoc', 'lamLai']))) && diemOk(d.t1.diem)
           && d.t1.chacChan in [1, 2, 3, 4, 5] && d.t1.lyDo is string && d.t1.lyDo.size() <= 300
           && d.t1.ttnt in [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100]
           && d.t1.at == request.time && request.time < l.batDau;
       }
       function t2Ok(d, l) {
-        return d.t2.keys().hasOnly(['diem', 'cau', 'at']) && cauLamOk(d.t2, l) && diemOk(d.t2.diem) && d.t2.at == request.time
+        return d.t2.keys().hasOnly(['diem', 'cau', 'at', 'nguon', 'trang', 'hoi', 'sua', 'thay']) && soOk(d.t2) && (!('thay' in d.t2) || d.t2.thay == true) && cauLamOk(d.t2, l) && diemOk(d.t2.diem) && d.t2.at == request.time
           && request.time >= l.batDau && request.time < l.batDau + duration.value(48, 'h') && l.get('traBai', false) != true;
       }
       function thucOk(d, l) {
-        return d.thuc.keys().hasOnly(['diem', 'cau', 'at']) && cauLamOk(d.thuc, l) && diemOk(d.thuc.diem) && d.thuc.at == request.time && request.time >= l.batDau;
+        return d.thuc.keys().hasOnly(['diem', 'cau', 'at', 'nguon', 'trang', 'hoi', 'sua']) && soOk(d.thuc) && cauLamOk(d.thuc, l) && diemOk(d.thuc.diem) && d.thuc.at == request.time && request.time >= l.batDau;
       }
       function dcOk() {
         let n = request.resource.data;
@@ -230,20 +253,20 @@ service cloud.firestore {
             || (moi in ['khop', 'khongKhop'] && (cu in ['', 'cho'] || isAdmin())))));
       }
       allow get, list: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin() || giaoVien(resource.data.lop));
-      allow create: if signedIn() && notBanned()
-        && id == request.resource.data.baiId + '_' + request.auth.uid
-        && request.resource.data.keys().hasOnly(['baiId', 'uid', 'ma', 'lop', 'khoi', 'mon', 'batDau', 't1', 't2'])
-        && request.resource.data.uid == request.auth.uid
-        && request.resource.data.ma is string && request.resource.data.ma != ''
-        && request.resource.data.ma == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('ma', '')
-        && get(/databases/$(database)/documents/maHocSinh/$(request.resource.data.ma)).data.uid == request.auth.uid
-        && get(/databases/$(database)/documents/maHopLe/$(request.resource.data.ma)).data.lop == lichDoc(request.resource.data.baiId).lop
-        && request.resource.data.lop == lichDoc(request.resource.data.baiId).lop
-        && request.resource.data.khoi == lichDoc(request.resource.data.baiId).khoi
-        && request.resource.data.mon == lichDoc(request.resource.data.baiId).mon
-        && request.resource.data.batDau == lichDoc(request.resource.data.baiId).batDau
-        && (('t1' in request.resource.data && !('t2' in request.resource.data) && t1Ok(request.resource.data, lichDoc(request.resource.data.baiId)))
-          || ('t2' in request.resource.data && !('t1' in request.resource.data) && t2Ok(request.resource.data, lichDoc(request.resource.data.baiId))));
+      // Gom vào một hàm để mỗi tài liệu chỉ tra một lần: máy chủ chỉ cho tối đa 1000 phép tính mỗi yêu cầu
+      function taoOk(d) {
+        let l = lichDoc(d.baiId);
+        return id == d.baiId + '_' + request.auth.uid
+          && d.keys().hasOnly(['baiId', 'uid', 'ma', 'lop', 'khoi', 'mon', 'batDau', 't1', 't2'])
+          && d.uid == request.auth.uid
+          && d.ma is string && d.ma != ''
+          && d.ma == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('ma', '')
+          && get(/databases/$(database)/documents/maHocSinh/$(d.ma)).data.uid == request.auth.uid
+          && get(/databases/$(database)/documents/maHopLe/$(d.ma)).data.lop == l.lop
+          && d.lop == l.lop && d.khoi == l.khoi && d.mon == l.mon && d.batDau == l.batDau
+          && (('t1' in d && !('t2' in d) && t1Ok(d, l)) || ('t2' in d && !('t1' in d) && t2Ok(d, l)));
+      }
+      allow create: if signedIn() && notBanned() && taoOk(request.resource.data);
       allow update: if signedIn() && (
         (resource.data.uid == request.auth.uid && notBanned() && (
              (changedOnly(['t2']) && !('t2' in resource.data) && !('thuc' in resource.data) && t2Ok(request.resource.data, lichDoc(resource.data.baiId)))
@@ -251,6 +274,28 @@ service cloud.firestore {
           || (changedOnly(['soiSau']) && 'thuc' in resource.data && request.resource.data.soiSau is string && request.resource.data.soiSau.size() <= 300)))
         || ((isAdmin() || giaoVien(resource.data.lop)) && 'thuc' in resource.data
           && changedOnly(['rut', 'doiChieu', 'dcAt', 'dcBoi']) && dcOk()));
+      allow delete: if isAdmin();
+    }
+
+    // Sổ giấy: mỗi tài khoản chọn một bìa, đổi được đến hạn chốt của đợt. Đợt (lớp, hạn, trạng thái) do quản trị viên đặt
+    // trong cauHinh/chung.soGiay. Bìa đã chọn không nằm trong hồ sơ công khai.
+    match /chonSo/{uid} {
+      function dot() { return get(cfg()).data.get('soGiay', {}); }
+      allow get: if me(uid) || isAdmin() || (resource != null && giaoVien(resource.data.lop));
+      allow list: if isAdmin() || giaoVien(resource.data.lop);
+      allow create, update: if me(uid) && notBanned()
+        && request.resource.data.keys().hasOnly(['uid', 'ma', 'khoi', 'lop', 'bia', 'at'])
+        && request.resource.data.uid == uid && request.resource.data.at == request.time
+        && request.resource.data.bia in ['toan', 'tin', 'ly', 'hoa', 'sinh', 'van', 'anh', 'su', 'dia', 'khong']
+        && request.resource.data.ma is string && request.resource.data.ma != ''
+        && request.resource.data.ma == get(/databases/$(database)/documents/users/$(uid)).data.get('ma', '')
+        && get(/databases/$(database)/documents/maHocSinh/$(request.resource.data.ma)).data.uid == uid
+        && get(/databases/$(database)/documents/maHopLe/$(request.resource.data.ma)).data.lop == request.resource.data.lop
+        && get(/databases/$(database)/documents/maHopLe/$(request.resource.data.ma)).data.khoi == request.resource.data.khoi
+        && request.resource.data.lop in dot().lop && request.time < dot().han;
+      // Bấm "Mình đã nhận sổ" một lần, khi sổ của lớp đã về
+      allow update: if me(uid) && changedOnly(['nhanAt']) && !('nhanAt' in resource.data) && resource.data.bia != 'khong'
+        && request.resource.data.nhanAt == request.time && dot().get('tt', {}).get(resource.data.lop, '') == 'veLop';
       allow delete: if isAdmin();
     }
 

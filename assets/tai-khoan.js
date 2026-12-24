@@ -105,10 +105,10 @@ function admShow(root) {
   if (!S.isAdmin) { w.append(head("Quản trị", "Bạn không có quyền truy cập trang này.", "Trang quản trị chỉ mở cho tài khoản Google của nhà phát hành. Hãy đăng nhập đúng tài khoản.")); if (!S.user) w.append(B.gate("Đăng nhập quản trị", "Đăng nhập bằng tài khoản Google của nhà phát hành để chỉnh sửa nội dung trang.")); return; }
   w.append(head("Quản trị", "Chỉnh sửa và kiểm duyệt nội dung.", "Thay đổi được lưu lên máy chủ và áp dụng cho mọi người dùng ngay khi họ tải lại trang."));
   const seg = h("div", { class: "chips xu-tabs", role: "tablist", style: "margin-bottom:22px" });
-  for (const [k, t] of [["tong", "Tổng quan"], ["noidung", "Nội dung"], ["gopy", "Ý tưởng"], ["ma", "Mã học sinh"], ["vaitro", "Vai trò"], ["xu", "Xu và thưởng"], ["solieu", "Số liệu"], ["kiemduyet", "Kiểm duyệt"]]) seg.append(h("button", { type: "button", role: "tab", class: AD.tab === k ? "on" : "", "aria-selected": String(AD.tab === k), text: t, onclick: () => { AD.tab = k; admShow(root); } }));
+  for (const [k, t] of [["tong", "Tổng quan"], ["noidung", "Nội dung"], ["gopy", "Ý tưởng"], ["ma", "Mã học sinh"], ["vaitro", "Vai trò"], ["xu", "Xu và thưởng"], ["sogiay", "Sổ giấy"], ["solieu", "Số liệu"], ["kiemduyet", "Kiểm duyệt"]]) seg.append(h("button", { type: "button", role: "tab", class: AD.tab === k ? "on" : "", "aria-selected": String(AD.tab === k), text: t, onclick: () => { AD.tab = k; admShow(root); } }));
   w.append(seg);
   const box = h("div", { class: "stack" }); w.append(box);
-  ({ tong: admTong, noidung: admNoiDung, gopy: admGopY, ma: admMa, vaitro: B.XU.admVaiTro, xu: B.XU.admXu, solieu: B.XU.admSoLieu, kiemduyet: admKD })[AD.tab](box, root);
+  ({ tong: admTong, noidung: admNoiDung, gopy: admGopY, ma: admMa, vaitro: B.XU.admVaiTro, xu: B.XU.admXu, sogiay: B.XU.admSoGiay, solieu: B.XU.admSoLieu, kiemduyet: admKD })[AD.tab](box, root);
 }
 async function count(col) { const f = F(); try { if (f.getCountFromServer) return (await f.getCountFromServer(f.collection(f.db, col))).data().count; return (await f.getDocs(f.collection(f.db, col))).size; } catch (e) { return "–"; } }
 async function admTong(box) {

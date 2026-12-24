@@ -166,7 +166,7 @@ function renderTests() {
         nums.append(h("span", { class: "p", text: "Dự đoán " + num(t.duDoan) }), h("div", { class: "pend" }, inp, h("button", { type: "button", class: "btn sm", text: "Lưu", onclick: save })));
       } else nums.append(h("span", { class: "p", text: num(t.duDoan) + " → " + num(t.thucTe) }), h("span", { class: "gap " + gapClass(g), title: gapWord(g), text: signed(g) }));
       box.append(h("div", { class: "test" },
-        h("div", { class: "who" }, h("b", { text: t.mon || "Bài kiểm tra" }), h("span", { class: "meta", text: [t.ngay ? dm(t.ngay) : "", "TTNT " + t.ttnt + "%", "Tự tin " + t.tuTin + "/5", t.nguon === "the" ? "từ thẻ ghi nhớ" : ""].filter(Boolean).join(" · ") })),
+        h("div", { class: "who" }, h("b", { text: t.mon || "Bài kiểm tra" }), h("span", { class: "meta", text: [t.ngay ? dm(t.ngay) : "", "TTNT " + t.ttnt + "%", "Tự tin " + t.tuTin + "/5", t.nguon === "the" ? "từ thẻ ghi nhớ" : t.nguon === "soGiay" ? "từ sổ giấy" : ""].filter(Boolean).join(" · ") })),
         nums, h("div", { class: "act" }, armed("Xoá", "Xoá bài " + t.mon, () => { me().baiKiemTra = me().baiKiemTra.filter(y => y.id !== t.id); B.save("nc"); }))));
     }
   });
@@ -312,7 +312,7 @@ B.saveFile = saveFile;
 $("csvBtn").addEventListener("click", () => {
   const q = v => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
   const rows = [["Mã tham gia", "Lớp", "Ngày", "Môn", "Mức dùng TTNT (%)", "Điểm dự đoán", "Mức tự tin (1-5)", "Điểm thật", "Độ lệch", "Nguồn"].map(q).join(",")];
-  for (const p of participants()) for (const t of p.baiKiemTra) rows.push([p.ma, p.lop, t.ngay, t.mon, t.ttnt, t.duDoan, t.tuTin, t.thucTe, t.thucTe == null ? "" : Math.round((t.duDoan - t.thucTe) * 100) / 100, t.nguon === "the" ? "Thẻ ghi nhớ" : "Tự ghi"].map(q).join(","));
+  for (const p of participants()) for (const t of p.baiKiemTra) rows.push([p.ma, p.lop, t.ngay, t.mon, t.ttnt, t.duDoan, t.tuTin, t.thucTe, t.thucTe == null ? "" : Math.round((t.duDoan - t.thucTe) * 100) / 100, t.nguon === "the" ? "Thẻ ghi nhớ" : t.nguon === "soGiay" ? "Sổ giấy, nhập muộn" : "Tự ghi"].map(q).join(","));
   if (rows.length === 1) return msg("oMsg", "Chưa có dữ liệu để tải.", "err");
   saveFile(OV.demo ? "du-lieu-minh-hoa.csv" : "so-biet-minh-du-lieu.csv", "﻿" + rows.join("\n"), "text/csv");
 });
