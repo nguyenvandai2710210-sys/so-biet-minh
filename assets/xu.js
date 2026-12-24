@@ -47,8 +47,12 @@ const ngayVN = t => { const d = new Date(t + VN); return d.getUTCFullYear() + "-
 const congThang = (m, n) => { let [y, mo] = m.split("-").map(Number); mo += n; while (mo > 12) { mo -= 12; y++; } while (mo < 1) { mo += 12; y--; } return y + "-" + pad(mo); };
 const tenThang = m => "Tháng " + +m.slice(5) + "/" + m.slice(0, 4);
 const THU = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
-const ngayGio = t => { const d = new Date(t); return THU[d.getDay()] + " " + pad(d.getDate()) + "/" + pad(d.getMonth() + 1) + " · " + pad(d.getHours()) + ":" + pad(d.getMinutes()); };
-const ngayNgan = t => { const d = new Date(t); return pad(d.getDate()) + "/" + pad(d.getMonth() + 1); };
+/* Mọi giờ của lịch kiểm tra đều hiện và nhập theo giờ Việt Nam, không theo múi giờ của máy. */
+const gioVN = t => { const d = new Date(t + VN); return pad(d.getUTCHours()) + ":" + pad(d.getUTCMinutes()); };
+const ngayNgan = t => { const d = new Date(t + VN); return pad(d.getUTCDate()) + "/" + pad(d.getUTCMonth() + 1); };
+const ngayGio = t => THU[new Date(t + VN).getUTCDay()] + " " + ngayNgan(t) + " · " + gioVN(t);
+const docGioVN = (ngay, gio) => new Date(ngay + "T" + gio + ":00+07:00");
+X.gio = { ngayGio, ngayNgan, ngayVN, gioVN, docGioVN };
 function conLai(t) {
   const s = Math.max(0, t - Date.now()) / 1000;
   if (s < 3600) return "còn " + Math.max(1, Math.round(s / 60)) + " phút";
@@ -291,13 +295,13 @@ function bieuDoLech(rows) {
     let d = "", pen = false; pts.forEach(p => { if (!p) { pen = false; return; } d += (pen ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1); pen = true; });
     if (d) svg.append(s("path", { d, fill: "none", stroke: col, "stroke-width": dash ? 2 : 2.5, "stroke-dasharray": dash ? "5 5" : null, "stroke-linejoin": "round", "stroke-linecap": "round" }));
   };
-  path("b2", true, "var(--muted)"); path("b1", false, "var(--c-blue)");
+  path("b2", true, "var(--muted)"); path("b1", false, "var(--c-main)");
   list.forEach((x, i) => {
     if (x.b2 != null) svg.append(s("circle", { cx: xx(i), cy: yy(x.b2), r: 4, fill: "var(--surface)", stroke: "var(--muted)", "stroke-width": 2 }));
     if (x.b1 != null) { const c = s("circle", { cx: xx(i), cy: yy(x.b1), r: 6, fill: `var(--c-${B.gapClass(x.b1)})`, stroke: "var(--surface)", "stroke-width": 2 }); c.append(s("title", null, (x.r.mon || "") + " " + ngayNgan(x.T) + ": T1 " + num(x.r.t1.diem) + ", thật " + num(x.th) + ", lệch " + signed(x.b1))); svg.append(c); }
     svg.append(s("text", { x: xx(i), y: H - 24, "text-anchor": "middle" }, ngayNgan(x.T)), s("text", { x: xx(i), y: H - 8, "text-anchor": "middle", class: "xu-ch-s" }, monNgan(x.r.mon)));
   });
-  const legend = h("div", { class: "xu-legend" }, h("span", null, h("i", { style: "background:var(--c-blue)" }), "T1 (trước giờ làm bài)"), h("span", null, h("i", { class: "dash" }), "T2 (sau khi làm xong)"), h("span", null, h("i", { class: "vung" }), "Vùng ±0,5: đoán sát"));
+  const legend = h("div", { class: "xu-legend" }, h("span", null, h("i", { style: "background:var(--c-main)" }), "T1 (trước giờ làm bài)"), h("span", null, h("i", { class: "dash" }), "T2 (sau khi làm xong)"), h("span", null, h("i", { class: "vung" }), "Vùng ±0,5: đoán sát"));
   return h("div", { class: "chart xu-ch" }, h("div", { class: "tbl" }, svg), legend);
 }
 
@@ -306,7 +310,7 @@ const DD = { mo: {} };
 function ddShow(root) {
   const w = h("div", { class: "in" }); root.replaceChildren(h("section", { class: "band" }, w));
   w.append(head("Dự đoán điểm", "Bạn nghĩ mình được mấy điểm?", "Đoán một lần trước giờ làm bài, một lần sau khi nộp. Đoán càng sát điểm thật càng nhiều xu, dù điểm cao hay thấp."));
-  if (!gateCloud(w, "Đăng nhập để dự đoán điểm", "Dự đoán chỉ được tính khi giờ ghi nhận lấy từ máy chủ. Hãy đăng nhập bằng Google và nhập mã tham gia do thầy cô chủ nhiệm phát.")) return;
+  if (!gateCloud(w, "Đăng nhập để dự đoán điểm", "Dự đoán chỉ được tính khi giờ ghi nhận lấy từ máy chủ. Hãy đăng nhập bằng Google và nhập mã tham gia do thầy cô chủ nhiệm phát.")) { w.append(h("p", { class: "hint", style: "margin-top:20px" }, "Bạn mới đến lần đầu? ", h("a", { href: "#cach-dung", text: "Xem cách dùng trong bốn bước ›" }))); return; }
   const body = h("div", { class: "stack" }, h("p", { class: "hint", text: "Đang tải lịch kiểm tra của lớp…" })); w.append(body);
   taiCuaToi().then(() => { if (S.view === "du-doan" && body.isConnected) ddDraw(body); }).catch(e => { console.error(e); body.replaceChildren(h("p", { class: "empty", text: "Chưa tải được dữ liệu. Hãy thử tải lại trang." })); });
 }
@@ -393,7 +397,7 @@ function formT1(l) {
     h("label", null, "Điểm bạn dự đoán (thang 10, bước 0,25)", diem),
     h("div", { class: "lbl" }, h("span", { text: "Bạn chắc chắn đến đâu?" }), cc, ccLab),
     h("label", null, "Một câu lý do", ly),
-    h("div", { class: "lbl" }, h("span", { text: "Khi ôn bài này, bạn đã dựa vào trí tuệ nhân tạo bao nhiêu?" }), tt, ttLab),
+    h("div", { class: "lbl" }, h("span", { text: "Khi ôn bài này, bạn đã dựa vào trí tuệ nhân tạo bao nhiêu?" }), tt, ttLab, h("span", { class: "hint", text: "Tính phần bài có công cụ trợ giúp. Rồi tự hỏi thêm: mình nhờ nó chép lời giải, hay chỉ để nó hỏi ngược lại mình?" })),
     h("p", { class: "hint", text: "Sau khi khoá, bạn không sửa được nữa. Máy chủ từ chối mọi dự đoán T1 gửi đến sau giờ bắt đầu." }), go, m);
   f.onsubmit = async e => {
     e.preventDefault();
@@ -449,7 +453,7 @@ function baiDaLam(l, r) {
       } catch (er) { msg(m, loi(er) === "Máy chủ từ chối" ? "Máy chủ từ chối: điểm thật chỉ nhập được một lần, sau giờ làm bài." : "Chưa lưu được vì mất kết nối.", "err"); }
     };
     row.append(h("div", { class: "xu-inline" }, tc ? h("div", { class: "lbl full" }, h("span", { text: "Điểm thật từng câu (khi đã nhận lại bài)" }), tc.el) : h("label", null, "Điểm thật (khi đã nhận lại bài)", inp), armed("Lưu điểm thật", "Lưu điểm thật bài " + l.mon, save, "btn-soft sm"), m),
-      h("p", { class: "hint", text: "Điểm thật chỉ nhập được một lần. Khoảng 1/5 số bản ghi được thầy cô chủ nhiệm đối chiếu với sổ điểm; khai sai sẽ mất toàn bộ xu của tháng." }));
+      h("p", { class: "hint", text: "Điểm thật chỉ nhập được một lần. Khoảng 1/5 số bản ghi được thầy cô chủ nhiệm đối chiếu với sổ điểm; khai sai thì cả tháng đó không có xu, kể cả những bài đã đoán đúng." }));
   }
   return row;
 }
@@ -487,7 +491,7 @@ function bangXu() {
 function cachTinh() {
   const nhac = [
     ["Đoán đúng sức mình", "Hãy ghi mức điểm bạn thật sự tin, không đoán cao cho vui, cũng không đoán thấp cho chắc."],
-    ["Trung thực với điểm thật", "Thầy cô sẽ đối chiếu ngẫu nhiên với sổ điểm. Khai sai sẽ mất xu của cả tháng."],
+    ["Trung thực với điểm thật", "Thầy cô sẽ đối chiếu ngẫu nhiên với sổ điểm. Khai sai thì cả tháng đó không có xu, kể cả những bài đã đoán đúng."],
     ["Xu để học tốt hơn", "Xu đổi được thành tài liệu và buổi hỏi đáp, không phải để khoe."],
     ["Điểm thấp vẫn có xu", "Biết rõ mình đang ở đâu mới là điều quan trọng."]
   ];
@@ -539,16 +543,26 @@ function doiThuongCard(kq) {
   if (cho.length) box.append(h("h3", { style: "font-size:17px", text: "Đang chờ trao" }), h("ul", { class: "hist" }, ...cho.map(d => h("li", null, h("span", { text: d.ten + " · " + d.gia + " xu" }), armed("Huỷ", "Huỷ đổi " + d.ten, async () => { const f = F(); try { await f.deleteDoc(f.doc(f.db, "doiThuong", d.id)); toast("Đã huỷ và hoàn xu."); await taiCuaToi(true); B.rerender(); } catch (e) { toast("Chưa huỷ được."); } })))));
   return box;
 }
+/* Chống tiêu trùng khi mở nhiều cửa sổ: mỗi lần đổi mang số thứ tự liền sau lần trước (uid_1, uid_2…).
+   Hai cửa sổ cùng đổi sẽ cùng ghi vào một số; máy chủ chỉ nhận lần đầu, lần sau bị từ chối và phải tính lại số dư. */
+const soThu = (id, uid) => { const x = id.startsWith(uid + "_") ? +id.slice(uid.length + 1) : 0; return Number.isInteger(x) ? x : 0; };
 async function doi(k, p, m) {
-  const kq = ME.kq; if (!kq || kq.soDu < p.gia) return msg(m, "Bạn chưa đủ xu.", "err");
   if (!ME.ma) return msg(m, "Bạn cần mã tham gia để đổi thưởng.", "err");
-  const f = F();
+  const f = F(), uid = S.uid;
+  msg(m, "Đang kiểm tra số dư…");
+  let ds; try { ds = await Promise.all([q1("duDoan", "uid", uid), q1("doiThuong", "uid", uid)]); } catch (e) { return msg(m, "Chưa đổi được vì mất kết nối.", "err"); }
+  const kq = tinh(ds[0], ds[1], ME.lich);
+  if (kq.soDu < p.gia) { await taiCuaToi(true); toast("Số xu vừa thay đổi nên bạn chưa đủ để đổi. Bạn đang có " + kq.soDu + " xu.", 7000); B.rerender(); return; }
+  const n = Math.max(0, ...ds[1].map(d => soThu(d.id, uid))) + 1;
   try {
-    await f.addDoc(f.collection(f.db, "doiThuong"), { uid: S.uid, ma: ME.ma, pt: k, ten: p.ten, gia: p.gia, trangThai: p.tuDong ? "daTrao" : "cho", at: f.serverTimestamp() });
+    await f.setDoc(f.doc(f.db, "doiThuong", uid + "_" + n), { uid: S.uid, ma: ME.ma, pt: k, ten: p.ten, gia: p.gia, trangThai: p.tuDong ? "daTrao" : "cho", at: f.serverTimestamp() });
     await taiCuaToi(true);
     toast(p.tuDong ? (p.moTuLieu ? "Đổi thành công. Mở phần Văn học để nhận " + p.moTuLieu + " tư liệu." : "Đổi thành công.") : "Đã gửi yêu cầu. Nhóm nghiên cứu sẽ liên hệ để trao phần thưởng.", 7000);
     B.rerender();
-  } catch (e) { msg(m, loi(e) === "Máy chủ từ chối" ? "Máy chủ từ chối: danh mục vừa thay đổi. Hãy tải lại trang." : "Chưa đổi được vì mất kết nối.", "err"); }
+  } catch (e) {
+    if (loi(e) !== "Máy chủ từ chối") return msg(m, "Chưa đổi được vì mất kết nối.", "err");
+    await taiCuaToi(true); toast("Chưa đổi được: bạn vừa đổi ở một cửa sổ khác, hoặc danh mục vừa thay đổi. Số xu đã được cập nhật lại.", 8000); B.rerender();
+  }
 }
 B.view("vi-xu", { show: viShow });
 
@@ -568,17 +582,17 @@ function lkShow(root) {
   const selMon = h("select", null, ...(B.MON || ["Toán"]).map(x => h("option", { value: x, text: x })));
   const dl = h("datalist", { id: "dlHinhThuc" }, ...HINH_THUC.map(x => h("option", { value: x })));
   const ht = h("input", { type: "text", maxlength: 60, list: "dlHinhThuc", value: HINH_THUC[0] });
-  const ng = h("input", { type: "date", value: B.todayKey() }), gio = h("input", { type: "time", value: "07:00" });
+  const ng = h("input", { type: "date", value: ngayVN(Date.now()) }), gio = h("input", { type: "time", value: "07:00" });
   const oCau = h("input", { type: "text", maxlength: 80, placeholder: "Ví dụ 1; 1; 2; 3; 3", autocomplete: "off" });
   const go = h("button", { class: "btn sm", type: "submit", text: "Thêm vào lịch" });
   const form = h("form", { class: "card stack", novalidate: true }, h("h3", { text: "Lập lịch một bài kiểm tra" }),
     h("div", { class: "row3" }, h("label", null, "Lớp", selLop), h("label", null, "Khối", selKhoi), h("label", null, "Môn", selMon)),
-    h("label", null, "Hình thức", ht, dl), h("div", { class: "row3" }, h("label", null, "Ngày", ng), h("label", null, "Giờ bắt đầu làm bài", gio)),
+    h("label", null, "Hình thức", ht, dl), h("div", { class: "row3" }, h("label", null, "Ngày", ng), h("label", null, "Giờ bắt đầu (giờ Việt Nam)", gio)),
     h("label", null, "Điểm tối đa từng câu (không bắt buộc)", oCau), h("p", { class: "hint", text: "Điền phần này nếu bạn sẽ trả điểm từng câu. Học sinh khi đó ước lượng T2 theo từng câu, rồi thấy ước lượng của mình đặt cạnh điểm thật và tiêu chí chấm." }), go, m);
   selLop.onchange = () => { LK.lop = selLop.value; draw(); };
   form.onsubmit = async e => {
     e.preventDefault();
-    const t = new Date(ng.value + "T" + (gio.value || "07:00"));
+    const t = docGioVN(ng.value, gio.value || "07:00");
     if (!ng.value || isNaN(t)) return msg(m, "Chọn ngày và giờ bắt đầu.", "err");
     if (t.getTime() < Date.now() + 5 * 60e3) return msg(m, "Giờ bắt đầu phải sau thời điểm hiện tại ít nhất 5 phút, để học sinh kịp dự đoán.", "err");
     const cau = docCau(oCau.value); if (typeof cau === "string") return msg(m, cau, "err");
@@ -625,13 +639,13 @@ function suaTieuChi(l, after) {
   const md = B.modal("Tiêu chí chấm · " + l.mon, form);
 }
 function suaLich(l, after) {
-  const f = F(), d = new Date(ms(l.batDau)), m = h("p", { class: "msg" });
-  const ng = h("input", { type: "date", value: d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) }), gio = h("input", { type: "time", value: pad(d.getHours()) + ":" + pad(d.getMinutes()) });
+  const f = F(), T0 = ms(l.batDau), m = h("p", { class: "msg" });
+  const ng = h("input", { type: "date", value: ngayVN(T0) }), gio = h("input", { type: "time", value: gioVN(T0) });
   const mon = h("select", null, ...(B.MON || []).map(x => h("option", { value: x, text: x, selected: x === l.mon ? true : null })));
   const ht = h("input", { type: "text", maxlength: 60, value: l.hinhThuc || "", list: "dlHinhThuc" });
-  const form = h("form", { class: "stack", novalidate: true }, h("label", null, "Môn", mon), h("label", null, "Hình thức", ht), h("div", { class: "row3" }, h("label", null, "Ngày", ng), h("label", null, "Giờ", gio)), h("button", { class: "btn sm", type: "submit", text: "Lưu" }), m);
+  const form = h("form", { class: "stack", novalidate: true }, h("label", null, "Môn", mon), h("label", null, "Hình thức", ht), h("div", { class: "row3" }, h("label", null, "Ngày", ng), h("label", null, "Giờ (giờ Việt Nam)", gio)), h("button", { class: "btn sm", type: "submit", text: "Lưu" }), m);
   form.onsubmit = async e => {
-    e.preventDefault(); const t = new Date(ng.value + "T" + gio.value);
+    e.preventDefault(); const t = docGioVN(ng.value, gio.value);
     if (isNaN(t) || t.getTime() < Date.now() + 5 * 60e3) return msg(m, "Giờ mới phải ở tương lai (ít nhất 5 phút nữa).", "err");
     try { await f.updateDoc(f.doc(f.db, "lich", l.id), { batDau: f.Timestamp.fromDate(t), mon: mon.value, hinhThuc: ht.value.trim().slice(0, 60) }); md.close(); toast("Đã cập nhật lịch."); after(); }
     catch (er) { msg(m, "Chưa lưu được. Bài đã bắt đầu thì không sửa được nữa.", "err"); }
@@ -792,9 +806,9 @@ function bieuDoThang(mrow) {
   const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", style: "display:block;min-width:" + Math.min(W, 360) + "px", role: "img", "aria-label": "Độ lệch tuyệt đối và thiên lệch T1 trung bình theo tháng" });
   for (let v = lo; v <= hi + 1e-9; v += 0.5) svg.append(s("line", { x1: L, x2: W - R, y1: yy(v), y2: yy(v), class: "gl", style: Math.abs(v) < 1e-9 ? "stroke:var(--muted);opacity:.55" : null }), s("text", { x: L - 8, y: yy(v) + 4, "text-anchor": "end" }, num(v, 1)));
   const line = (k, col, dash) => { svg.append(s("path", { d: mrow.map((x, i) => (i ? "L" : "M") + xx(i).toFixed(1) + " " + yy(x[k]).toFixed(1)).join(""), fill: "none", stroke: col, "stroke-width": 2.5, "stroke-dasharray": dash ? "5 5" : null })); mrow.forEach((x, i) => svg.append(s("circle", { cx: xx(i), cy: yy(x[k]), r: 4.5, fill: col }))); };
-  line("abs", "var(--c-blue)"); line("bias", "var(--c-over)", true);
+  line("abs", "var(--c-main)"); line("bias", "var(--c-over)", true);
   mrow.forEach((x, i) => svg.append(s("text", { x: xx(i), y: H - 8, "text-anchor": "middle" }, x.mo.slice(5) + "/" + x.mo.slice(2, 4))));
-  return h("div", { class: "chart xu-ch" }, h("div", { class: "tbl" }, svg), h("div", { class: "xu-legend" }, h("span", null, h("i", { style: "background:var(--c-blue)" }), "Độ lệch tuyệt đối"), h("span", null, h("i", { class: "dash", style: "border-color:var(--c-over)" }), "Thiên lệch (dương: đoán cao)")));
+  return h("div", { class: "chart xu-ch" }, h("div", { class: "tbl" }, svg), h("div", { class: "xu-legend" }, h("span", null, h("i", { style: "background:var(--c-main)" }), "Độ lệch tuyệt đối"), h("span", null, h("i", { class: "dash", style: "border-color:var(--c-over)" }), "Thiên lệch (dương: đoán cao)")));
 }
 const csvCell = v => { v = v == null ? "" : typeof v === "number" ? String(Math.round(v * 1e4) / 1e4) : String(v); return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
 const csv = (name, rows) => B.saveFile(name, "﻿" + rows.map(r => r.map(csvCell).join(",")).join("\r\n"), "text/csv;charset=utf-8");
@@ -895,13 +909,14 @@ X.admXu = async box => {
     if (!ds.length) { yc.append(h("p", { class: "hint", text: "Không có yêu cầu nào đang chờ." })); return; }
     ds.sort((a, b) => ms(a.at) - ms(b.at));
     for (const d of ds) {
-      const so = h("span", { class: "hint", text: "đang tính số dư…" });
-      soDuCua(d.uid).then(k => { so.textContent = k == null ? "không tính được số dư" : "số dư sau khi đổi: " + k.soDu + " xu (chính thức " + k.chinhThuc + ", đang chờ " + k.cho + ")"; if (k && k.soDu < 0) so.className = "chip bad"; });
+      const so = h("span", { class: "hint", text: "đang tính số dư…" }), trao = h("button", { class: "btn sm", type: "button", text: "Đã trao", onclick: () => xuLy(d, "daTrao") });
+      soDuCua(d.uid).then(k => { so.textContent = k == null ? "không tính được số dư" : "số dư sau khi đổi: " + k.soDu + " xu (chính thức " + k.chinhThuc + ", đang chờ " + k.cho + ")"; if (k && k.soDu < 0) { so.className = "chip bad"; so.textContent = "Không đủ xu: " + so.textContent; trao.disabled = true; } });
       yc.append(h("div", { class: "xu-bai" }, h("div", { class: "who" }, h("b", { text: d.ten + " · " + d.gia + " xu" }), h("span", { class: "meta", text: "Mã " + d.ma + " · " + ngayGio(ms(d.at)) }), so),
-        h("div", { class: "act" }, h("button", { class: "btn sm", type: "button", text: "Đã trao", onclick: () => xuLy(d, "daTrao") }), armed("Từ chối", "Từ chối yêu cầu", () => xuLy(d, "tuChoi"), "btn-soft sm danger"))));
+        h("div", { class: "act" }, trao, armed("Từ chối", "Từ chối yêu cầu", () => xuLy(d, "tuChoi"), "btn-soft sm danger"))));
     }
   }
   async function xuLy(d, v) {
+    if (v === "daTrao") { const k = await soDuCua(d.uid); if (!k) return toast("Chưa tính được số dư nên chưa duyệt. Hãy thử lại."); if (k.soDu < 0) { toast("Học sinh này không còn đủ xu, nên chưa duyệt được."); return loadYc(); } }
     try { await f.updateDoc(f.doc(f.db, "doiThuong", d.id), { trangThai: v, xuLyAt: f.serverTimestamp() }); B.notify(d.uid, { noiDung: v === "daTrao" ? "Yêu cầu đổi “" + d.ten + "” đã được duyệt." : "Yêu cầu đổi “" + d.ten + "” chưa được duyệt, xu đã được hoàn lại.", lienKet: "vi-xu" }); loadYc(); }
     catch (e) { toast("Chưa lưu được."); }
   }

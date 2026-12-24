@@ -7,14 +7,23 @@
 <meta name="description" content="Sổ ghi điểm dự đoán và điểm thật, giúp học sinh tự nhận biết thiên kiến quá tự tin khi học cùng trí tuệ nhân tạo tạo sinh.">
 <meta name="color-scheme" content="light dark">
 <meta name="darkreader-lock">
-<meta name="theme-color" content="#f6f5f1" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0a0a0c" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f7f5f0">
+<script>
+/* Chọn nền sáng hay tối trước khi vẽ trang: theo lựa chọn đã lưu, nếu không có thì theo máy. */
+window.sbmTheme = function () {
+  var t = ""; try { t = localStorage.getItem("sbm-theme") || ""; } catch (e) {}
+  if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  if (document.documentElement.dataset.theme !== t) document.documentElement.dataset.theme = t;
+  var m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = t === "dark" ? "#0b0c0e" : "#f7f5f0";
+};
+sbmTheme(); matchMedia("(prefers-color-scheme: dark)").addEventListener("change", sbmTheme);
+</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="assets/app.css?v=3.1">
+<link rel="stylesheet" href="assets/app.css?v=3.2">
 </head>
 <body>
 
@@ -102,6 +111,11 @@
         </ul></details>
         <details class="set"><summary>Mã tham gia lấy ở đâu?</summary><p>Thầy cô chủ nhiệm phát cho mỗi bạn một <b>mã 6 ký tự</b>. Trang chỉ lưu mã, khối và mã lớp, không lưu họ tên trong số liệu nghiên cứu.</p></details>
         <details class="set"><summary>Khi nào thì khoá dự đoán?</summary><p>T1 khoá đúng giờ bắt đầu làm bài. T2 khoá khi lớp được trả bài hoặc sau 48 giờ. Nếu thầy cô trả điểm từng câu, bạn sẽ thấy ước lượng của mình đặt cạnh điểm thật của từng câu.</p></details>
+        <details class="set"><summary>Nếu khai sai điểm thật thì sao?</summary><ul class="xu-nhac">
+          <li><b>Cả tháng đó không có xu</b><span>Kể cả những bài khác trong tháng mà bạn đã đoán đúng. Dự đoán và điểm của bạn vẫn được giữ lại để bạn xem.</span></li>
+          <li><b>Hai tháng sau đó</b><span>Mỗi bài đều cần thầy cô đối chiếu với sổ điểm rồi mới được cộng xu.</span></li>
+          <li><b>Nếu bạn lỡ gõ nhầm</b><span>Báo thầy cô chủ nhiệm sớm. Trước khi lưu điểm thật, hãy nhìn lại bài kiểm tra một lần.</span></li>
+        </ul></details>
         <details class="set"><summary>TTNT và mức dùng TTNT là gì?</summary><p><b>TTNT</b> là trí tuệ nhân tạo tạo sinh, tức các công cụ tự viết câu trả lời như ChatGPT, Gemini, Copilot. Mức dùng là phần bài có TTNT trợ giúp: bài 10 câu, nhờ 3 câu là <b>30%</b>.</p></details>
       </div>
     </div>
@@ -127,14 +141,14 @@
       <div class="tiles4">
         <div class="tile spot lift"><span class="t">Độ lệch trung bình</span><span class="v" id="tGap">–</span><span class="s" id="tGapSub">Chưa có bài nào có điểm thật</span></div>
         <div class="tile spot lift"><span class="t">Sai số tự đánh giá</span><span class="v" id="tAbs">–</span><span class="s">Càng gần 0 càng tốt</span></div>
-        <div class="tile spot lift"><span class="t">Chuỗi ngày tự lực</span><span class="v good" id="tStreak">0</span><span class="s" id="tStreakSub">ngày liên tiếp</span></div>
+        <div class="tile spot lift"><span class="t">Chuỗi ngày tự lực</span><span class="v" id="tStreak">0</span><span class="s" id="tStreakSub">ngày liên tiếp</span></div>
         <div class="tile spot lift"><span class="t">Bài kiểm tra đã ghi</span><span class="v" id="tCount">0</span><span class="s" id="tCountSub">0 bài đang chờ điểm</span></div>
       </div>
       <p class="card insight" id="insight"></p>
       <div class="charts2" style="margin-top:16px">
         <div class="card spot">
           <div class="card-head"><h3>Dự đoán và điểm thật theo mức dùng TTNT</h3>
-            <div class="legend"><span><i style="background:transparent;border:2px solid var(--c-blue)"></i>Điểm dự đoán</span><span><i style="background:var(--c-blue)"></i>Điểm thật</span></div></div>
+            <div class="legend"><span><i style="background:transparent;border:2px solid var(--c-main)"></i>Điểm dự đoán</span><span><i style="background:var(--c-main)"></i>Điểm thật</span></div></div>
           <div class="chart" id="myBars"></div>
         </div>
         <div class="card spot">
@@ -183,7 +197,7 @@
         <div class="stack">
           <div class="card spot">
             <div class="card-head"><h3>Dự đoán so với thực tế</h3>
-              <div class="legend"><span><i style="background:var(--ink);border-radius:50%"></i>Điểm thật</span><span><i style="border:2px solid var(--muted);background:transparent;border-radius:50%"></i>Dự đoán</span><span><i style="background:var(--c-over)"></i>Quá tự tin</span><span><i style="background:var(--c-under)"></i>Thiếu tự tin</span></div>
+              <div class="legend"><span><i style="background:var(--ink);border-radius:50%"></i>Điểm thật</span><span><i style="border:2px solid var(--muted);background:transparent;border-radius:50%"></i>Dự đoán</span><span><i style="background:var(--c-over)"></i>Quá tự tin</span><span><i style="background:var(--c-ok)"></i>Đúng sức</span><span><i style="background:var(--c-under)"></i>Thiếu tự tin</span></div>
             </div>
             <div class="chart" id="gapChart"></div>
           </div>
@@ -214,7 +228,7 @@
       <div class="charts2">
         <div class="card spot">
           <div class="card-head"><h3>Dự đoán và điểm thật theo mức dùng TTNT</h3>
-            <div class="legend"><span><i style="background:transparent;border:2px solid var(--c-blue)"></i>Điểm dự đoán</span><span><i style="background:var(--c-blue)"></i>Điểm thật</span></div></div>
+            <div class="legend"><span><i style="background:transparent;border:2px solid var(--c-main)"></i>Điểm dự đoán</span><span><i style="background:var(--c-main)"></i>Điểm thật</span></div></div>
           <div class="chart" id="allBars"></div>
           <p class="hint" style="margin-top:10px">Khoảng cách giữa hai cột trong cùng một nhóm chính là độ lệch tự tin trung bình của nhóm đó.</p>
         </div>
@@ -369,21 +383,21 @@
 <div id="modalRoot"></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="assets/firebase-config.js?v=3.1"></script>
-<script src="assets/noi-dung.js?v=3.1"></script>
-<script src="assets/nha-van.js?v=3.1"></script>
-<script src="assets/core.js?v=3.1"></script>
-<script src="assets/bau-troi.js?v=3.1"></script>
-<script src="assets/kinh-long.js?v=3.1"></script>
-<script src="assets/nen-ve.js?v=3.1"></script>
-<script src="assets/nen.js?v=3.1"></script>
-<script src="assets/nghien-cuu.js?v=3.1"></script>
-<script src="assets/tu-luc.js?v=3.1"></script>
-<script src="assets/hoc-tap.js?v=3.1"></script>
-<script src="assets/nhat-ky.js?v=3.1"></script>
-<script src="assets/cong-dong.js?v=3.1"></script>
-<script src="assets/xu.js?v=3.1"></script>
-<script src="assets/tai-khoan.js?v=3.1"></script>
+<script src="assets/firebase-config.js?v=3.2"></script>
+<script src="assets/noi-dung.js?v=3.2"></script>
+<script src="assets/nha-van.js?v=3.2"></script>
+<script src="assets/core.js?v=3.2"></script>
+<script src="assets/bau-troi.js?v=3.2"></script>
+<script src="assets/kinh-long.js?v=3.2"></script>
+<script src="assets/nen-ve.js?v=3.2"></script>
+<script src="assets/nen.js?v=3.2"></script>
+<script src="assets/nghien-cuu.js?v=3.2"></script>
+<script src="assets/tu-luc.js?v=3.2"></script>
+<script src="assets/hoc-tap.js?v=3.2"></script>
+<script src="assets/nhat-ky.js?v=3.2"></script>
+<script src="assets/cong-dong.js?v=3.2"></script>
+<script src="assets/xu.js?v=3.2"></script>
+<script src="assets/tai-khoan.js?v=3.2"></script>
 <script>SBM.start();</script>
 </body>
 </html>

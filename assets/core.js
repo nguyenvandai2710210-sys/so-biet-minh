@@ -157,7 +157,7 @@ B.setLang = l => { B.lang = l === "en" ? "en" : "vi"; try { localStorage.setItem
 /* ---------- nhóm và trang ---------- */
 const GROUPS = [
   { id: "g-nghien-cuu", ten: "Nghiên cứu", mo: "Đo khoảng cách giữa điều bạn nghĩ và điều bạn làm được.", icon: "flask",
-    views: [["cach-dung", "Cách dùng", "Bốn bước, ba lần tự kiểm tra"], ["du-doan", "Dự đoán điểm", "Đoán trước giờ làm bài, nhận xu theo độ khớp"], ["hoi-nguoc", "Hỏi ngược", "Câu lệnh để công cụ hỏi lại bạn"], ["bang-cua-ban", "Bảng của bạn", "Độ lệch, sai số và biểu đồ"], ["bai-kiem-tra", "Bài tự ghi", "Tự theo dõi, không sinh xu"], ["tong-quan", "Tổng quan", "Tương quan của cả nhóm tham gia"]] },
+    views: [["du-doan", "Dự đoán điểm", "Đoán trước giờ làm bài, nhận xu theo độ khớp"], ["bang-cua-ban", "Bảng của bạn", "Độ lệch, sai số và biểu đồ"], ["cach-dung", "Cách dùng", "Bốn bước, ba lần tự kiểm tra"], ["hoi-nguoc", "Hỏi ngược", "Câu lệnh để công cụ hỏi lại bạn"], ["bai-kiem-tra", "Bài tự ghi", "Tự theo dõi, không sinh xu"], ["tong-quan", "Tổng quan", "Tương quan của cả nhóm tham gia"]] },
   { id: "g-tu-luc", ten: "Tự lực", mo: "Giảm phụ thuộc vào máy, từng ngày một.", icon: "flame",
     views: [["chuoi-ngay", "Chuỗi ngày", "Ngọn lửa những ngày ít dùng TTNT"], ["thu-cung", "Thú cưng tập trung", "Học tập trung, bé phản ánh độ tự biết mình"], ["ca-chua", "Đồng hồ cà chua", "Học tập trung, nghỉ đúng lúc"], ["uoc-mo", "Bầu trời ước mơ", "Đặt mục tiêu có hạn chót"], ["vi-xu", "Ví xu và thưởng", "Xu từ độ khớp, đổi tài nguyên học tập"]] },
   { id: "g-hoc-tap", ten: "Học tập", mo: "Học để nhớ, kiểm tra để biết mình thật sự ở đâu.", icon: "book",
@@ -241,7 +241,7 @@ B.files = {
   },
   async url(id) {
     if (urlCache.has(id)) return urlCache.get(id);
-    const p = B.files.blob(id).then(b => b ? URL.createObjectURL(b) : null).catch(() => null);
+    const p = B.files.blob(id).then(b => b ? (p.dia = URL.createObjectURL(b)) : null).catch(() => null);
     urlCache.set(id, p); return p;
   },
   async del(id) {
@@ -249,6 +249,16 @@ B.files = {
     const u = urlCache.get(id); if (u) { Promise.resolve(u).then(x => x && URL.revokeObjectURL(x)); urlCache.delete(id); }
   }
 };
+/* Mỗi địa chỉ blob giữ cả tệp trong bộ nhớ. Khi đổi trang mà đang giữ quá nhiều thì thu hồi những địa chỉ cũ nhất không còn phần tử nào dùng. */
+const URL_GIU = 40;
+function donUrl(giu) {
+  if (urlCache.size <= giu) return;
+  const dung = new Set([...document.querySelectorAll('[src^="blob:"],[href^="blob:"]')].map(e => e.getAttribute("src") || e.getAttribute("href")));
+  for (const [id, p] of [...urlCache]) { if (urlCache.size <= giu) break; if (!p.dia || dung.has(p.dia)) continue; URL.revokeObjectURL(p.dia); urlCache.delete(id); }
+}
+B.files.don = donUrl; B.files.dangGiu = () => urlCache.size;
+B.on("route", () => setTimeout(donUrl, 1500, URL_GIU));
+B.on("auth", () => setTimeout(donUrl, 1500, 0));
 B.mediaEl = (tag, id, attrs) => { const e = h(tag, attrs); B.files.url(id).then(u => { if (u) e.src = u; else e.replaceWith(h("div", { class: "empty", text: "Không mở được tệp này." })); }); return e; };
 async function loadBitmap(file) {
   if (window.createImageBitmap) { try { return await createImageBitmap(file); } catch (e) {} }
@@ -702,16 +712,19 @@ async function onAuth(u) {
   } catch (e) { console.error(e); toast("Đăng nhập được nhưng chưa tải được dữ liệu. Kiểm tra quy tắc bảo mật Firestore."); }
 }
 function offerMigrate(keys, local) {
-  const box = h("div", { class: "stack" }, h("p", { class: "hint", text: "Trình duyệt này đang có dữ liệu bạn ghi trước khi đăng nhập (bài kiểm tra, chuỗi ngày, nhật ký…). Bạn có muốn đưa dữ liệu đó lên tài khoản không?" }));
+  /* Bài nhật ký và ảnh album gắn với tệp nằm trong IndexedDB của máy này nên không chuyển được; nói rõ trước khi người dùng chọn. */
+  const oLai = [local.nhatky && local.nhatky.bai.length ? local.nhatky.bai.length + " bài nhật ký" : "", local.album && local.album.anh.length ? local.album.anh.length + " ảnh trong album" : ""].filter(Boolean).join(" và ");
+  keys = keys.filter(k => k !== "nhatky" && k !== "album");
+  const giuLai = oLai ? h("div", { class: "notice" }, h("p", { style: "margin:0" }, h("b", { text: "Không chuyển: " + oLai + ". " }), "Phần này vẫn nằm nguyên trong trình duyệt này. Đăng xuất là bạn thấy lại.")) : null;
+  if (!keys.length) { if (oLai) toast("Đã đăng nhập. " + oLai[0].toUpperCase() + oLai.slice(1) + " ghi trước đó vẫn nằm trong trình duyệt này; đăng xuất là bạn thấy lại.", 9000); return; }
+  const box = h("div", { class: "stack" }, h("p", { class: "hint", text: "Trình duyệt này đang có dữ liệu bạn ghi trước khi đăng nhập: bài tự ghi, chuỗi ngày, thẻ ghi nhớ và các mục khác. Bạn có muốn đưa lên tài khoản không?" }), giuLai);
   const go = h("button", { class: "btn", type: "button", text: "Đưa dữ liệu lên tài khoản" });
   go.onclick = async () => {
     go.disabled = true;
     for (const k of keys) {
-      const v = JSON.parse(JSON.stringify(local[k]));
-      if (k === "nhatky" || k === "album") { v.bai = []; v.anh = []; }
-      B.data[k] = DEFS[k].norm(v); await B.save(k);
+      B.data[k] = DEFS[k].norm(JSON.parse(JSON.stringify(local[k]))); await B.save(k);
     }
-    m.close(); toast("Đã đưa dữ liệu lên tài khoản. Ảnh và tệp đính kèm vẫn nằm trong trình duyệt này."); B.rerender();
+    m.close(); toast("Đã đưa dữ liệu lên tài khoản." + (oLai ? " Nhật ký và ảnh cũ vẫn nằm trong trình duyệt này." : "")); B.rerender();
   };
   box.append(go, h("button", { class: "btn-soft", type: "button", text: "Để sau", onclick: () => m.close() }));
   const m = B.modal("Dữ liệu trên máy này", box);
@@ -842,7 +855,7 @@ if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.round
    và hình người tách riêng cho nét. Cuộn trang thì chuyển khung; khi bóng đã bằng người, một nét thước chạy từ sàn lên đỉnh đầu.
    Chỉ vẽ lại khi có gì thay đổi; đứng yên thì không tốn pin. */
 let heroActive = false, heroRaf = 0, heroP = 0, heroIn = 0, heroBox = null, heroLast = 0, heroK = -1, heroCue = -1, heroRule = 0, heroPal = null, grain = null;
-B.isDark = () => { const t = document.documentElement.dataset.theme; return t === "dark" || (t !== "light" && matchMedia("(prefers-color-scheme: dark)").matches); };
+B.isDark = () => document.documentElement.dataset.theme === "dark";
 const smooth = t => t * t * (3 - 2 * t);
 /* kích thước thật của cảnh, tính bằng mét: khung tường và khung người; chân, đỉnh đầu là tỉ lệ theo chiều cao khung người */
 const CANH = { khung: 24, trai: 6.2, phai: 4.2, duoi: 1.4, tren: 6.8, nguoiR: 1.1, nguoiC: 1.82, nguoiD: .12, chan: .0638, dinh: .872 };
@@ -937,7 +950,7 @@ function initHero() {
   addEventListener("scroll", () => { if (heroActive) kickHero(); }, { passive: true });
   const re = () => { heroBox = null; if (heroActive) kickHero(); }; addEventListener("resize", re);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(re);
-  const th = () => { heroPal = null; re(); }; matchMedia("(prefers-color-scheme: dark)").addEventListener("change", th);
+  const th = () => { heroPal = null; re(); };
   new MutationObserver(th).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
   document.addEventListener("visibilitychange", () => { if (!document.hidden && heroActive) kickHero(); });
 }
@@ -949,7 +962,7 @@ setInterval(() => { for (const f of B.ticks) { try { f(); } catch (e) { console.
 /* ---------- khởi động ---------- */
 B.start = () => {
   document.documentElement.lang = B.lang;
-  try { const th = localStorage.getItem("sbm-theme"); if (th === "light" || th === "dark") document.documentElement.dataset.theme = th; } catch (e) {}
+  window.sbmTheme();
   loadLocal(); buildNav(); initEffects(); initHero();
   $("coinNum").textContent = String(B.xuHienThi);
   applyCfg();

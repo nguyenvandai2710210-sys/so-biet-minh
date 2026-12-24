@@ -1,4 +1,4 @@
-# Hướng dẫn cài đặt Sổ Biết Mình 3.1
+# Hướng dẫn cài đặt Sổ Biết Mình 3.2
 
 Bộ file gồm:
 
@@ -108,6 +108,17 @@ Một số nhà văn chưa có ảnh chân dung được phép dùng tự do tr�
 2. Đặt ảnh vào thư mục `assets/anh/`, tên tệp trùng mã nhà văn trong `assets/nha-van.js` (ví dụ `thach-lam.jpg`).
 3. Mở `assets/nha-van.js`, thêm một dòng vào `ND.anhNguon`, ví dụ:
    `"thach-lam": { "tacGia": "Tên người chụp", "giayPhep": "Giấy phép", "url": "đường dẫn nguồn" },`
+
+## Có gì mới ở 3.2
+
+**Cần làm: dán lại `firebase/firestore.rules` vào Firebase Console → Firestore → Rules → Publish** (Bước 4). Trang vẫn chạy khi chưa dán, nhưng phần chống đổi thưởng trùng chỉ có hiệu lực sau khi dán.
+
+- **Màu**: màu nhấn là xanh cổ vịt đậm `#0F5C6E`, rê hoặc bấm nút thì đậm thêm 12% và 22%. Thẻ trắng trên nền giấy `#F7F5F0`, viền rõ hơn, chữ phụ `#4B5563`. Màu dữ liệu: đỏ `#B91C1C` là quá tự tin, xanh ngọc `#047857` là đúng sức, xanh chàm `#1D4ED8` là thiếu tự tin, hổ phách `#D97706` là xu. Nền tối có bộ màu riêng, sáng hơn để đọc rõ.
+- **Đổi thưởng**: mỗi lần đổi mang số thứ tự (`uid_1`, `uid_2`…). Mở hai cửa sổ đổi cùng lúc thì máy chủ chỉ nhận một. Trang tính lại số dư ngay trước khi đổi, và quản trị viên không duyệt được yêu cầu khi học sinh không đủ xu. Giới hạn: quy tắc Firestore không cộng được toàn bộ xu của một học sinh, nên phần thưởng có giá trị thật phải để chế độ duyệt tay, không bật "trao tự động".
+- **Giờ Việt Nam**: lịch kiểm tra luôn nhập và hiện theo giờ Việt Nam, dù máy đặt múi giờ nào.
+- **Cách dùng** có thêm mục "Nếu khai sai điểm thật thì sao?". Biểu mẫu T1 có thêm một dòng nhắc phân biệt nhờ chép lời giải với nhờ hỏi ngược; câu hỏi và thang đo mức dùng TTNT giữ nguyên để số liệu trước và sau so sánh được.
+- **Thứ tự trang** trong nhóm Nghiên cứu: Dự đoán điểm, Bảng của bạn, Cách dùng, Hỏi ngược, Bài tự ghi, Tổng quan.
+- **Mã nguồn**: `assets/app.css` được gộp lại, bỏ các luật cũ đã bị ghi đè. Muốn đổi màu, chỉ sửa các biến ở đầu tệp.
 
 ## Có gì mới ở 3.1
 

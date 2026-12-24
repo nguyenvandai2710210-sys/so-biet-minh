@@ -257,7 +257,14 @@ service cloud.firestore {
     // Đổi thưởng: giá phải đúng với danh mục quản trị viên đã công bố; phần thưởng cần người trao thì chờ duyệt
     match /doiThuong/{id} {
       allow get, list: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
-      allow create: if signedIn() && notBanned()
+      // Mỗi lần đổi mang số thứ tự liền sau lần trước (uid_1, uid_2…). Hai cửa sổ đổi cùng lúc sẽ trùng số,
+      // nên chỉ một lần được nhận; học sinh cũng không gửi được nhiều yêu cầu song song từ một số dư.
+      function dungThuTu() {
+        return id.matches('^[A-Za-z0-9]+_[1-9][0-9]{0,3}$') && id.split('_')[0] == request.auth.uid
+          && (int(id.split('_')[1]) == 1
+            || exists(/databases/$(database)/documents/doiThuong/$(request.auth.uid + '_' + string(int(id.split('_')[1]) - 1))));
+      }
+      allow create: if signedIn() && notBanned() && dungThuTu()
         && request.resource.data.keys().hasOnly(['uid', 'ma', 'pt', 'ten', 'gia', 'trangThai', 'at'])
         && request.resource.data.uid == request.auth.uid && request.resource.data.at == request.time
         && request.resource.data.ma == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('ma', '')

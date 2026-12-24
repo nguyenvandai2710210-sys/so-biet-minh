@@ -55,7 +55,7 @@ B.barsChart = (box, tests) => {
     const pd = avg(g.map(t => t.duDoan)), th = avg(g.map(t => t.thucTe));
     const bar = (v, x, solid) => {
       const top = y(v), hh = y(0) - top, r = Math.min(4, hh / 2);
-      const p = s("path", { d: `M${x} ${y(0)}V${top + r}q0 -${r} ${r} -${r}h${bw - 2 * r}q${r} 0 ${r} ${r}V${y(0)}Z`, fill: solid ? "var(--c-blue)" : "color-mix(in srgb,var(--c-blue) 14%,transparent)", stroke: "var(--c-blue)", "stroke-width": solid ? 0 : 2 });
+      const p = s("path", { d: `M${x} ${y(0)}V${top + r}q0 -${r} ${r} -${r}h${bw - 2 * r}q${r} 0 ${r} ${r}V${y(0)}Z`, fill: solid ? "var(--c-main)" : "color-mix(in srgb,var(--c-main) 14%,transparent)", stroke: "var(--c-main)", "stroke-width": solid ? 0 : 2 });
       svg.append(p, s("text", { x: x + bw / 2, y: top - 6, "text-anchor": "middle", class: "lbl" }, num(v, 1)));
       return p;
     };

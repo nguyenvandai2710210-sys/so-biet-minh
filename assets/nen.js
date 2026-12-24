@@ -62,7 +62,7 @@ const FLOWERS = {
   bong: (g, r, col) => { g.fillStyle = radial(g, r, col, "rgba(255,255,255,0)"); g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill(); }
 };
 const GROUP_FLOWER = { "": "mai", "g-nghien-cuu": "camtucau", "g-tu-luc": "huongduong", "g-hoc-tap": "sen", "g-nhat-ky": "oaihuong", "g-cong-dong": "bocongan", "g-cam-hung": "anhdao" };
-const dark = () => root.dataset.theme === "dark" || (!root.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches);
+const dark = () => root.dataset.theme === "dark";
 
 /* ---------- cảnh, lớp chuyển động và vòng lặp ---------- */
 const V = () => B.nenVe;
@@ -532,9 +532,9 @@ function apply(m) { mode = m; root.dataset.nen = m; ensure(); build(); }
 function preview(c, m) {
   const w = c.width = 240, h = c.height = 116, g = c.getContext("2d"), ve = V();
   const put = (k, x, y, s, r) => { const img = SPR[k] ? sprImg(k) : sprite(k, 96, (gg, rr) => FLOWERS[k](gg, rr * .92, "")); g.save(); g.translate(x, y); g.rotate(r || 0); g.drawImage(img, -s, -s, s * 2, s * 2); g.restore(); };
-  if (m === "mac-dinh") { g.fillStyle = "#f6f5f1"; g.fillRect(0, 0, w, h); g.fillStyle = "#0a0a0c"; g.beginPath(); g.moveTo(w * .62, 0); g.lineTo(w, 0); g.lineTo(w, h); g.lineTo(w * .38, h); g.fill(); return; }
-  if (m === "cuc-quang") { g.fillStyle = "#f6f5f1"; g.fillRect(0, 0, w, h); g.drawImage(aurStatic(w * 3, h * 2.2, 1 / 3, AUR[""], false, 3), 0, 0, w, h * 1.32 * 2.2 / 3); return; }
-  if (m === "hoa") { g.fillStyle = "#f6f5f1"; g.fillRect(0, 0, w, h); put("mai", 40, 40, 26, .3); put("anhdao", 200, 34, 24, 1); put("huongduong", 120, 84, 28, 0); put("sen", 210, 92, 22, 0); put("camtucau", 36, 96, 20, 0); return; }
+  if (m === "mac-dinh") { g.fillStyle = "#f7f5f0"; g.fillRect(0, 0, w, h); g.fillStyle = "#0b0c0e"; g.beginPath(); g.moveTo(w * .62, 0); g.lineTo(w, 0); g.lineTo(w, h); g.lineTo(w * .38, h); g.fill(); return; }
+  if (m === "cuc-quang") { g.fillStyle = "#f7f5f0"; g.fillRect(0, 0, w, h); g.drawImage(aurStatic(w * 3, h * 2.2, 1 / 3, AUR[""], false, 3), 0, 0, w, h * 1.32 * 2.2 / 3); return; }
+  if (m === "hoa") { g.fillStyle = "#f7f5f0"; g.fillRect(0, 0, w, h); put("mai", 40, 40, 26, .3); put("anhdao", 200, 34, 24, 1); put("huongduong", 120, 84, 28, 0); put("sen", 210, 92, 22, 0); put("camtucau", 36, 96, 20, 0); return; }
   if (!ve) return;
   if (m === "van-gogh") { for (const _ of ve.vgPaint(g, ve.vgScene(w, h, false), true)); return; }
   if (m === "xuan") { ve.paintSpring(g, w, h, { flat: true, preview: true }); for (let i = 0; i < 7; i++) put("canh" + (i % 4), 150 + i * 13, 20 + (i * 29) % 70, 5, i); return; }
@@ -552,6 +552,5 @@ B.on("route", ({ g }) => {
 });
 B.on("ready", () => { group = document.body.dataset.g || ""; apply(mode); });
 const reTheme = () => { if (SCENE[mode] && sc) build(); else if (mode === "cuc-quang" && sc) aurTop(); };
-matchMedia("(prefers-color-scheme: dark)").addEventListener("change", reTheme);
 new MutationObserver(reTheme).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
 })();
