@@ -695,7 +695,7 @@ B.signIn = async () => {
   catch (e) {
     if (e && /popup-blocked|operation-not-supported|popup-closed-by-user/.test(e.code || "")) { if (e.code !== "auth/popup-closed-by-user") await A.signInWithRedirect(B.fb.auth, p); }
     else if (e && e.code === "auth/unauthorized-domain") toast("Địa chỉ " + location.hostname + " không đăng nhập được. Hãy mở trang ở so-biet-minh.web.app rồi đăng nhập.");
-    else toast("Chưa đăng nhập được. Hãy thử lại.");
+    else toast("Chưa đăng nhập được. Hãy thử lại." + (e && e.code ? " Mã lỗi: " + String(e.code).replace("auth/", "") : ""), 9000);
   }
 };
 B.signOut = async () => { try { await B.fb.A.signOut(B.fb.auth); toast("Đã đăng xuất. Dữ liệu sẽ được lưu trong trình duyệt này."); } catch (e) {} };
