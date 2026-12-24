@@ -1,0 +1,129 @@
+/* Sổ Biết Mình: bảng màu “gouache nắng”. Nạp sau app.css.
+   Đây là nơi DUY NHẤT đặt màu, gradient, bóng và ánh sáng. Muốn đổi sắc thái, sửa các biến trong hai khối đầu.
+   Quy ước: màu no (--son, --troi, --mat, --co, --cham) dành cho mảng màu, biểu đồ, viền, ánh sáng;
+   chữ dùng nấc đậm hơn cùng tông (--over, --link, --warn, --ok, --under) để luôn đạt tương phản WCAG AA. */
+:root{
+  /* năm màu gốc */
+  --troi:#1679ab; --son:#e04f33; --mat:#f2a922; --co:#28965a; --cham:#3d5afe;
+  /* giấy và mực */
+  --bg:#fbf2dc; --bg2:#fffaec; --card:#fffdf5; --ink:#1a2636; --ink2:#33425a; --muted:#4f5a68;
+  --hair:#e6d3a8; --line:rgba(150,96,22,.26); --line2:rgba(150,96,22,.46);
+  /* điều hướng, liên kết, nút phụ: xanh trời; nút chính: đỏ son */
+  --accent:var(--troi); --link:#0f6693; --acc:var(--accent); --acc-ink:var(--link); --acc-g:var(--g-nang);
+  --btn:#d0442a; --btn-ink:#fff; --btn-hover:#b93a22; --btn-active:#a2321d;
+  /* dữ liệu: đỏ son = quá tự tin, xanh cỏ = đúng sức, xanh chàm = thiếu tự tin */
+  --c-over:var(--son); --c-ok:var(--co); --c-under:var(--cham); --c-main:var(--troi);
+  --over:#b8371d; --ok:#1a7142; --under:#3049db; --good:var(--ok); --bad:var(--over); --warn:#855000; --coin:var(--mat); --coin-ink:#5c3700;
+  /* gradient màu nước */
+  --g-troi:linear-gradient(120deg,#1679ab,#138a93);
+  --g-son:linear-gradient(120deg,#d2452a,#bd3f55);
+  --g-nang:linear-gradient(90deg,#f2a922,#f58f5b);
+  --g-vang:linear-gradient(135deg,#ffe7a6 0%,#f9c552 45%,#f2a922 72%,#ffd985 100%);
+  --g-vien:linear-gradient(135deg,#f2a922,#fff3cf 38%,#f0a41c 62%,#ffe9b3);
+  --troi-goc:radial-gradient(58vmax 46vmax at 104% -8%,rgba(255,196,64,.42),transparent 68%),radial-gradient(54vmax 44vmax at -10% 4%,rgba(94,190,232,.34),transparent 66%),radial-gradient(60vmax 40vmax at 100% 108%,rgba(247,158,108,.24),transparent 66%),radial-gradient(52vmax 38vmax at -6% 106%,rgba(96,186,122,.2),transparent 66%);
+  /* bóng nâu hổ phách */
+  --shadow:0 14px 38px rgba(146,86,12,.17); --shadow-lift:0 20px 44px rgba(146,86,12,.24); --shadow-card:0 1px 2px rgba(146,86,12,.1),0 10px 28px rgba(146,86,12,.1);
+  --bong-son:0 1px 0 rgba(255,255,255,.38) inset,0 8px 20px rgba(224,79,51,.32);
+  --bong-vang:0 1px 0 rgba(255,255,255,.75) inset,0 8px 20px rgba(226,148,16,.32);
+  /* cảnh mở đầu: tường nắng mật ong, bóng xanh trời */
+  --hero-loc:brightness(.79) contrast(2.3); --hero-sang:linear-gradient(100deg,#a4dcf6 0%,#dff1f0 30%,#fff0cd 50%,#ffe29a 74%,#ffd67e 100%); --hero-bong:rgba(48,140,190,.8);
+  --wall-dim:#fbeac4; --hero-ink:#1a2636; --hero-muted:#38465c; --hero-nhan:#b8371d;
+  --tab:#c9e8f5; --seg-on:#fffdf5; --soil:#cf9b68; --soil2:#a8744a; --bubble-me:#1679ab; --bubble-other:#f4e6c2;
+  --nav:rgba(251,242,220,.9); --flyout:rgba(255,250,236,.98);
+  color-scheme:only light;
+}
+/* nền tối: đêm hè xanh thẫm, đèn vàng */
+:root[data-theme="dark"]{
+  --troi:#1a79ad; --son:#f0644a; --mat:#ffc24d; --co:#1f9d78; --cham:#6f86ff;
+  --bg:#0f1a2e; --bg2:#14213a; --card:#182740; --ink:#fbf2dc; --ink2:#e3dccb; --muted:#b4bfd0;
+  --hair:#33466a; --line:rgba(255,214,140,.2); --line2:rgba(255,214,140,.4);
+  --link:#7ccbf0; --btn:#cf452c;
+  --c-main:#45aee0; --over:#ff9c85; --ok:#74d7ac; --under:#a9b7ff; --warn:#ffcf73; --coin-ink:#3d2500;
+  --troi-goc:radial-gradient(58vmax 46vmax at 104% -8%,rgba(255,180,60,.17),transparent 68%),radial-gradient(60vmax 50vmax at -10% 0%,rgba(52,122,190,.34),transparent 68%),radial-gradient(56vmax 40vmax at 100% 108%,rgba(190,84,96,.16),transparent 66%);
+  --shadow:0 14px 38px rgba(3,8,20,.5); --shadow-lift:0 20px 44px rgba(3,8,20,.6); --shadow-card:0 10px 28px rgba(3,8,20,.32);
+  --hero-loc:none; --hero-sang:linear-gradient(100deg,#8fb6ee 0%,#ffd894 46%,#ffbf5e 100%); --hero-bong:rgba(24,62,118,.82);
+  --wall-dim:#0f1a2e; --hero-ink:#fff6e0; --hero-muted:#d3dae6; --hero-nhan:#ffc24d;
+  --tab:#1d4468; --seg-on:#2b3e60; --soil:#7a5a40; --soil2:#5c422e; --bubble-me:#1a79ad; --bubble-other:#24365a;
+  --nav:rgba(15,26,46,.88); --flyout:rgba(20,33,58,.98);
+  color-scheme:dark;
+}
+
+/* ----- ánh sáng ở bốn góc màn hình ----- */
+html{background:var(--bg)}
+body{background:transparent}
+body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:var(--troi-goc)}
+
+/* ----- thẻ: giấy kem, viền ấm, bóng hổ phách ----- */
+.card,.tile{box-shadow:0 0 0 1px var(--line),var(--shadow-card)}
+.fx a.tile:hover,.fx .deck:hover,.fx .writer:hover{box-shadow:0 0 0 1.5px var(--mat),var(--shadow-lift)}
+
+/* ----- cảnh mở đầu: nhuộm màu lên ảnh có sẵn ----- */
+.hero-stick{isolation:isolate}
+.hero-stick::before,.hero-stick::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none}
+/* lớp dưới nhuộm nắng lên tường, lớp trên giữ phần tối không xuống dưới màu xanh: bóng xanh trời trên tường nắng */
+.hero-stick::before{background:var(--hero-sang);mix-blend-mode:multiply}
+.hero-stick::after{background:var(--hero-bong);mix-blend-mode:lighten}
+.hero canvas{filter:var(--hero-loc)}
+.hero-copy,.scroll-cue{z-index:2}
+@media (min-width:860px){:root[data-theme="dark"]{--hero-sang:linear-gradient(96deg,#5f86cc 0%,#5a78b4 47%,#ffdc92 66%,#ffd27a 100%)}}
+.hero h1 .grad{color:var(--hero-nhan)}
+
+/* ----- nút ----- */
+.btn:not(.ghost){background:var(--g-son);box-shadow:var(--bong-son)}
+.btn:not(.ghost):hover,.fx .btn:not(.ghost):hover{background:linear-gradient(rgba(60,8,0,.12),rgba(60,8,0,.12)),var(--g-son);box-shadow:0 1px 0 rgba(255,255,255,.38) inset,0 12px 26px rgba(224,79,51,.42)}
+.btn:not(.ghost):active{background:linear-gradient(rgba(60,8,0,.24),rgba(60,8,0,.24)),var(--g-son);box-shadow:0 2px 8px rgba(224,79,51,.3)}
+.btn:disabled{box-shadow:none}
+.btn-soft{color:var(--link);border-color:color-mix(in srgb,var(--troi) 55%,transparent);background:color-mix(in srgb,var(--troi) 6%,var(--card))}
+.btn-soft:hover{border-color:var(--troi);background:color-mix(in srgb,var(--troi) 15%,var(--card))}
+.btn-soft:active{background:color-mix(in srgb,var(--troi) 25%,var(--card))}
+
+/* ----- điều hướng ----- */
+.brand .logo rect{fill:var(--troi)}
+.groups button:hover,.groups button.on,.groups button[aria-expanded=true]{color:var(--link);background:color-mix(in srgb,var(--troi) 14%,transparent)}
+.subtabs button.on,.chips button.on,.topic-chips button.on,.topic-chips button.tc-de-tai.on,.topic-chips button.tc-van-hoc.on{background:var(--troi);border-color:var(--troi);color:#fff}
+/* mục đang mở: xanh trời trong, không để giấy kem làm đục */
+#lnavTabs.lg-host,.chtabs.lg-host,.tb-in{--lg-rest:var(--tab)}
+.groups button.on,.chtabs button.on{background:var(--tab)}
+.demo-note{background:color-mix(in srgb,var(--mat) 18%,var(--card));color:var(--ink)}
+.badge{background:var(--mat);color:#1a2636}
+
+/* ----- biểu tượng các nhóm ở trang chủ: mỗi nhóm một mảng màu ----- */
+.tile .gi,.gate .gi{background:var(--g-troi);color:#fff;box-shadow:0 1px 0 rgba(255,255,255,.35) inset}
+#homeBento .tile:nth-child(6n+2) .gi{background:var(--g-son)}
+#homeBento .tile:nth-child(6n+3) .gi{background:linear-gradient(135deg,#ffd166,#f2a922);color:#1a2636}
+#homeBento .tile:nth-child(6n+4) .gi{background:linear-gradient(135deg,#28965a,#13806c)}
+#homeBento .tile:nth-child(6n+5) .gi{background:linear-gradient(135deg,#3d5afe,#2a6fd6)}
+#homeBento .tile:nth-child(6n) .gi{background:linear-gradient(135deg,#ffc078,#f58f5b);color:#1a2636}
+
+/* ----- tiến độ ----- */
+.flow-bar i{height:5px}
+.flow-bar i::after,.fc-prog i{background:var(--g-nang)}
+.deck .bar i{background:var(--g-troi)}
+input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(90deg,#1679ab,#17a398) 0 0/var(--p,0%) 100% no-repeat,color-mix(in srgb,var(--ink) 15%,transparent)}
+input[type=range]::-moz-range-progress{background:linear-gradient(90deg,#1679ab,#17a398)}
+
+/* ----- xu và thưởng: vàng mật ong bắt sáng ----- */
+.coin-pill,.wallet-hero,.xu-shop .btn,.xu-shop .item .gia,.tiers li.got,#v-du-doan .tiles4 .tile:first-child{position:relative;overflow:hidden}
+.coin-pill{border:1px solid transparent;background:var(--g-vang) padding-box,var(--g-vien) border-box;color:#1a2636;box-shadow:0 3px 10px rgba(226,148,16,.28)}
+.coin-pill .coin{color:var(--coin-ink)}
+.card:has(>.wallet-hero){background:linear-gradient(var(--card),var(--card)) padding-box,var(--g-vien) border-box;border:2px solid transparent;box-shadow:var(--shadow)}
+.wallet-hero{border-radius:var(--r-md);padding:24px;background:var(--g-vang);box-shadow:0 1px 0 rgba(255,255,255,.75) inset}
+.wallet-hero .v{color:#1a2636}.wallet-hero .hint{color:#3f3216}
+.wallet-hero .coin{color:var(--coin-ink)}
+.coin-pill>*,.wallet-hero>*{position:relative;z-index:1}
+.xu-shop .btn,.reward .btn:not(.ghost){background:var(--g-vang);color:#1a2636;font-weight:600;box-shadow:var(--bong-vang)}
+.reward .btn:not(.ghost):hover,.xu-shop .btn:not(.ghost):hover,.fx .reward .btn:not(.ghost):hover,.fx .xu-shop .btn:not(.ghost):hover{background:linear-gradient(rgba(150,80,0,.12),rgba(150,80,0,.12)),var(--g-vang);box-shadow:0 1px 0 rgba(255,255,255,.75) inset,0 12px 26px rgba(226,148,16,.45)}
+.reward .btn:not(.ghost):active,.xu-shop .btn:not(.ghost):active{background:linear-gradient(rgba(150,80,0,.24),rgba(150,80,0,.24)),var(--g-vang)}
+.xu-shop .item .gia,.tiers li.got{background:var(--g-vang);color:#1a2636}
+.chip.warn{background:color-mix(in srgb,var(--mat) 20%,transparent)}
+#v-du-doan .tiles4 .tile:first-child{box-shadow:0 0 0 2px var(--mat),var(--shadow-card)}
+/* vệt nắng lướt qua: chỉ dịch chuyển lớp phủ, nghỉ phần lớn thời gian nên không tốn pin */
+.coin-pill::after,.wallet-hero::after,.xu-shop .btn::after{content:"";position:absolute;inset:-20% auto -20% 0;width:42%;pointer-events:none;background:linear-gradient(100deg,transparent,rgba(255,255,255,.6),transparent);transform:translateX(-160%) skewX(-14deg);animation:nangLuot 7s ease-in-out infinite}
+.wallet-hero::after{animation-delay:.8s}.xu-shop .btn::after{animation-delay:2.2s}
+@keyframes nangLuot{0%,58%{transform:translateX(-160%) skewX(-14deg)}84%,100%{transform:translateX(340%) skewX(-14deg)}}
+@media (prefers-reduced-motion:reduce){.coin-pill::after,.wallet-hero::after,.xu-shop .btn::after{animation:none;display:none}}
+
+/* ----- biểu đồ: nền sạch, ba màu trạng thái no ----- */
+.gap.over,.chip.bad{background:color-mix(in srgb,var(--son) 13%,transparent)}
+.gap.ok,.chip.ok{background:color-mix(in srgb,var(--co) 14%,transparent)}
+.gap.under{background:color-mix(in srgb,var(--cham) 12%,transparent)}

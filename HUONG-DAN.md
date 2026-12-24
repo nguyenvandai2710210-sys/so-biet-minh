@@ -1,9 +1,10 @@
-# Hướng dẫn cài đặt Sổ Biết Mình 3.2
+# Hướng dẫn cài đặt Sổ Biết Mình 3.3
 
 Bộ file gồm:
 
 - `index.html` – trang chính
 - `assets/` – giao diện, nội dung và chức năng
+- `assets/theme-ghibli.css` – **toàn bộ màu, gradient, bóng và ánh sáng** của trang, nạp ngay sau `app.css`. Muốn đổi màu chỉ sửa tệp này
 - `assets/nha-van.js` – tiểu sử 49 nhà văn; `assets/anh/` – ảnh chân dung thật lấy từ Wikimedia Commons (nguồn và giấy phép ghi trong từng hồ sơ nhà văn)
 - `assets/bau-troi.js` – Bầu trời ước mơ vẽ tay chuyển động và hai đoạn phim (sao bay khỏi Hệ Mặt Trời khi thành công, sao rơi và phát nổ khi quá hạn)
 - `assets/kinh-long.js` – hiệu ứng kính lỏng phiên bản 3, chỉ dùng phép biến đổi nên mượt trên điện thoại yếu (giọt kính trượt trên các thanh chọn, thanh mục nổi dưới đáy trên điện thoại)
@@ -109,6 +110,14 @@ Một số nhà văn chưa có ảnh chân dung được phép dùng tự do tr�
 3. Mở `assets/nha-van.js`, thêm một dòng vào `ND.anhNguon`, ví dụ:
    `"thach-lam": { "tacGia": "Tên người chụp", "giayPhep": "Giấy phép", "url": "đường dẫn nguồn" },`
 
+## Có gì mới ở 3.3
+
+- **Bảng màu mới** theo tinh thần màu gouache và bìa tạp chí: giấy kem nắng, xanh trời, đỏ son, vàng mật ong, xanh cỏ, xanh chàm. Nền tối là đêm hè xanh thẫm có ánh đèn vàng.
+- **Ý nghĩa màu**: đỏ son là quá tự tin, xanh cỏ là đúng sức, xanh chàm là thiếu tự tin, vàng mật ong là xu.
+- **Màu no và màu chữ**: màu no (`--son`, `--troi`, `--mat`, `--co`, `--cham`) dùng cho mảng màu, biểu đồ, viền. Chữ nhỏ dùng nấc đậm hơn cùng tông (`--over`, `--link`, `--warn`, `--ok`, `--under`) để đạt tương phản WCAG AA.
+- **Ánh nắng lướt** trên số dư xu và nút đổi thưởng, tự tắt khi máy bật chế độ giảm chuyển động.
+- Quy tắc Firebase **không đổi** so với bản 3.2.
+
 ## Có gì mới ở 3.2
 
 **Cần làm: dán lại `firebase/firestore.rules` vào Firebase Console → Firestore → Rules → Publish** (Bước 4). Trang vẫn chạy khi chưa dán, nhưng phần chống đổi thưởng trùng chỉ có hiệu lực sau khi dán.
@@ -118,7 +127,7 @@ Một số nhà văn chưa có ảnh chân dung được phép dùng tự do tr�
 - **Giờ Việt Nam**: lịch kiểm tra luôn nhập và hiện theo giờ Việt Nam, dù máy đặt múi giờ nào.
 - **Cách dùng** có thêm mục "Nếu khai sai điểm thật thì sao?". Biểu mẫu T1 có thêm một dòng nhắc phân biệt nhờ chép lời giải với nhờ hỏi ngược; câu hỏi và thang đo mức dùng TTNT giữ nguyên để số liệu trước và sau so sánh được.
 - **Thứ tự trang** trong nhóm Nghiên cứu: Dự đoán điểm, Bảng của bạn, Cách dùng, Hỏi ngược, Bài tự ghi, Tổng quan.
-- **Mã nguồn**: `assets/app.css` được gộp lại, bỏ các luật cũ đã bị ghi đè. Muốn đổi màu, chỉ sửa các biến ở đầu tệp.
+- **Mã nguồn**: `assets/app.css` được gộp lại, bỏ các luật cũ đã bị ghi đè. Từ bản 3.3, màu nằm trong `assets/theme-ghibli.css`.
 
 ## Có gì mới ở 3.1
 

@@ -7,14 +7,14 @@
 <meta name="description" content="Sổ ghi điểm dự đoán và điểm thật, giúp học sinh tự nhận biết thiên kiến quá tự tin khi học cùng trí tuệ nhân tạo tạo sinh.">
 <meta name="color-scheme" content="light dark">
 <meta name="darkreader-lock">
-<meta name="theme-color" content="#f7f5f0">
+<meta name="theme-color" content="#fbf2dc">
 <script>
 /* Chọn nền sáng hay tối trước khi vẽ trang: theo lựa chọn đã lưu, nếu không có thì theo máy. */
 window.sbmTheme = function () {
   var t = ""; try { t = localStorage.getItem("sbm-theme") || ""; } catch (e) {}
   if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
   if (document.documentElement.dataset.theme !== t) document.documentElement.dataset.theme = t;
-  var m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = t === "dark" ? "#0b0c0e" : "#f7f5f0";
+  var m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = t === "dark" ? "#0f1a2e" : "#fbf2dc";
 };
 sbmTheme(); matchMedia("(prefers-color-scheme: dark)").addEventListener("change", sbmTheme);
 </script>
@@ -23,7 +23,8 @@ sbmTheme(); matchMedia("(prefers-color-scheme: dark)").addEventListener("change"
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="assets/app.css?v=3.2">
+<link rel="stylesheet" href="assets/app.css?v=3.3">
+<link rel="stylesheet" href="assets/theme-ghibli.css?v=3.3">
 </head>
 <body>
 
@@ -383,21 +384,21 @@ sbmTheme(); matchMedia("(prefers-color-scheme: dark)").addEventListener("change"
 <div id="modalRoot"></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="assets/firebase-config.js?v=3.2"></script>
-<script src="assets/noi-dung.js?v=3.2"></script>
-<script src="assets/nha-van.js?v=3.2"></script>
-<script src="assets/core.js?v=3.2"></script>
-<script src="assets/bau-troi.js?v=3.2"></script>
-<script src="assets/kinh-long.js?v=3.2"></script>
-<script src="assets/nen-ve.js?v=3.2"></script>
-<script src="assets/nen.js?v=3.2"></script>
-<script src="assets/nghien-cuu.js?v=3.2"></script>
-<script src="assets/tu-luc.js?v=3.2"></script>
-<script src="assets/hoc-tap.js?v=3.2"></script>
-<script src="assets/nhat-ky.js?v=3.2"></script>
-<script src="assets/cong-dong.js?v=3.2"></script>
-<script src="assets/xu.js?v=3.2"></script>
-<script src="assets/tai-khoan.js?v=3.2"></script>
+<script src="assets/firebase-config.js?v=3.3"></script>
+<script src="assets/noi-dung.js?v=3.3"></script>
+<script src="assets/nha-van.js?v=3.3"></script>
+<script src="assets/core.js?v=3.3"></script>
+<script src="assets/bau-troi.js?v=3.3"></script>
+<script src="assets/kinh-long.js?v=3.3"></script>
+<script src="assets/nen-ve.js?v=3.3"></script>
+<script src="assets/nen.js?v=3.3"></script>
+<script src="assets/nghien-cuu.js?v=3.3"></script>
+<script src="assets/tu-luc.js?v=3.3"></script>
+<script src="assets/hoc-tap.js?v=3.3"></script>
+<script src="assets/nhat-ky.js?v=3.3"></script>
+<script src="assets/cong-dong.js?v=3.3"></script>
+<script src="assets/xu.js?v=3.3"></script>
+<script src="assets/tai-khoan.js?v=3.3"></script>
 <script>SBM.start();</script>
 </body>
 </html>

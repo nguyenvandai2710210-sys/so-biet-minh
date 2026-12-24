@@ -10,7 +10,7 @@ const TIERS = [
   { n: 10, ten: "Lửa cam", c: ["#a4613c", "#cc8c5c", "#eccaa0"] },
   { n: 30, ten: "Lửa đỏ", c: ["#8f3f2e", "#b8644c", "#e4ae92"] },
   { n: 100, ten: "Lửa tím", c: ["#5a5470", "#87809f", "#cfc9dc"] },
-  { n: 365, ten: "Lửa xanh", c: ["#0f5c6e", "#4aa6ba", "#c3e0e6"] }
+  { n: 365, ten: "Lửa xanh", c: ["#1679ab", "#4fb3dc", "#cdeaf5"] }
 ];
 B.TIERS = TIERS;
 B.tierOf = n => TIERS.filter(t => n >= t.n).pop();

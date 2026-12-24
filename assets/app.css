@@ -1,37 +1,12 @@
-/* Sổ Biết Mình: toàn bộ giao diện.
-   Mỗi bộ chọn nên chỉ có một luật; muốn đổi màu thì sửa các biến ngay dưới đây, không viết luật ghi đè ở cuối tệp.
+/* Sổ Biết Mình: bố cục và thành phần.
+   Tệp này KHÔNG đặt màu gốc: toàn bộ biến màu, gradient, bóng và ánh sáng nằm trong theme-ghibli.css (nạp ngay sau tệp này).
    Nền sáng hay tối do thuộc tính data-theme trên <html> quyết định (đoạn mã nhỏ ở đầu trang gán theo lựa chọn của người dùng hoặc theo máy). */
 :root{
-  /* nền giấy ấm, thẻ trắng tách hẳn khỏi nền */
-  --bg:#f7f5f0; --bg2:#fdfcfa; --card:#ffffff; --ink:#1b1e24; --ink2:#363b44; --muted:#4b5563;
-  --hair:#d9d6cd; --line:rgba(20,25,35,.12); --line2:rgba(20,25,35,.2);
-  /* màu nhấn: xanh cổ vịt đậm; khi rê hoặc bấm thì đậm thêm 12% và 22% */
-  --accent:#0f5c6e; --link:#0f5c6e; --btn:#0f5c6e; --btn-ink:#ffffff;
-  --btn-hover:color-mix(in srgb,var(--btn) 88%,#000); --btn-active:color-mix(in srgb,var(--btn) 78%,#000);
-  /* màu dữ liệu, chỉ dùng khi mang nghĩa: quá tự tin, đúng sức, thiếu tự tin; c-* cho hình vẽ, tên trơn cho chữ */
-  --over:#b91c1c; --ok:#047857; --under:#1d4ed8; --good:#047857; --bad:#b91c1c; --warn:#92500a;
-  --c-over:#b91c1c; --c-ok:#047857; --c-under:#1d4ed8; --c-main:#0f5c6e;
-  --coin:#d97706;
-  --seg-on:#ffffff; --soil:#c9a27e; --soil2:#a77f5c; --bubble-me:#0f5c6e; --bubble-other:#e9e6de;
-  --nav:rgba(247,245,240,.92); --flyout:rgba(253,252,250,.98); --shadow:0 12px 40px rgba(20,25,35,.09); --shadow-lift:0 16px 36px rgba(20,25,35,.13);
-  --wall-dim:#e6e1d8; --hero-ink:#1b1e24; --hero-muted:#4b5563;
   --font:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Inter","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
   /* khoảng thở và bo góc: một thang duy nhất cho mọi khối */
   --gap:24px; --pad:32px; --r-lg:24px; --r-md:16px; --r-sm:12px;
-  --acc:var(--accent); --acc-ink:var(--link); --acc-g:var(--accent);
   --spring:cubic-bezier(.32,.72,0,1); --soft:cubic-bezier(.16,1,.3,1); --ease-out:cubic-bezier(.32,.72,0,1); --ease-in:cubic-bezier(.4,0,1,1); --bounce:cubic-bezier(.34,1.56,.64,1);
-  --dock:0px; color-scheme:only light;
-}
-:root[data-theme="dark"]{
-  --bg:#0b0c0e; --bg2:#131418; --card:#1a1b1f; --ink:#efeeea; --ink2:#d3d2cd; --muted:#a9adb5;
-  --hair:#36383f; --line:rgba(255,255,255,.12); --line2:rgba(255,255,255,.2);
-  --accent:#1a7588; --link:#7cc7d8; --btn:#1a7588;
-  --over:#f28b82; --ok:#5fcba0; --under:#9dbbfa; --good:#5fcba0; --bad:#f28b82; --warn:#efb868;
-  --c-over:#e8573f; --c-ok:#1a9a6c; --c-under:#5b8def; --c-main:#4aa6ba;
-  --coin:#e9a23b;
-  --seg-on:#3a3b41; --soil:#6e5440; --soil2:#57412f; --bubble-me:#1a7588; --bubble-other:#2a2b30;
-  --nav:rgba(11,12,14,.88); --flyout:rgba(19,20,24,.97); --shadow:0 12px 40px rgba(0,0,0,.45); --shadow-lift:0 16px 36px rgba(0,0,0,.5);
-  --wall-dim:#1b1a18; --hero-ink:#f3f2ee; --hero-muted:#b4b3ad; color-scheme:dark;
+  --dock:0px;
 }
 @media (max-width:600px){:root{--gap:20px; --pad:24px; --r-lg:22px}}
 
@@ -223,7 +198,7 @@ button:disabled,.btn[aria-disabled=true]{opacity:.4;cursor:not-allowed;transform
 .notice{background:color-mix(in srgb,var(--accent) 10%,var(--surface));padding:14px 18px;font-size:15px;margin-bottom:16px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .chip{display:inline-flex;align-items:center;gap:4px;font-size:12px;padding:3px 10px;border-radius:980px;background:var(--field);color:var(--muted);white-space:nowrap;font-weight:500}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
-.chips button{font-size:13px;font-weight:500;border-radius:980px;background:var(--field);color:var(--ink)}
+.chips button:where(:not(.btn)){font-size:13px;font-weight:500;border-radius:980px;background:var(--field);color:var(--ink)}
 .chips button:hover{background:color-mix(in srgb,var(--field) 80%,var(--accent))}
 details.set summary{cursor:pointer;font-weight:500;list-style:none;color:var(--ink);display:flex;justify-content:space-between;align-items:center;gap:14px;padding:14px 0;font-size:16px}
 details.set summary::-webkit-details-marker{display:none}
@@ -871,7 +846,7 @@ p.clamp.open{display:block;-webkit-line-clamp:unset;overflow:visible}
 .kinds .kind{align-self:center}
 
 /* thanh chip lọc: chữ giữa, số đếm, chuyển màu mượt */
-.chips button{display:inline-flex;align-items:center;justify-content:center;gap:7px;text-align:center;min-height:34px;padding:7px 14px}
+.chips button:where(:not(.btn)){display:inline-flex;align-items:center;justify-content:center;gap:7px;text-align:center;min-height:34px;padding:7px 14px}
 .chips button small{font-size:11px;font-weight:700;min-width:20px;padding:1px 7px;border-radius:999px;color:var(--muted);transition:inherit;background:none}
 .fx .chips button:hover{transform:translateY(-1px)}
 .topic-chips button{font-size:14px;font-weight:600;padding:9px 18px;min-height:40px}
