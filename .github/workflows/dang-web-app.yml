@@ -1,0 +1,32 @@
+# Đăng trang lên https://so-biet-minh.web.app
+name: Đăng lên web.app
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: web-app
+  cancel-in-progress: false
+
+jobs:
+  dang:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Gom riêng các tệp của trang
+        run: |
+          mkdir _site
+          cp -r index.html sw.js manifest.webmanifest assets icons _site/
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: projects/1048541115788/locations/global/workloadIdentityPools/github-dang-trang/providers/github
+          service_account: github-dang-trang@so-biet-minh.iam.gserviceaccount.com
+      - uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          projectId: so-biet-minh
+          channelId: live
