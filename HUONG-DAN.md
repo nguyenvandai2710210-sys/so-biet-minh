@@ -1,9 +1,11 @@
-# Hướng dẫn cài đặt Sổ Biết Mình 3.3
+# Hướng dẫn cài đặt Sổ Biết Mình 4.0
 
 Bộ file gồm:
 
 - `index.html` – trang chính
 - `assets/` – giao diện, nội dung và chức năng
+- `assets/bieu-tuong.js` – bộ biểu tượng nhiều màu
+- `assets/anh/ve/` – tranh sáp màu của cảnh mở đầu và đầu mỗi phần. Khi tải trang lên nơi khác, nhớ tải cả thư mục này
 - `assets/theme-ghibli.css` – **toàn bộ màu, gradient, bóng và ánh sáng** của trang, nạp ngay sau `app.css`. Muốn đổi màu chỉ sửa tệp này
 - `assets/nha-van.js` – tiểu sử 49 nhà văn; `assets/anh/` – ảnh chân dung thật lấy từ Wikimedia Commons (nguồn và giấy phép ghi trong từng hồ sơ nhà văn)
 - `assets/bau-troi.js` – Bầu trời ước mơ vẽ tay chuyển động và hai đoạn phim (sao bay khỏi Hệ Mặt Trời khi thành công, sao rơi và phát nổ khi quá hạn)
@@ -110,6 +112,15 @@ Một số nhà văn chưa có ảnh chân dung được phép dùng tự do tr�
 3. Mở `assets/nha-van.js`, thêm một dòng vào `ND.anhNguon`, ví dụ:
    `"thach-lam": { "tacGia": "Tên người chụp", "giayPhep": "Giấy phép", "url": "đường dẫn nguồn" },`
 
+## Có gì mới ở 4.0
+
+- **Phong cách mới: cuốn sổ lưu niệm tuổi học trò.** Trời xanh, đồi cỏ, nắng vàng, hồng san hô trên nền giấy vở kẻ ô. Tiêu đề tròn đậm (Baloo 2), chữ thường Nunito, ghi chú viết tay (Patrick Hand).
+- **Cảnh mở đầu**: một bạn học sinh đứng trên đồi hoa bên cái bóng khổng lồ của mình. Cuộn trang thì bóng thu về đúng chiều cao thật. Nền tối là trời sao.
+- **Biểu tượng nhiều màu** dùng chung cho menu, trang chủ, thanh dưới điện thoại, tìm kiếm và cảm xúc. Thêm hình mới trong bảng `I` của `assets/bieu-tuong.js`.
+- **Tranh riêng cho từng phần**: Nghiên cứu là ao sao, Tự lực là hoa hướng dương, Học tập là bút sáp và khủng long đọc sách, Nhật ký là ảnh dán, Cộng đồng là bóng bay, Cảm hứng là khinh khí cầu. Cảm xúc và Thú cưng có tranh riêng. Trang chọn tranh ở `TRANH` trong `assets/core.js`.
+- Toàn bộ tranh và biểu tượng vẽ riêng cho trang bằng mã, không dùng ảnh của người khác và không dùng ảnh do trí tuệ nhân tạo tạo sinh vẽ ra.
+- Cách tính điểm, xu, dữ liệu và quy tắc Firebase **không đổi** so với bản 3.3.
+
 ## Có gì mới ở 3.3
 
 - **Bảng màu mới** theo tinh thần màu gouache và bìa tạp chí: giấy kem nắng, xanh trời, đỏ son, vàng mật ong, xanh cỏ, xanh chàm. Nền tối là đêm hè xanh thẫm có ánh đèn vàng.
@@ -132,8 +143,6 @@ Một số nhà văn chưa có ảnh chân dung được phép dùng tự do tr�
 ## Có gì mới ở 3.1
 
 - **Phần mở đầu dựng lại bằng cảnh 3D**: một học sinh mặc sơ mi trắng, tay cầm cuốn sổ, đứng quay lưng nhìn cái bóng của mình trên tường. Ánh sáng và bóng được tính theo vật lý, mỗi nền sáng, tối có bảng màu riêng. Cuộn xuống thì đèn lùi xa, bóng thu lại đúng bằng chiều cao thật.
-- Ảnh nằm trong `assets/anh/mo-dau/`: `sang-00` đến `sang-23` và `toi-00` đến `toi-23` là tường theo từng bước cuộn, `nguoi-…` là hình người. Khi tải trang lên nơi khác, nhớ tải cả thư mục này.
-- Mô hình người, quần áo và tóc lấy từ dự án MakeHuman và cộng đồng MakeHuman, giấy phép CC0 (dùng tự do, không bắt buộc ghi nguồn). Tạo dáng, dựng cảnh và ánh sáng làm riêng cho trang này bằng Blender. Không dùng ảnh do trí tuệ nhân tạo tạo sinh vẽ ra.
 - Bản này không đổi quy tắc bảo mật.
 
 ## Có gì mới ở 3.0
