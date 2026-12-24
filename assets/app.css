@@ -9,7 +9,7 @@
   --seg-on:#ffffff; --soil:#c9a27e; --soil2:#a77f5c;
   --nav:rgba(246,245,241,.9); --flyout:rgba(251,250,247,.98); --shadow:0 12px 40px rgba(40,38,30,.07); --shadow-lift:0 16px 36px rgba(40,38,30,.1);
   --bubble-me:#24506a; --bubble-other:#eae8e2;
-  --wall-lit:#fdfaf3; --wall-mid:#ebe7de; --wall-dim:#dedbd3; --hero-ink:#1f2023; --hero-muted:#55554f;
+  --wall-dim:#e6e1d8; --hero-ink:#1f2023; --hero-muted:#55554f;
   --g1:#3f7391; --g2:#33637f; --g3:#24506a; --g4:#1d4259; --coin:#8a6d2f;
   --font:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Inter","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
   /* khoảng thở và bo góc: một thang duy nhất cho mọi khối */
@@ -25,7 +25,7 @@
   --seg-on:#3a3a3f; --soil:#6e5440; --soil2:#57412f; --bubble-me:#3e738f; --bubble-other:#2a2a2e;
   --g1:#5b8ea8; --g2:#4c809b; --g3:#3e738f; --g4:#34637c; --coin:#d8c48e;
   --nav:rgba(10,10,12,.86); --flyout:rgba(17,17,20,.97); --shadow:0 12px 40px rgba(0,0,0,.45); --shadow-lift:0 16px 36px rgba(0,0,0,.5);
-  --wall-lit:#4b4742; --wall-mid:#1d1c1c; --wall-dim:#121214; --hero-ink:#f3f2ee; --hero-muted:#b4b3ad; color-scheme:dark}}
+  --wall-dim:#1b1a18; --hero-ink:#f3f2ee; --hero-muted:#b4b3ad; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#0a0a0c; --bg2:#111114; --card:#17171a; --ink:#efeeea; --ink2:#cfcec9; --muted:#a09f99; --hair:#2b2b2f;
   --accent:#3e738f; --link:#9cc4da; --btn:#3e738f; --btn-ink:#ffffff;
@@ -34,7 +34,7 @@
   --seg-on:#3a3a3f; --soil:#6e5440; --soil2:#57412f; --bubble-me:#3e738f; --bubble-other:#2a2a2e;
   --g1:#5b8ea8; --g2:#4c809b; --g3:#3e738f; --g4:#34637c; --coin:#d8c48e;
   --nav:rgba(10,10,12,.86); --flyout:rgba(17,17,20,.97); --shadow:0 12px 40px rgba(0,0,0,.45); --shadow-lift:0 16px 36px rgba(0,0,0,.5);
-  --wall-lit:#4b4742; --wall-mid:#1d1c1c; --wall-dim:#121214; --hero-ink:#f3f2ee; --hero-muted:#b4b3ad; color-scheme:dark}
+  --wall-dim:#1b1a18; --hero-ink:#f3f2ee; --hero-muted:#b4b3ad; color-scheme:dark}
 :root[data-theme="light"]{color-scheme:only light}
 
 *{box-sizing:border-box}
@@ -254,7 +254,7 @@ details.set summary::-webkit-details-marker{display:none}
 .hero-stick{position:sticky;top:calc(52px + env(safe-area-inset-top,0px));height:calc(100vh - 52px - env(safe-area-inset-top,0px));height:calc(100svh - 52px - env(safe-area-inset-top,0px));min-height:540px;overflow:hidden}
 .hero.static .hero-stick{position:relative}
 .hero canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.hero-copy{position:absolute;inset:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;width:min(1120px,100%);margin:0 auto;padding:0 max(24px,env(safe-area-inset-right,0px)) 6vh max(24px,env(safe-area-inset-left,0px));pointer-events:none}
+.hero-copy{position:absolute;inset:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;width:min(1088px,100%);margin:0 auto;padding:0 max(24px,env(safe-area-inset-right,0px)) 6vh max(24px,env(safe-area-inset-left,0px));pointer-events:none}
 .hero-copy>*{pointer-events:auto;width:min(480px,100%)}
 .eyebrow{font-size:14px;font-weight:500;color:var(--hero-muted);margin:0 0 20px;line-height:1.5}
 .hero h1{font-size:clamp(40px,4.6vw,60px);line-height:1.08;font-weight:600;letter-spacing:-.035em}
@@ -271,8 +271,12 @@ details.set summary::-webkit-details-marker{display:none}
   .hero h1{font-size:clamp(32px,9vw,46px)}
   .eyebrow{font-size:13px;margin-bottom:14px}
   .hero .stage-text{font-size:16px;height:7.6em;margin-top:12px}
-  .hero .cta{position:absolute;left:24px;right:24px;bottom:calc(var(--dock,0px) + 24px);width:auto;margin:0;gap:20px}
+  .hero .cta{position:absolute;left:24px;right:24px;bottom:calc(var(--dock,0px) + 24px);width:auto;margin:0;gap:12px 20px}
+  .hero .cta .btn{padding-left:22px;padding-right:22px}
 }
+@media (max-width:350px){.hero .lnk-hero{display:none}}
+@media (max-width:859px){.hero-stick{min-height:440px}}
+@media (max-width:859px) and (max-height:620px){.hero .eyebrow{display:none}.hero .stage-text{font-size:15px}}
 .scroll-cue{position:absolute;right:max(24px,calc((100vw - 1072px)/2));bottom:28px;color:var(--hero-muted);font-size:13px;display:flex;align-items:center;gap:10px;transition:opacity .4s}
 .scroll-cue i{width:1px;height:32px;background:color-mix(in srgb,currentColor 35%,transparent);position:relative;overflow:hidden}
 .scroll-cue i::after{content:"";position:absolute;left:0;top:-50%;width:1px;height:50%;background:currentColor;animation:cue 2.2s ease-in-out infinite}

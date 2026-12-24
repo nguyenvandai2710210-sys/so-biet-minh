@@ -837,144 +837,103 @@ function initEffects() {
 }
 
 if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) { r = Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2); this.moveTo(x + r, y); this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r); this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath(); };
-/* ---------- phần mở đầu: một người, một nguồn sáng, một bức tường ----------
-   Lúc đầu ánh sáng của máy (thấp, bên trái) hắt cái bóng rất cao lên tường. Càng cuộn, đèn càng mờ và bóng càng thu lại,
-   tới khi bằng đúng người thật thì một nét thước mảnh chạy từ sàn lên đỉnh đầu, dừng nửa giây rồi mới hiện chữ.
-   Chỉ vẽ lại khi có gì thay đổi (cuộn, di chuột, thước đang chạy); đứng yên thì không tốn pin. */
-let heroActive = false, heroRaf = 0, heroP = 0, heroIn = 0, heroMx = 0, mouseX = 0, heroBox = null, heroLast = 0, heroK = -1, heroCue = -1, heroRule = 0, heroPal = null;
-const FIG = document.createElement("canvas"), SHC = document.createElement("canvas"), BGC = document.createElement("canvas"), RIM = document.createElement("canvas");
-let figKey = "", bgKey = "", grain = null;
+/* ---------- phần mở đầu: một học sinh đứng trước cái bóng của chính mình ----------
+   Cảnh được dựng 3D và tính ánh sáng theo vật lý, rồi lưu thành 24 khung hình tường (đèn lùi xa dần, bóng thu lại)
+   và hình người tách riêng cho nét. Cuộn trang thì chuyển khung; khi bóng đã bằng người, một nét thước chạy từ sàn lên đỉnh đầu.
+   Chỉ vẽ lại khi có gì thay đổi; đứng yên thì không tốn pin. */
+let heroActive = false, heroRaf = 0, heroP = 0, heroIn = 0, heroBox = null, heroLast = 0, heroK = -1, heroCue = -1, heroRule = 0, heroPal = null, grain = null;
 B.isDark = () => { const t = document.documentElement.dataset.theme; return t === "dark" || (t !== "light" && matchMedia("(prefers-color-scheme: dark)").matches); };
-const rgb = x => { x = x.trim().replace("#", ""); return [0, 2, 4].map(i => parseInt(x.slice(i, i + 2), 16)); };
-const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
-const css = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a == null ? 1 : a})`;
 const smooth = t => t * t * (3 - 2 * t);
-function palette() {
-  const cs = getComputedStyle(document.documentElement), g = n => rgb(cs.getPropertyValue(n)), dk = B.isDark();
-  heroPal = { dk, lit: g("--wall-lit"), mid: g("--wall-mid"), dim: g("--wall-dim"), ink: g("--hero-ink"),
-    shade: dk ? [0, 0, 0] : [58, 54, 47], shadeA: dk ? .82 : .46, top: dk ? [150, 146, 138] : [122, 119, 113], bot: dk ? [62, 60, 57] : [60, 58, 55], rim: dk ? [240, 244, 246] : [255, 252, 244], lamp: dk ? [214, 229, 238] : [255, 255, 255] };
-  figKey = bgKey = "";
+/* kích thước thật của cảnh, tính bằng mét: khung tường và khung người; chân, đỉnh đầu là tỉ lệ theo chiều cao khung người */
+const CANH = { khung: 24, trai: 6.2, phai: 4.2, duoi: 1.4, tren: 6.8, nguoiR: 1.1, nguoiC: 1.82, nguoiD: .12, chan: .0638, dinh: .872 };
+CANH.cao = (CANH.dinh - CANH.chan) * CANH.nguoiC; CANH.goc = CANH.chan * CANH.nguoiC - CANH.nguoiD;
+const heroSets = {};
+function heroSet(dk) {
+  const n = dk ? "toi" : "sang"; if (heroSets[n]) return heroSets[n];
+  const S0 = heroSets[n] = { tuong: [], nguoi: [], sau: false }, p = "assets/anh/mo-dau/", nap = (f, cao) => { const im = new Image(); im.decoding = "async"; if (cao) im.fetchPriority = "high"; im.onload = () => { im.ok = true; if (heroActive) kickHero(); }; im.src = p + f + ".webp"; return im; };
+  S0.tuong[0] = nap(n + "-00", true); S0.nguoi = [nap("nguoi-" + n + "-0", true), nap("nguoi-" + n + "-1")];
+  // các khung còn lại chỉ tải sau khi trang đã hiện; máy nhỏ hoặc bật tiết kiệm dữ liệu thì tải ít khung hơn, ở giữa được hoà vào nhau
+  S0.them = () => { if (S0.sau) return; S0.sau = true; const c = navigator.connection, b = c && c.saveData ? 6 : innerWidth < 860 ? 2 : 1, last = CANH.khung - 1, ds = [last]; for (let i = b; i < last; i += b) ds.push(i); for (const i of ds) S0.tuong[i] = nap(n + "-" + String(i).padStart(2, "0")); };
+  return S0;
 }
+function palette() { const cs = getComputedStyle(document.documentElement); heroPal = { dk: B.isDark(), ink: cs.getPropertyValue("--hero-ink").trim(), font: getComputedStyle(document.body).fontFamily }; }
 function kickHero() { if (!heroRaf) heroRaf = requestAnimationFrame(drawHero); }
 function heroProgress() {
-  const hero = $("hero"); if (!hero || hero.classList.contains("static")) return .12;
+  const hero = $("hero"); if (!hero || hero.classList.contains("static")) return 0;
   const r = hero.getBoundingClientRect(), stick = hero.querySelector(".hero-stick").offsetHeight;
   return clamp(-r.top / Math.max(1, r.height - stick), 0, 1);
 }
-// chia khung thành vùng chữ và vùng tường, để bóng không bao giờ nằm dưới chữ
+// chia khung thành vùng chữ và vùng tường, để bóng không bao giờ cụt đầu hay nằm dưới chữ
 function heroLayout(W, H) {
   const c = $("heroCanvas").getBoundingClientRect(), q = sel => document.querySelector(sel).getBoundingClientRect();
-  const st = q(".hero .stage-text"), h1 = document.querySelector(".hero h1").getBoundingClientRect(), cta = q(".hero .cta"), wide = W >= 860;
-  const top = wide ? H * .08 : st.bottom - c.top + 14, floor = wide ? H * .86 : cta.top - c.top - 34;
-  const room = Math.max(120, floor - top), fig = wide ? clamp(room * .34, 120, 250) : clamp(room * .4, 56, 150);
-  const left = wide ? Math.max(st.right, h1.right) - c.left + 24 : 16;
-  heroBox = { wide, top, floor, room, fig, left, fx: wide ? left + (W - left) * .42 : W * .43 };
+  const st = q(".hero .stage-text"), h1 = q(".hero h1"), cta = q(".hero .cta"), wide = W >= 860;
+  const top = wide ? H * .07 : q(".hero .stage-text p").top - c.top + $("heroDesc").scrollHeight + 10, floor = wide ? H * .87 : cta.top - c.top - 26;
+  const left = wide ? Math.max(st.right, h1.right) - c.left + 24 : 0, fig = Math.min(Math.max(wide ? 120 : 36, (floor - top) / 2.42), wide ? (W - left) / 2.2 : W * .42);
+  heroBox = { wide, floor, fig, chu: wide ? left - 24 : top - 10, fx: wide ? left + (W - left) * .36 : W * .36 };
 }
-// dáng người tối giản: đường viền trơn, trục y hướng lên, cao đúng 1 đơn vị
-const BODY = (() => {
-  const R = [[.021, .872], [.027, .842], [.066, .822], [.108, .803], [.127, .762], [.135, .69], [.139, .6], [.136, .52], [.129, .462], [.117, .44], [.105, .458], [.1, .5], [.099, .4], [.09, .28], [.076, .16], [.066, .07], [.074, .026], [.082, .008], [.05, .002], [.026, .004], [.018, .03], [.016, .14], [.012, .3], [.004, .43]];
-  const pts = R.concat(R.slice().reverse().map(([x, y]) => [-x, y])).map(([x, y]) => [x + .01 * Math.sin(y * Math.PI) * (y < .8 ? 1 : .6), y]);
-  const p = new Path2D(), n = pts.length, at = i => pts[(i + n) % n];
-  p.moveTo(...at(0));
-  for (let i = 0; i < n; i++) { const a = at(i - 1), b = at(i), c = at(i + 1), d = at(i + 2), k = 1 / 6; p.bezierCurveTo(b[0] + (c[0] - a[0]) * k, b[1] + (c[1] - a[1]) * k, c[0] - (d[0] - b[0]) * k, c[1] - (d[1] - b[1]) * k, c[0], c[1]); }
-  p.closePath();
-  const hd = new Path2D(); hd.ellipse(.008, .931, .0525, .069, 0, 0, Math.PI * 2);
-  return [p, hd];
-})();
-const fillBody = c => { for (const p of BODY) c.fill(p); };
-function drawFigure(px, L) {
-  const lq = Math.round(L * 24) / 24, key = px + "|" + lq + "|" + heroPal.dk; if (key === figKey) return; figKey = key;
-  const w = Math.ceil(px * .4), hh = Math.ceil(px * 1.03), P = heroPal;
-  for (const c of [FIG, RIM]) { c.width = w; c.height = hh; }
-  const put = (c, dx, dy) => { c.save(); c.transform(px, 0, 0, -px, w / 2 + dx, hh - .015 * px + dy); fillBody(c); c.restore(); };
-  const c = FIG.getContext("2d"); c.fillStyle = "#fff"; put(c, 0, 0); c.globalCompositeOperation = "source-atop";
-  let g = c.createLinearGradient(0, 0, 0, hh); g.addColorStop(0, css(P.top)); g.addColorStop(1, css(P.bot)); c.fillStyle = g; c.fillRect(0, 0, w, hh);
-  // khối tròn: phía đèn sáng dần, phía xa chìm vào tối
-  g = c.createLinearGradient(w * .12, 0, w * .88, 0); g.addColorStop(0, css(P.rim, .16 + .4 * lq)); g.addColorStop(.42, css(P.rim, 0)); g.addColorStop(.55, "rgba(0,0,0,0)"); g.addColorStop(1, `rgba(0,0,0,${.3 + .25 * lq})`); c.fillStyle = g; c.fillRect(0, 0, w, hh);
-  const ball = (x, y, r, col, a) => { const cx = w / 2 + x * px, cy = hh - y * px, q = c.createRadialGradient(cx, cy, 0, cx, cy, r * px); q.addColorStop(0, css(col, a)); q.addColorStop(1, css(col, 0)); c.fillStyle = q; c.fillRect(0, 0, w, hh); };
-  ball(-.018, .945, .075, P.rim, .2 + .22 * lq); ball(-.05, .72, .14, P.rim, .1 + .16 * lq); ball(.06, .6, .16, [0, 0, 0], .16);
-  // viền sáng mảnh ở mép phía đèn: hình trừ đi chính nó đã dịch sang phải
-  const r = RIM.getContext("2d"), t = Math.max(1, px * .008);
-  r.fillStyle = css(P.rim); put(r, 0, 0); r.globalCompositeOperation = "destination-out"; put(r, t, -t * .15); r.globalCompositeOperation = "source-over";
-  c.globalAlpha = .18 + .72 * lq; c.drawImage(RIM, 0, 0); c.globalAlpha = .3 * (.2 + .8 * lq); c.drawImage(RIM, t, 0); c.globalAlpha = 1;
-}
-function drawWall(W, H, L, lx) {
-  const b0 = heroBox, P = heroPal, lq = Math.round(L * 48) / 48, xq = Math.round(lx / 6) * 6, key = [W, H, lq, xq, Math.round(b0.floor), P.dk].join("|"); if (key === bgKey) return; bgKey = key;
-  const w = Math.max(1, Math.round(W / 2)), hh = Math.max(1, Math.round(H / 2)); if (BGC.width !== w || BGC.height !== hh) { BGC.width = w; BGC.height = hh; }
-  const b = BGC.getContext("2d"); b.setTransform(.5, 0, 0, .5, 0, 0);
-  b.fillStyle = css(mix(P.dim, P.mid, lq)); b.fillRect(0, 0, W, H);
-  // ánh sáng hắt lên tường từ dưới thấp
-  const cx = xq + (b0.fx - xq) * .7, cy = b0.floor - b0.room * .34, R = Math.max(b0.room * 1.25, b0.wide ? W * .42 : W * .8);
-  let g = b.createRadialGradient(cx, cy, 0, cx, cy, R); g.addColorStop(0, css(P.lit, lq)); g.addColorStop(.45, css(P.lit, .55 * lq)); g.addColorStop(1, css(P.lit, 0)); b.fillStyle = g; b.fillRect(0, 0, W, H);
-  // ánh sáng nền dịu khi đèn đã tắt
-  g = b.createRadialGradient(b0.fx, b0.floor - b0.fig, 0, b0.fx, b0.floor - b0.fig, R); g.addColorStop(0, css(P.lit, .5 * (1 - lq))); g.addColorStop(1, css(P.lit, 0)); b.fillStyle = g; b.fillRect(0, 0, W, H);
-  // sàn: tối dần ở chân tường, không kẻ đường cứng
-  g = b.createLinearGradient(0, b0.floor - 10, 0, b0.floor + 40); g.addColorStop(0, css(P.shade, 0)); g.addColorStop(.28, css(P.shade, P.dk ? .34 : .1)); g.addColorStop(1, css(P.shade, P.dk ? .16 : .04)); b.fillStyle = g; b.fillRect(0, b0.floor - 10, W, H);
-  // thớ vữa rất nhẹ
-  if (!grain) { grain = document.createElement("canvas"); grain.width = grain.height = 180; const q = grain.getContext("2d"), im = q.createImageData(180, 180); for (let i = 0; i < im.data.length; i += 4) { const v = Math.random() * 255; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 8; } q.putImageData(im, 0, 0); }
-  b.setTransform(1, 0, 0, 1, 0, 0); b.fillStyle = b.createPattern(grain, "repeat"); b.fillRect(0, 0, w, hh);
+// màn hình rộng hoặc cao hơn khung ảnh: chỉ kéo giãn dải mép (tường trơn), phần giữa có bóng giữ nguyên tỉ lệ
+function drawFrame(ctx, im, x, y, w, h, W, H) {
+  const iw = im.naturalWidth, ih = im.naturalHeight, chia = (o, d, D, a, b) => [[0, a, o > 0 ? 0 : o, o + d * a], [a, 1 - b, o + d * a, o + d * (1 - b)], [1 - b, 1, o + d * (1 - b), Math.max(o + d, D)]];
+  if (x <= 0 && y <= 0 && x + w >= W && y + h >= H) return ctx.drawImage(im, x, y, w, h);
+  for (const [u0, u1, x0, x1] of chia(x, w, W, .14, .12)) for (const [v0, v1, y0, y1] of chia(y, h, H, .16, .06)) ctx.drawImage(im, u0 * iw, v0 * ih, (u1 - u0) * iw, (v1 - v0) * ih, x0, y0, x1 - x0, y1 - y0);
 }
 function drawHero(now) {
   heroRaf = 0;
   const cv = $("heroCanvas"); if (!cv || !heroActive) return;
   const hr = $("hero").getBoundingClientRect(); if (hr.bottom < 0 || hr.top > innerHeight) { heroLast = 0; return; }
   if (!heroPal) palette();
-  const dpr = Math.min(2, window.devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight, dt = heroLast ? Math.min(.05, (now - heroLast) / 1000) : .016; heroLast = now;
+  const dpr = Math.min(3, window.devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight, dt = heroLast ? Math.min(.05, (now - heroLast) / 1000) : .016; heroLast = now;
   if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); heroBox = null; }
   if (!heroBox) heroLayout(W, H);
+  const P = heroPal, set = heroSet(P.dk), t0 = set.tuong[0], ready = t0.ok && set.nguoi[0].ok;
+  if (ready && document.readyState === "complete") set.them(); else if (ready) addEventListener("load", set.them, { once: true });
   const ease = (a, b, k) => Math.abs(b - a) < .0008 ? b : a + (b - a) * (reduce ? 1 : 1 - Math.pow(1 - k, dt * 60));
-  const target = heroProgress(); heroP = ease(heroP, target, .14); heroMx = ease(heroMx, mouseX, .06); heroIn = reduce ? 1 : Math.min(1, heroIn + dt / 1.8);
-  // cuộn từ 4% tới 60%: đèn mờ dần, bóng thu về đúng chiều cao thật
-  const down = smooth(clamp((heroP - .04) / .56, 0, 1)), intro = 1 - Math.pow(1 - heroIn, 3), L = (1 - down) * intro;
-  const b0 = heroBox, P = heroPal, { fx, floor, fig } = b0, lx = Math.max(b0.wide ? b0.left + 10 : 26, fx - fig * (b0.wide ? .95 : .86)) + heroMx * fig * .16;
-  const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
-  drawWall(W, H, L, lx); ctx.drawImage(BGC, 0, 0, W, H);
-  // bóng trên tường: chồng nhiều bản hơi lệch nhau như một nguồn sáng có bề rộng, nên chân sắc, càng lên cao càng nhoè
-  {
-    const sc = 1 + (b0.room / fig * .97 - 1) * L, k = fig * sc, skew = .3 - .12 * L - heroMx * .05, spread = .02 + .055 * L, sx = fx + fig * .015 + (k - fig) * .07;
-    const x0 = Math.max(0, sx - k * .3), x1 = Math.min(W, sx + k * (skew + spread + .34)), y0 = Math.max(0, floor - k * 1.08), bw = x1 - x0, bh = floor + 2 - y0;
-    const q = clamp(1.1 - .16 * sc, .4, .9), cw = Math.max(2, Math.ceil(bw * q)), ch = Math.max(2, Math.ceil(bh * q));
-    if (SHC.width !== cw || SHC.height !== ch) { SHC.width = cw; SHC.height = ch; }
-    const c = SHC.getContext("2d"), N = 20; c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = "source-over"; c.globalAlpha = 1; c.clearRect(0, 0, cw, ch);
-    c.globalCompositeOperation = "lighter"; c.fillStyle = "#fff"; c.globalAlpha = 1.02 / N;
-    for (let i = 0; i < N; i++) { const u = (i + .5) / N * 2 - 1, v = ((i * 7) % N + .5) / N * 2 - 1; c.setTransform(q, 0, 0, q, -x0 * q, -y0 * q); c.transform(k * (1 + v * .03 * L), 0, (skew + u * spread) * k, -k * (1 + v * spread * .5), sx, floor); fillBody(c); }
-    c.setTransform(q, 0, 0, q, -x0 * q, -y0 * q); c.globalAlpha = 1; c.globalCompositeOperation = "source-in";
-    const g = c.createLinearGradient(0, floor - k, 0, floor); g.addColorStop(0, css(P.shade, .5)); g.addColorStop(1, css(P.shade, 1)); c.fillStyle = g; c.fillRect(x0, y0, bw, bh);
-    ctx.globalAlpha = P.shadeA * (.42 + .58 * L) * intro; ctx.drawImage(SHC, x0, y0, bw, bh); ctx.globalAlpha = 1;
+  const target = heroProgress(); heroP = ease(heroP, target, .14); if (ready) heroIn = reduce ? 1 : Math.min(1, heroIn + dt / 1.1);
+  // cuộn từ 4% tới 60%: đèn lùi xa và mờ dần, bóng thu về đúng chiều cao thật
+  const down = smooth(clamp((heroP - .04) / .56, 0, 1)), { fx, floor, fig } = heroBox, m = fig / CANH.cao, ctx = cv.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.imageSmoothingQuality = "high"; ctx.clearRect(0, 0, W, H);
+  if (ready) {
+    const gy = floor + CANH.goc * m, x = fx - CANH.trai * m, y = gy - CANH.tren * m, w = (CANH.trai + CANH.phai) * m, h = (CANH.duoi + CANH.tren) * m, f = down * (CANH.khung - 1);
+    let lo = 0, hi = -1; for (let i = 0; i < CANH.khung; i++) if (set.tuong[i] && set.tuong[i].ok) { if (i <= f) lo = i; else if (hi < 0) hi = i; }
+    ctx.globalAlpha = 1; drawFrame(ctx, set.tuong[lo], x, y, w, h, W, H);
+    if (hi > 0 && f > lo) { ctx.globalAlpha = (f - lo) / (hi - lo); drawFrame(ctx, set.tuong[hi], x, y, w, h, W, H); }
+    // ảnh tường lưu dạng xám cho mịn; ở đây phủ tông ấm: vùng bóng ngả nâu, vùng sáng ngả giấy
+    const phu = (op, mau) => { ctx.globalCompositeOperation = op; ctx.fillStyle = mau; ctx.fillRect(0, 0, W, H); };
+    ctx.globalAlpha = 1; if (!P.dk) phu("screen", "#2c1b0a"); phu("multiply", P.dk ? "#fff5e6" : "#fffbf4"); ctx.globalCompositeOperation = "source-over";
+    // tường chuyển êm về phía chữ (sẫm hơn ở nền tối, sáng hơn ở nền sáng) để chữ luôn rõ
+    { const { wide, chu } = heroBox, c = P.dk ? "14,13,12," : "250,247,241,", A = P.dk ? (wide ? .78 : .52) : .5, end = wide ? Math.max(chu + 60, fx - fig * .3) : chu + fig * .9, g = wide ? ctx.createLinearGradient(0, 0, end, 0) : ctx.createLinearGradient(0, 0, 0, end), q = clamp((chu - (wide ? 60 : 24)) / end, .1, .9);
+      g.addColorStop(0, `rgba(${c}${A})`); g.addColorStop(q, `rgba(${c}${A * .92})`); for (const t of [.25, .5, .75]) g.addColorStop(q + (1 - q) * t, `rgba(${c}${(A * .92 * (1 - smooth(t))).toFixed(3)})`); g.addColorStop(1, `rgba(${c}0)`); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
+    const nx = fx - CANH.nguoiR * m / 2, ny = gy - (CANH.nguoiC - CANH.nguoiD) * m, nw = CANH.nguoiR * m, nh = CANH.nguoiC * m;
+    ctx.globalAlpha = 1; ctx.drawImage(set.nguoi[0], nx, ny, nw, nh);
+    if (down > 0 && set.nguoi[1].ok) { ctx.globalAlpha = down; ctx.drawImage(set.nguoi[1], nx, ny, nw, nh); }
+    // hạt rất mịn để mảng tường chuyển màu êm, không bị sọc
+    if (!grain) { const g = document.createElement("canvas"); g.width = g.height = 192; const q = g.getContext("2d"), im = q.createImageData(192, 192); for (let i = 0; i < im.data.length; i += 4) { const v = Math.random() < .5 ? 0 : 255; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = Math.random() * 6; } q.putImageData(im, 0, 0); grain = ctx.createPattern(g, "repeat"); }
+    ctx.globalAlpha = 1; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = grain; ctx.fillRect(0, 0, cv.width, cv.height); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
-  // chỗ chân chạm sàn
-  ctx.save(); ctx.translate(fx + fig * .02, floor + 1); ctx.scale(1, .13); let g = ctx.createRadialGradient(0, 0, 0, 0, 0, fig * .2); g.addColorStop(0, css(P.shade, P.dk ? .8 : .5)); g.addColorStop(1, css(P.shade, 0)); ctx.fillStyle = g; ctx.fillRect(-fig * .2, -fig * .2, fig * .4, fig * .4); ctx.restore();
-  // nguồn sáng: một tấm màn hình nhỏ dựng dưới sàn
-  {
-    const w = fig * .1, hh = fig * .19, x = lx - w / 2, y = floor - hh, R = fig * .62;
-    if (L > .01) { g = ctx.createRadialGradient(lx, y + hh / 2, 0, lx, y + hh / 2, R); g.addColorStop(0, css(P.lamp, .62 * L)); g.addColorStop(.12, css(P.lamp, .3 * L)); g.addColorStop(.28, css(P.lamp, .13 * L)); g.addColorStop(.5, css(P.lamp, .045 * L)); g.addColorStop(.75, css(P.lamp, .01 * L)); g.addColorStop(1, css(P.lamp, 0)); ctx.fillStyle = g; ctx.fillRect(lx - R, y + hh / 2 - R, R * 2, R * 2); }
-    ctx.beginPath(); ctx.roundRect(x, y, w, hh, w * .16); ctx.fillStyle = css(mix(P.bot, P.lamp, L)); ctx.fill();
-    if (!P.dk) { ctx.strokeStyle = css(P.bot, .55); ctx.lineWidth = 1; ctx.stroke(); }
-  }
-  const px = Math.round(fig * dpr); drawFigure(px, L); ctx.drawImage(FIG, fx - FIG.width / dpr / 2, floor - FIG.height / dpr + .015 * fig, FIG.width / dpr, FIG.height / dpr);
+  cv.style.opacity = smooth(heroIn);
   // thước đo chiều cao thật: chạy 1,5 giây từ sàn lên, dừng 0,5 giây rồi mới hiện chữ
   const off = down > .985; heroRule = reduce ? 0 : clamp(heroRule + (off ? dt : -dt * 4), 0, 2.6);
   if (heroRule > 0) {
-    const e = smooth(clamp(heroRule / 1.5, 0, 1)), lab = clamp((heroRule - 2) / .5, 0, 1), x = Math.round(fx - fig * .34) + .5, y = floor - fig * e;
-    ctx.strokeStyle = css(P.ink, .8); ctx.lineWidth = 1; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x, floor); ctx.lineTo(x, y);
+    const e = smooth(clamp(heroRule / 1.5, 0, 1)), lab = clamp((heroRule - 2) / .5, 0, 1), x = Math.round(fx - fig * .36) + .5, y = floor - fig * e;
+    ctx.strokeStyle = ctx.fillStyle = P.ink; ctx.globalAlpha = .8; ctx.lineWidth = 1; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x, floor); ctx.lineTo(x, y);
     for (let i = 0; i <= 10; i++) if (i / 10 <= e + .001) { const yy = floor - fig * i / 10; ctx.moveTo(x, yy); ctx.lineTo(x - (i % 5 ? 4 : 8), yy); }
     ctx.stroke();
     if (lab > 0) {
-      ctx.globalAlpha = lab; ctx.setLineDash([2, 4]); ctx.beginPath(); ctx.moveTo(x + 4, floor - fig); ctx.lineTo(x + 4 + (fig * .34 - 8) * lab, floor - fig); ctx.stroke(); ctx.setLineDash([]);
-      ctx.fillStyle = css(P.ink, .92); ctx.font = "500 13px " + (heroPal.font = heroPal.font || getComputedStyle(document.body).fontFamily); ctx.textAlign = "left"; ctx.fillText("chiều cao thật", x - 8, floor - fig - 14); ctx.globalAlpha = 1;
+      ctx.globalAlpha = lab * .8; ctx.setLineDash([2, 4]); ctx.beginPath(); ctx.moveTo(x + 4, floor - fig); ctx.lineTo(x + 4 + (fig * .3 - 8) * lab, floor - fig); ctx.stroke(); ctx.setLineDash([]);
+      ctx.globalAlpha = lab * .92; ctx.font = "500 13px " + P.font; ctx.textAlign = "left"; ctx.fillText("chiều cao thật", x - 8, floor - fig - 14);
     }
+    ctx.globalAlpha = 1;
   }
   // chữ theo tiến độ; câu cuối chỉ hiện sau khi thước đã đo xong
   const k = heroP < .07 ? 0 : heroP < .34 ? 1 : heroP < .7 || heroRule < 2 ? 2 : 3;
   if (k !== heroK) { heroK = k; document.querySelectorAll(".stage-text p").forEach(el => el.classList.toggle("off", +el.dataset.k !== k)); }
   const cueOn = heroP > .03 ? 0 : 1; if (cueOn !== heroCue) { heroCue = cueOn; const cue = $("scrollCue"); if (cue) cue.style.opacity = cueOn; }
-  const moving = heroP !== target || heroMx !== mouseX || heroIn < 1 || (off ? heroRule < 2.6 : heroRule > 0);
+  const moving = heroP !== target || (ready && heroIn < 1) || (off ? heroRule < 2.6 : heroRule > 0);
   if (heroActive && !reduce && moving) heroRaf = requestAnimationFrame(drawHero); else heroLast = 0;
 }
 function initHero() {
   const hero = $("hero");
   if (reduce) { hero.classList.add("static"); }
-  if (fine) addEventListener("pointermove", e => { mouseX = Math.round((e.clientX / innerWidth * 2 - 1) * 50) / 50; if (heroActive) kickHero(); }, { passive: true });
   addEventListener("scroll", () => { if (heroActive) kickHero(); }, { passive: true });
   const re = () => { heroBox = null; if (heroActive) kickHero(); }; addEventListener("resize", re);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(re);

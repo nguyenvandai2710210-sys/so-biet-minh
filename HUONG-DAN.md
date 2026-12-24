@@ -1,4 +1,4 @@
-# Hướng dẫn cài đặt Sổ Biết Mình 3.0
+# Hướng dẫn cài đặt Sổ Biết Mình 3.1
 
 Bộ file gồm:
 
@@ -108,6 +108,13 @@ Một số nhà văn chưa có ảnh chân dung được phép dùng tự do tr�
 2. Đặt ảnh vào thư mục `assets/anh/`, tên tệp trùng mã nhà văn trong `assets/nha-van.js` (ví dụ `thach-lam.jpg`).
 3. Mở `assets/nha-van.js`, thêm một dòng vào `ND.anhNguon`, ví dụ:
    `"thach-lam": { "tacGia": "Tên người chụp", "giayPhep": "Giấy phép", "url": "đường dẫn nguồn" },`
+
+## Có gì mới ở 3.1
+
+- **Phần mở đầu dựng lại bằng cảnh 3D**: một học sinh mặc sơ mi trắng, tay cầm cuốn sổ, đứng quay lưng nhìn cái bóng của mình trên tường. Ánh sáng và bóng được tính theo vật lý, mỗi nền sáng, tối có bảng màu riêng. Cuộn xuống thì đèn lùi xa, bóng thu lại đúng bằng chiều cao thật.
+- Ảnh nằm trong `assets/anh/mo-dau/`: `sang-00` đến `sang-23` và `toi-00` đến `toi-23` là tường theo từng bước cuộn, `nguoi-…` là hình người. Khi tải trang lên nơi khác, nhớ tải cả thư mục này.
+- Mô hình người, quần áo và tóc lấy từ dự án MakeHuman và cộng đồng MakeHuman, giấy phép CC0 (dùng tự do, không bắt buộc ghi nguồn). Tạo dáng, dựng cảnh và ánh sáng làm riêng cho trang này bằng Blender. Không dùng ảnh do trí tuệ nhân tạo tạo sinh vẽ ra.
+- Bản này không đổi quy tắc bảo mật.
 
 ## Có gì mới ở 3.0
 
