@@ -75,7 +75,7 @@ function scene(st) {
 B.defData("thuCung", d => ({ gd: arr(d, "gd").map(x => x && SPECIES[x.loai] ? { id: str(x.id, 40) || newId(), loai: x.loai, ten: str(x.ten, 24), phut: int(x.phut, 0, 180, 0), ngay: isKey(x.ngay) ? x.ngay : todayKey(), ket: ["thanh", "chet", "bo"].includes(x.ket) ? x.ket : "thanh", xu: int(x.xu, 0, 99, 0) } : null).filter(Boolean).slice(-300) }));
 const PKEY = "sbm-thu-cung";
 let P = (() => { try { const o = JSON.parse(localStorage.getItem(PKEY)); return o && o.on ? o : { on: false }; } catch (e) { return { on: false }; } })();
-const saveP = () => { try { localStorage.setItem(PKEY, JSON.stringify(P)); } catch (e) {} };
+const saveP = () => { if (B.state.khach) return; try { localStorage.setItem(PKEY, JSON.stringify(P)); } catch (e) {} };
 let wake = null;
 const keepAwake = async () => { try { if (navigator.wakeLock && document.visibilityState === "visible") wake = await navigator.wakeLock.request("screen"); } catch (e) { wake = null; } };
 const releaseWake = () => { try { wake && wake.release(); } catch (e) {} wake = null; };

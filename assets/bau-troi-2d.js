@@ -208,6 +208,7 @@ function drawGround(g, L, t, P, wishes) {
 /* ---------- âm thanh tổng hợp nhẹ ---------- */
 let AC = null;
 function sfx(kind) {
+  const m = window.sbmAm, k = { boom: "va", shine: "toi", whoosh: "phong", fall: "roi" }[kind]; if (m) { m.tai(); if (m.co(k)) return m.phat(k); }
   try {
     AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume();
     const t = AC.currentTime, out = AC.createGain(); out.gain.value = .35; out.connect(AC.destination);
@@ -221,7 +222,7 @@ function sfx(kind) {
 
 /* ---------- bộ máy chính ---------- */
 B.skyScene = (host, api) => {
-  initArt();
+  initArt(); if (window.sbmAm) window.sbmAm.tai();
   const cv = document.createElement("canvas"); cv.className = "sky2d"; cv.setAttribute("role", "img"); cv.setAttribute("aria-label", "Bầu trời ước mơ");
   host.prepend(cv);
   const tip = document.createElement("div"); tip.className = "tip"; host.append(tip);

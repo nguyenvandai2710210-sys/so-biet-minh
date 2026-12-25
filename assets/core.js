@@ -189,8 +189,25 @@ B.defData = (key, norm, cloudPath) => { DEFS[key] = { norm, cloudPath: cloudPath
 const LKEY = k => "sbm2-" + k;
 const lget = k => { try { return JSON.parse(localStorage.getItem(LKEY(k))); } catch (e) { return null; } };
 const lset = (k, v) => { try { localStorage.setItem(LKEY(k), JSON.stringify(v)); return true; } catch (e) { return false; } };
-function loadLocal() { for (const k in DEFS) B.data[k] = DEFS[k].norm(lget(k)); }
+function loadLocal() { for (const k in DEFS) B.data[k] = DEFS[k].norm(S.khach ? undefined : lget(k)); }
 const queues = {};
+/* ---------- tài khoản khách ----------
+   Khách xem và thử được mọi trang không cần tài khoản. Dữ liệu chỉ nằm trong bộ nhớ của trang: đóng hoặc tải lại là mất.
+   Dữ liệu cũ đã lưu trên máy không bị đọc hay ghi đè. Muốn giữ lại thì đăng nhập bằng Google; khi đó những gì vừa thử được mời chuyển vào tài khoản. */
+const KHACH = "sbm-khach", tepTam = new Map(); let daNhac = 0;
+const nhacKhach = () => { if (!S.trong || Date.now() - daNhac < 12e4) return; daNhac = Date.now(); toast("Tài khoản khách không lưu lại. Đăng nhập bằng Google để giữ phần này.", 6000); };
+B.vaoKhach = () => { S.khach = true; try { sessionStorage.setItem(KHACH, "1"); } catch (e) {} loadLocal(); renderMe(); B.emit("auth"); B.emit("data"); B.vao(); };
+const boKhach = () => { S.khach = false; $("toast").classList.remove("show"); tepTam.clear(); daNhac = 0; try { sessionStorage.removeItem(KHACH); localStorage.removeItem("sbm-xemthu"); } catch (e) {} };
+const coKhach = () => { try { return sessionStorage.getItem(KHACH) === "1"; } catch (e) { return false; } };
+B.moiDangNhap = () => {
+  const m = B.modal("Bạn đang dùng tài khoản khách", h("div", { class: "stack khach-loi" },
+    h("p", { text: "Cứ thử thoải mái. Những gì bạn ghi chỉ nằm trên trang đang mở và mất khi đóng trang." }),
+    h("p", { text: "Đăng nhập bằng Google để lưu lại, dự đoán điểm và nhận xu, nhắn tin và kết bạn." }),
+    S.fbReady ? B.signInButton() : h("p", { class: "hint", text: "Trang chưa liên lạc được với máy chủ đăng nhập." }),
+    h("button", { class: "btn-link", type: "button", text: "Về trang đăng nhập", onclick: () => { m.close(); B.raKhach(); } })));
+  return m;
+};
+B.raKhach = () => { boKhach(); loadLocal(); B.ra(); renderMe(); B.emit("data"); B.emit("cong", S.fbReady ? "moi" : "loi"); };
 B.save = key => {
   const d = DEFS[key]; if (!d) return Promise.resolve();
   B.emit("data:" + key); B.emit("data", key);
@@ -200,6 +217,7 @@ B.save = key => {
     queues[path] = p;
     return p.catch(e => { console.error(e); toast(e && e.code === "permission-denied" ? "Tài khoản của bạn chưa được phép lưu dữ liệu này." : "Chưa lưu được vì mất kết nối. Hãy thử lại sau giây lát."); });
   }
+  if (S.khach) { if (key !== "batDau") nhacKhach(); return Promise.resolve(); }
   if (!lset(key, B.data[key])) toast("Trình duyệt đang chặn việc lưu. Hãy thoát chế độ ẩn danh rồi thử lại.");
   return Promise.resolve();
 };
@@ -240,11 +258,13 @@ B.files = {
       await B.fb.setDoc(B.fb.doc(B.fb.db, "tep", id), { chu: S.uid, congKhai: !!meta.congKhai, loai: meta.loai || blob.type || "application/octet-stream", ten: str(meta.ten || "tep", 120), kb: Math.round(blob.size / 1024), data: await blobToB64(blob), at: Date.now() });
       return id;
     }
-    const id = newId(); await idbOp("readwrite", st => st.put(blob, id)); return id;
+    const id = newId(); if (S.khach) { tepTam.set(id, blob); return id; }
+    await idbOp("readwrite", st => st.put(blob, id)); return id;
   },
   async blob(id) {
     if (!fid(id)) return null;
     if (S.mode === "cloud" && B.fb) { const sn = await B.fb.getDoc(B.fb.doc(B.fb.db, "tep", id)); if (!sn.exists()) return null; const d = sn.data(); return b64ToBlob(d.data, d.loai); }
+    if (S.khach) return tepTam.get(id) || null;
     return idbOp("readonly", st => st.get(id));
   },
   async url(id) {
@@ -253,7 +273,7 @@ B.files = {
     urlCache.set(id, p); return p;
   },
   async del(id) {
-    try { if (S.mode === "cloud" && B.fb) await B.fb.deleteDoc(B.fb.doc(B.fb.db, "tep", id)); else await idbOp("readwrite", st => st.delete(id)); } catch (e) {}
+    try { if (S.mode === "cloud" && B.fb) await B.fb.deleteDoc(B.fb.doc(B.fb.db, "tep", id)); else if (S.khach) tepTam.delete(id); else await idbOp("readwrite", st => st.delete(id)); } catch (e) {}
     const u = urlCache.get(id); if (u) { Promise.resolve(u).then(x => x && URL.revokeObjectURL(x)); urlCache.delete(id); }
   }
 };
@@ -522,6 +542,7 @@ document.addEventListener("keydown", e => {
   else if (e.key === "/" && !typing && !searchEl) { e.preventDefault(); openSearch(); }
 });
 function renderMe() {
+  const vk = $("khachBtn"); vk.hidden = !S.khach; $("coinPill").hidden = !!S.khach; vk.onclick = () => B.moiDangNhap();
   const b = $("meBtn"); b.replaceChildren(icon("gear")); b.classList.add("gear-btn");
   b.setAttribute("aria-label", S.user ? "Cài đặt và tài khoản: " + ((S.profile && S.profile.ten) || "") : "Cài đặt và tài khoản");
   if (S.user) b.append(h("span", { class: "me-dot", "aria-hidden": "true" }));
@@ -534,11 +555,11 @@ function renderMe() {
     if (S.isAdmin) items.push(["#quan-tri", "Quản trị", "shield"]);
     items.push(["#phan-hoi", "Phản hồi", "mail"]);
     const list = h("div", { class: "stack", style: "gap:4px" });
-    if (!S.user) list.append(B.signInButton(), h("p", { class: "hint", style: "margin:6px 0 10px", text: S.fbReady ? "Đăng nhập để đồng bộ dữ liệu, kết bạn, nhắn tin và nhận thông báo." : "Bạn đang xem thử. Dữ liệu chỉ lưu trong trình duyệt này." }));
+    if (!S.user) list.append(B.signInButton(), h("p", { class: "hint", style: "margin:6px 0 10px", text: S.fbReady ? "Bạn đang dùng tài khoản khách. Đăng nhập để lưu dữ liệu, dự đoán điểm nhận xu, kết bạn và nhắn tin." : "Bạn đang xem thử. Dữ liệu chỉ lưu trong trình duyệt này." }));
     else list.append(h("div", { class: "person", style: "border:0" }, B.avatarEl(S.profile, "md"), h("div", null, h("b", { text: (S.profile && S.profile.ten) || "" }), h("small", { text: B.tenDangNhap() }))));
     for (const [href, t, ic] of items) list.append(h("a", { class: "noti", href, onclick: () => m.close() }, icon(ic), h("p", { text: B.t(t) })));
     if (S.user) list.append(h("button", { class: "noti", type: "button", onclick: () => { m.close(); B.signOut(); } }, icon("logout"), h("p", { text: B.t("Đăng xuất") })));
-    else list.append(h("button", { class: "noti", type: "button", onclick: () => { m.close(); try { localStorage.removeItem("sbm-xemthu"); } catch (e) {} B.ra(); B.emit("cong", S.fbReady ? "moi" : "loi"); } }, icon("logout"), h("p", { text: "Về trang đăng nhập" })));
+    else list.append(h("button", { class: "noti", type: "button", onclick: () => { m.close(); B.raKhach(); } }, icon("logout"), h("p", { text: "Về trang đăng nhập" })));
     const m = B.modal(B.t("Cài đặt và tài khoản"), list);
   };
 }
@@ -754,8 +775,10 @@ async function onAuth(u) {
   stopSubs(); S.chuaDoc = 0;
   if (!u) {
     S.user = null; S.uid = null; S.isAdmin = false; S.profile = null; S.mode = "local"; S.banned = false;
-    loadLocal(); renderMe(); $("bellBtn").hidden = true; B.emit("auth"); B.emit("data"); B.ra(); B.emit("cong", "moi"); return;
+    loadLocal(); renderMe(); $("bellBtn").hidden = true; B.emit("auth"); B.emit("data"); if (coKhach()) { if (!S.trong) B.vaoKhach(); return; } B.ra(); B.emit("cong", "moi"); return;
   }
+  // khách vừa đăng nhập: giữ lại những gì đã thử để hỏi chuyển vào tài khoản
+  const thu = S.khach ? JSON.parse(JSON.stringify(B.data)) : null; if (S.khach || coKhach()) { boKhach(); B.ra(); }
   B.emit("cong", "mo");
   const ma = B.maTuThu(u.email);
   if (ma) {
@@ -779,6 +802,7 @@ async function onAuth(u) {
     B.users.put(u.uid, S.profile);
     const ban = await F.getDoc(F.doc(F.db, "biCam", u.uid)).catch(() => null); S.banned = !!(ban && ban.exists());
     const local = {}; for (const k in DEFS) local[k] = DEFS[k].norm(lget(k));
+    if (thu) for (const k in thu) if (k in local && k !== "album" && JSON.stringify(thu[k]) !== JSON.stringify(DEFS[k].norm())) local[k] = DEFS[k].norm(thu[k]);
     const missing = [];
     await Promise.all(Object.keys(DEFS).map(async k => {
       const d = await F.getDoc(F.doc(F.db, DEFS[k].cloudPath(u.uid))).catch(() => null);
@@ -788,17 +812,17 @@ async function onAuth(u) {
     if (!B.data.hoSo.ten && S.profile.ten) B.data.hoSo.ten = S.profile.ten;
     if (S.profile.ma && B.data.nc && !B.data.nc.ma) { B.data.nc.ma = S.profile.ma; B.save("nc"); }
     renderMe(); $("bellBtn").hidden = false; subNoti();
-    B.hoiChuyen = missing.some(k => k !== "batDau") ? () => { B.hoiChuyen = null; offerMigrate(missing, local); } : null;
+    B.hoiChuyen = missing.some(k => k !== "batDau") ? () => { B.hoiChuyen = null; offerMigrate(missing, local, !!thu); } : null;
     B.emit("auth"); B.emit("data"); B.vao();
   } catch (e) { console.error(e); toast("Đăng nhập được nhưng chưa tải được dữ liệu. Kiểm tra quy tắc bảo mật Firestore."); B.emit("cong", "mang"); }
 }
-function offerMigrate(keys, local) {
+function offerMigrate(keys, local, tuKhach) {
   /* Ảnh album gắn với tệp nằm trong IndexedDB của máy này nên không chuyển được; nói rõ trước khi người dùng chọn. */
   const oLai = local.album && local.album.anh.length ? local.album.anh.length + " ảnh trong album" : "";
   keys = keys.filter(k => k !== "batDau" && k !== "album");
   const giuLai = oLai ? h("div", { class: "notice" }, h("p", { style: "margin:0" }, h("b", { text: "Không chuyển: " + oLai + ". " }), "Phần này vẫn nằm nguyên trong trình duyệt của máy này.")) : null;
   if (!keys.length) { if (oLai) toast("Đã đăng nhập. " + oLai[0].toUpperCase() + oLai.slice(1) + " ghi trước đó vẫn nằm trong trình duyệt của máy này.", 9000); return; }
-  const box = h("div", { class: "stack" }, h("p", { class: "hint", text: "Trình duyệt này đang có dữ liệu bạn ghi trước khi đăng nhập: bài tự ghi, thẻ ghi nhớ và các mục khác. Bạn có muốn đưa lên tài khoản không?" }), giuLai);
+  const box = h("div", { class: "stack" }, h("p", { class: "hint", text: tuKhach ? "Bạn có ghi vài thứ khi dùng tài khoản khách. Đưa vào tài khoản này để giữ lại không?" : "Trình duyệt này đang có dữ liệu bạn ghi trước khi đăng nhập: bài tự ghi, thẻ ghi nhớ và các mục khác. Bạn có muốn đưa lên tài khoản không?" }), giuLai);
   const go = h("button", { class: "btn", type: "button", text: "Đưa dữ liệu lên tài khoản" });
   go.onclick = async () => {
     go.disabled = true;
@@ -807,8 +831,8 @@ function offerMigrate(keys, local) {
     }
     m.close(); toast("Đã đưa dữ liệu lên tài khoản." + (oLai ? " Ảnh cũ vẫn nằm trong trình duyệt này." : "")); B.rerender();
   };
-  box.append(go, h("button", { class: "btn-soft", type: "button", text: "Để sau", onclick: () => m.close() }));
-  const m = B.modal("Dữ liệu trên máy này", box);
+  box.append(go, h("button", { class: "btn-soft", type: "button", text: tuKhach ? "Không cần, bỏ đi" : "Để sau", onclick: () => m.close() }));
+  const m = B.modal(tuKhach ? "Giữ lại phần vừa thử?" : "Dữ liệu trên máy này", box);
 }
 
 /* bộ nhớ đệm hồ sơ người dùng */
@@ -960,7 +984,7 @@ B.start = () => {
   initFirebase().then(ok => {
     if (ok) return; // từ đây onAuthStateChanged quyết định
     let thu = ""; try { thu = localStorage.getItem("sbm-xemthu"); } catch (e) {}
-    if (thu === "1") B.vao(); else B.emit("cong", "loi");
+    if (coKhach()) B.vaoKhach(); else if (thu === "1") B.vao(); else B.emit("cong", "loi");
   });
 };
 })();

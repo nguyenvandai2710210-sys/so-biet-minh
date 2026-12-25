@@ -16,7 +16,7 @@ const be = (k, cls) => h("img", { class: "be " + (cls || ""), src: "assets/anh/v
 const MAU = { xanh: ["Xanh trời", "#1679ab"], cham: ["Chàm", "#3d55e0"], tim: ["Tím", "#7b46c4"], hong: ["Hồng", "#c2347a"], son: ["Đỏ son", "#cf4127"], cam: ["Cam đất", "#b45309"], co: ["Xanh cỏ", "#1f7a48"], dem: ["Xanh đêm", "#2b3a74"] };
 
 /* ---------- trạng thái ---------- */
-const T = { ds: [], dd: null, mo: null, root: null, c: null, tin: [], gioiHan: TRANG_TIN, huy: null, ls: {}, ghi: new Map(), ghiHuy: new Map(), ten: {}, daVaoDD: false, tl: null, tt: true, nho: new Map() };
+const T = { ds: [], dd: null, mo: null, root: null, c: null, tin: [], gioiHan: TRANG_TIN, huy: null, ls: {}, ghi: new Map(), ghiHuy: new Map(), ten: {}, tl: null, tt: true, nho: new Map() };
 const tenCua = uid => { if (!(uid in T.ten)) { T.ten[uid] = ""; B.users.get(uid).then(p => { T.ten[uid] = (p && p.ten) || "Người dùng"; }); } return T.ten[uid]; };
 const nguoiKia = c => c.members.find(x => x !== S.uid) || S.uid;
 const tim = id => T.ds.find(x => x.id === id);
@@ -36,7 +36,7 @@ const mocGio = t => { const d = new Date(t), n = Math.round((new Date().setHours
 /* ---------- theo dõi ---------- */
 B.on("auth", () => {
   T.ghiHuy.forEach(u => { try { u(); } catch (e) {} });
-  Object.assign(T, { ds: [], dd: null, mo: null, tin: [], huy: null, ls: {}, ghi: new Map(), ghiHuy: new Map(), daVaoDD: false, tl: null, root: null, c: null, nho: new Map() });
+  Object.assign(T, { ds: [], dd: null, mo: null, tin: [], huy: null, ls: {}, ghi: new Map(), ghiHuy: new Map(), tl: null, root: null, c: null, nho: new Map() });
   document.body.classList.remove("trong-chat");
   if (!cloud()) return;
   const f = F();
@@ -69,18 +69,23 @@ function hien(root) {
     root.replaceChildren(c.khung);
   }
   datCao(); theoDoiGhi(); veGhi(); veDanhSach();
-  if (S.tu === "ban-be") { S.tu = ""; if (!hep.matches) moChat(T.mo || DD); them("ban"); }
-  else if (S.tu === "dien-dan" || !T.daVaoDD) { S.tu = ""; T.daVaoDD = true; moChat(T.mo || DD, hep.matches); }
-  else if (T.mo) moChat(T.mo); else if (!hep.matches) moChat(DD);
+  /* mới vào thì chỉ thấy danh sách và khung trống, tự chọn đoạn chat; chỉ mở sẵn khi được dẫn tới một đoạn cụ thể */
+  const tu = S.tu; S.tu = "";
+  if (tu === "dien-dan") moChat(DD, hep.matches); else if (T.mo) moChat(T.mo, hep.matches); else veChuaChon();
+  if (tu === "ban-be") them("ban");
 }
 /* khung ba cột cao vừa phần màn hình còn lại dưới thanh điều hướng */
 const datCao = () => { if (T.c && S.view === "tin-nhan" && !hep.matches) T.c.khung.style.setProperty("--tren", Math.round(T.c.khung.getBoundingClientRect().top + scrollY) + "px"); };
 addEventListener("resize", datCao);
-B.view("tin-nhan", { show: hien, hide() { if (T.huy) { T.huy(); T.huy = null; } dongMenu(); document.body.classList.remove("trong-chat"); } });
+B.view("tin-nhan", { show: hien, hide() { if (T.huy) { T.huy(); T.huy = null; } T.mo = null; T.tl = null; dongMenu(); document.body.classList.remove("trong-chat"); if (T.c) T.c.khung.classList.remove("mo", "xem-tt"); } });
+function veChuaChon() {
+  const c = T.c; c.khung.classList.add("chua"); c.khung.classList.remove("mo", "xem-tt"); c.dau = null; c.tins = null; c.sig = "";
+  c.chat.replaceChildren(h("div", { class: "tn-chua" }, icon("chat"), h("h3", { text: "Tin nhắn của bạn" }), h("p", { text: "Chọn một đoạn chat bên trái, hoặc nhắn cho một người mới." }), h("button", { class: "btn", type: "button", text: "Kết bạn, tạo nhóm", onclick: () => them("ban") })));
+}
 /* điện thoại: mở đoạn chat là phủ cả màn hình; nút quay lại của máy cũng đưa về danh sách */
 function dong() {
   if (T.huy) { T.huy(); T.huy = null; } T.mo = null; T.tl = null; dongMenu(); document.body.classList.remove("trong-chat");
-  if (T.c) { T.c.khung.classList.remove("mo", "xem-tt"); if (!hep.matches) moChat(DD); else veDanhSach(); }
+  if (T.c) { veChuaChon(); veDanhSach(); }
 }
 const quayLai = () => { if (history.state && history.state.tn) history.back(); else dong(); };
 addEventListener("popstate", e => { if (S.view === "tin-nhan" && T.mo && hep.matches && !(e.state && e.state.tn)) dong(); });
@@ -149,7 +154,7 @@ function xemGhi(u) {
 function moChat(id, day) {
   if (!T.c) return; const c = T.c, doi = T.mo !== id;
   if (doi || !T.huy) { if (T.huy) T.huy(); T.huy = null; T.tin = []; T.nho.clear(); T.gioiHan = TRANG_TIN; T.tl = null; T.cu = 0; T.mo = id; veKhungChat(id); nghe(id); }
-  c.khung.classList.add("mo"); c.khung.classList.remove("xem-tt");
+  c.khung.classList.add("mo"); c.khung.classList.remove("xem-tt", "chua");
   if (hep.matches) { document.body.classList.add("trong-chat"); if (day && !(history.state && history.state.tn)) history.pushState({ tn: 1 }, ""); }
   capNhatChat(); veDanhSach(); danhDau();
 }
@@ -380,7 +385,7 @@ function doiNhom(x) {
 }
 
 /* mở đoạn chat riêng với một người bạn (tạo nếu chưa có) */
-const choMo = async id => { for (let i = 0; i < 40 && !tim(id); i++) await new Promise(r => setTimeout(r, 100)); T.daVaoDD = true; if (S.view !== "tin-nhan") { T.mo = id; B.go("tin-nhan"); } else moChat(id, hep.matches); return id; };
+const choMo = async id => { for (let i = 0; i < 40 && !tim(id); i++) await new Promise(r => setTimeout(r, 100)); if (S.view !== "tin-nhan") { T.mo = id; B.go("tin-nhan"); } else moChat(id, hep.matches); return id; };
 B.openDirect = async uid => {
   if (!cloud()) return ""; const f = F(), id = "d_" + (S.uid < uid ? S.uid + "_" + uid : uid + "_" + S.uid);
   if (!tim(id)) { try { await f.setDoc(refHT(id), { members: [S.uid, uid].sort(), loai: "rieng", taoBoi: S.uid, capNhat: Date.now(), daDoc: {} }); } catch (e) { console.error(e); toast("Chưa mở được đoạn chat."); return ""; } }

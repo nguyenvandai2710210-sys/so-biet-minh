@@ -57,6 +57,16 @@ function xepCanh() {
   C.troi.style.cssText = ngang ? `width:${d}px;left:${the.left + the.width * .5}px;top:${Math.max(8, tr - d * .8)}px` : `width:${d}px;right:12px;top:${H * .34}px`;
   C.may.style.cssText = `width:${ngang ? Math.min(200, W * .14) : 84}px;left:${ngang ? W * .035 : 12}px;top:${H * (ngang ? .37 : .33)}px`;
 }
+/* cảnh làm biểu đồ: bóng cao bằng mức chắc chắn, người cao bằng tỉ lệ đúng, cùng một thang 0–100%. Chỉ đổi biến CSS nên chạy êm. */
+B.canhDo = host => {
+  const vach = [0, 50, 100].map(p => h("div", { class: "cd-vach" + (p === 50 ? " doan" : ""), style: "--p:" + p / 100 }, h("span", { text: p === 50 ? "50% đoán mò" : p + "%" })));
+  const bong = h("div", { class: "cd-hinh cd-bong" }, ...ngayDem("", "bong")), nguoi = h("div", { class: "cd-hinh cd-nguoi" }, anh("", "nguoi"));
+  const nb = h("span", { class: "cd-nhan b" }), nn = h("span", { class: "cd-nhan n" }), e = h("div", { class: "cd", "aria-hidden": "true" }, ...vach, bong, nguoi, nb, nn);
+  const xep = () => { const W = host.clientWidth, H = host.clientHeight; if (!W || !H) return; const san = H * .86, cao = san - Math.max(H * .1, 26), rong = Math.min(W, 640), giua = W / 2 + rong * .04;
+    e.style.setProperty("--san", san + "px"); e.style.setProperty("--cao", cao + "px"); datNguoi(bong, giua + Math.min(rong * .11, cao * .2), san, cao); datNguoi(nguoi, giua - Math.min(rong * .2, cao * .34), san, cao); e.style.setProperty("--xb", giua + Math.min(rong * .11, cao * .2) + "px"); e.style.setProperty("--xn", giua - Math.min(rong * .2, cao * .34) + "px"); };
+  host.append(e); new ResizeObserver(xep).observe(host); xep();
+  return { dat(b, n, tb, tn, nhanh) { e.classList.toggle("nhanh", !!nhanh); e.style.setProperty("--b", b); e.style.setProperty("--n", n); nb.textContent = tb || ""; nn.textContent = tn || ""; } };
+};
 /* bản nhỏ ở trang chủ: bóng cao thấp theo độ lệch tự tin của chính bạn */
 B.canhNho = g => {
   const k = g == null ? 1.9 : clamp(1 + g * .42, .55, 2.1), cao = 104, san = 224, fx = 118, e = h("div", { class: "nho", "aria-hidden": "true" }), bong = h("div", { class: "n-bong" }, ...ngayDem("", "bong")), nguoi = anh("", "nguoi");
@@ -98,7 +108,7 @@ function veDangNhap() {
     catch (er) { ban = false; nut.disabled = false; msg(loi, loiTu(er), "err"); if (er && er.code === "auth/email-already-in-use") che = "moi"; }
   };
   t.replaceChildren(h("h2", { text: moi ? "Kích hoạt mã" : "Đăng nhập" }), h("p", { class: "cong-phu", text: moi ? "Lần đầu dùng sổ: gõ mã thầy cô phát rồi tự đặt mật khẩu." : "Dùng mã học sinh thầy cô đã phát cho bạn." }), f,
-    h("div", { class: "cong-hoac", text: "hoặc" }), h("button", { type: "button", class: "n3 trang", onclick: () => B.signIn() }, h("span", { class: "gg", html: B.GOOGLE }), "Đăng nhập bằng Google"),
+    h("div", { class: "cong-hoac", text: "hoặc" }), h("button", { type: "button", class: "n3 trang", onclick: () => B.signIn() }, h("span", { class: "gg", html: B.GOOGLE }), "Đăng nhập bằng Google"), nutKhach(), h("p", { class: "cong-khach", text: "Khách xem và thử được, nhưng không lưu lại gì." }),
     h("p", { class: "cong-doi" }, moi ? "Đã có mật khẩu? " : "Lần đầu dùng mã? ", h("button", { type: "button", class: "btn-link", text: moi ? "Đăng nhập" : "Kích hoạt mã", onclick: () => { che = moi ? "vao" : "moi"; veDangNhap(); $("congThe").querySelector("input").focus(); } })),
     h("p", { class: "cong-chan" }, h("button", { type: "button", class: "btn-link", text: "Về đề tài", onclick: veDeTai })));
   if (S.loiCong) { msg(loi, S.loiCong, "err"); S.loiCong = ""; }
@@ -120,7 +130,7 @@ function veCho(tieu, phu, nut, quay) {
   $("congThe").replaceChildren(h("div", { class: "cong-cho" }, quay ? h("i", { class: "quay", "aria-hidden": "true" }) : null, h("h2", { text: tieu }), phu ? h("p", { class: "cong-phu", text: phu }) : null, ...(nut || []))); xepCanh();
 }
 const taiLai = () => h("button", { type: "button", class: "n3 xanh", text: "Thử lại", onclick: () => location.reload() });
-const xemThu = () => h("button", { type: "button", class: "n3 trang", text: "Xem thử", onclick: () => { try { localStorage.setItem("sbm-xemthu", "1"); } catch (e) {} B.vao(); } });
+const nutKhach = () => h("button", { type: "button", class: "n3 khach", text: "Vào bằng tài khoản khách", onclick: () => B.vaoKhach() });
 let hen = 0;
 B.on("cong", tt => {
   dungCanh(); clearTimeout(hen); ban = false;
@@ -130,7 +140,7 @@ B.on("cong", tt => {
   else if (tt === "mang") veCho("Chưa mở được sổ", "Kiểm tra mạng rồi thử lại nhé.", [taiLai()]);
   else {
     const coCH = window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.apiKey && !/DIEN_/.test(window.FIREBASE_CONFIG.apiKey) && !window.claude;
-    veCho(coCH ? "Chưa kết nối được" : "Bản xem thử", coCH ? "Trang chưa liên lạc được với máy chủ đăng nhập. Kiểm tra mạng rồi thử lại." : "Bản này không nối máy chủ nên không có đăng nhập và tin nhắn. Những gì bạn ghi chỉ nằm trong trình duyệt này.", coCH ? [taiLai()] : [xemThu()]);
+    veCho(coCH ? "Chưa kết nối được" : "Bản xem thử", coCH ? "Trang chưa liên lạc được với máy chủ đăng nhập. Kiểm tra mạng rồi thử lại." : "Bản này không nối máy chủ nên không có đăng nhập và tin nhắn. Những gì bạn ghi chỉ nằm trong trình duyệt này.", coCH ? [taiLai(), nutKhach()] : [nutKhach()]);
   }
 });
 B.on("vao", () => { clearTimeout(hen); che = "vao"; });

@@ -42,9 +42,27 @@ const MH = (() => {
   const m = []; for (let i = 0; i < 3; i++) m.push(X[i], U[i], -F[i]); return m;
 })();
 
-/* ---------- âm thanh tổng hợp ---------- */
+/* ---------- âm thanh ----------
+   Tám đoạn trong assets/am/ tự dựng cho trang này (nhiều lớp trầm, nổ, gió, vang và hợp âm). Chưa tải kịp thì dùng bản tổng hợp gọn ở dưới. */
 let AC = null;
+const AM = { nap: .55, phong: 1, toi: .62, roi: .8, va: 1, bay: .62, sang: .85, tua: .34 }, amBuf = {}, amChay = new Set(); let amTai = null;
+const CU = { toi: "shine", roi: "fall", va: "boom", bay: "whoosh", sang: "shine", tua: "whoosh" };
+const taiAm = () => amTai || (amTai = Promise.all(Object.keys(AM).map(async k => { try {
+  const r = await fetch("assets/am/" + k + ".mp3?v=1"); if (!r.ok) return; const O = window.OfflineAudioContext || window.webkitOfflineAudioContext, d = await r.arrayBuffer();
+  amBuf[k] = await new Promise((ok, no) => { const p = new O(2, 1, 44100).decodeAudioData(d, ok, no); if (p && p.catch) p.catch(no); });
+} catch (e) {} })));
+const tatAm = s => { for (const g of amChay) { const t = AC.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + s); } };
 function sfx(kind) {
+  if (amBuf[kind]) try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume();
+    const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = amBuf[kind]; g.gain.value = AM[kind]; s.connect(g);
+    if (!AC._ra) { const c = AC._ra = AC.createDynamicsCompressor(); c.threshold.value = -3; c.knee.value = 2; c.ratio.value = 12; c.attack.value = .002; c.release.value = .18; c.connect(AC.destination); }
+    g.connect(AC._ra); amChay.add(g); s.onended = () => { amChay.delete(g); g.disconnect(); }; s.start(); return;
+  } catch (e) {}
+  sfxGon(CU[kind] || kind);
+}
+window.sbmAm = { tai: taiAm, phat: sfx, co: k => !!amBuf[k] };
+function sfxGon(kind) {
   try {
     AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume();
     const t = AC.currentTime, out = AC.createGain(); out.gain.value = .34; out.connect(AC.destination);
@@ -592,7 +610,7 @@ function dungCanh(host, api, cv, may, nhe) {
     const D = huongSao(w), gD = gocCua(D), nt = 1.75, dur = 2.25, ta = nt + dur, total = ta + 4.3, p0 = [.45 + gD[0] * 1.6, .25, -7.6], c = mauCua(w), bm = c === M_GAP ? DO : LAM;
     const P = { p0, p1: V.add(p0, V.add(V.mul(D, 210), [0, 46, 0])), p2: V.mul(D, 3800), t0: nt, dur, pow: 2.25 }, sang = c === M_GAP ? [2.4, 1.05, .5] : [1.0, 1.55, 2.6];
     return {
-      w, total, am: [[.1, "nap"], [nt, "phong"], [ta - .05, "shine"]], an: T => T < ta,
+      w, total, am: [[.05, "nap"], [nt, "phong"], [ta - .02, "toi"]], an: T => T < ta,
       cap: T => T > .25 && T < nt + .1 ? `“${escapeHtml(w.noiDung)}”` : T > ta + .7 && T < total - .5 ? `Vì sao của bạn đã ở trên trời.<small>Nó sẽ sáng ở đó cho tới khi bạn làm được.</small>` : "",
       ve(T, R) {
         const n = R.n, x = T - nt, ch = seg(T, .12, nt), y = T - ta, pb = duong(P, T);
@@ -645,7 +663,7 @@ function dungCanh(host, api, cv, may, nhe) {
     const D = huongSao(w), gD = gocCua(D), nt = 1.7, dur = 3.0, ta = nt + dur, total = ta + 7.6, yi = clamp(gD[0] > 0 ? gD[0] - .62 : gD[0] + .62, -.42, .42), I = V.mul(huong(yi, .012), 5200); I[1] = 130;
     const s0 = V.mul(D, 5600), P = { p0: s0, p1: V.add(V.mix(s0, I, .5), [0, 420, 0]), p2: I, t0: nt, dur, pow: 1.55 }, loi = pick(api.roi);
     return {
-      w, total, am: [[nt - .2, "fall"], [ta + .35, "boom"]], an: () => true,
+      w, total, am: [[ta - 3.3, "roi"], [ta, "va"]], an: () => true,
       cap: T => T > ta + 2.9 && T < total - .4 ? `“${escapeHtml(w.noiDung)}” chưa kịp thành hiện thực.<small>${escapeHtml(loi)}</small>` : "",
       ve(T, R) {
         const n = R.n, x = T - nt, y = T - ta, a0 = eIO(T / nt), g0 = gocCua(R.f), pb = duong(P, T);
@@ -688,7 +706,7 @@ function dungCanh(host, api, cv, may, nhe) {
     const PA = { p0: V.mul(D, 3600), p1: V.add(V.mul(D, 5200), [0, 600, 0]), p2: V.add(V.mul(D, 15000), [0, 4000, 0]), t0: a1, dur: 2.0, pow: 2.4 };
     const sao = (R, p, s, a) => { hat(R, p, 1, [2.2, 1.7, .95], a, s, 0, R.T * .8, 1); hat(R, p, 1, VANG[1], a * .7, s * 1.5, 3, 0, 1); hat(R, p, 1, [2, 1.5, .8], a * .55, s * 2.1, 2, 0, 1); };
     return {
-      w, total, am: [[.1, "shine"], [a1 - .1, "phong"], [a2, "whoosh"], [b2 - .2, "whoosh"], [c2 - .2, "whoosh"], [d2 + .55, "shine"]], an: T => T < d2 + .6, truoc: taiHTinh,
+      w, total, am: [[.02, "nap"], [a1, "phong"], [a2, "bay"], [b2 - .1, "bay"], [c2 - .1, "bay"], [d2 + .05, "sang"]], an: T => T < d2 + .6, truoc: taiHTinh,
       cap: T => T > .3 && T < a1 ? `“${escapeHtml(w.noiDung)}”` : T > d2 + 1.5 && T < total - .4 ? `Bạn đã làm được: “${escapeHtml(w.noiDung)}”<small>${escapeHtml(loi)}</small>` : "",
       ve(T, R) {
         const n = R.n, cat = [a2, b2, c2, d2]; let loe = 0; for (const c of cat) loe += .95 * Math.exp(-Math.abs(T - c) * (T < c ? 9 : 5)); R.fl = loe; R.flc = [1.05, .95, .80];
@@ -774,7 +792,7 @@ function dungCanh(host, api, cv, may, nhe) {
     const r = host.getBoundingClientRect(); ov = document.createElement("div"); ov.className = "sky-cine"; ov.style.cssText = `top:${r.top}px;left:${r.left}px;width:${r.width}px;height:${r.height}px`;
     const top = document.createElement("i"), bot = document.createElement("i"), cap = document.createElement("div"), skip = document.createElement("button"); top.className = "bar top"; bot.className = "bar bot"; cap.className = "cine-cap"; cap.setAttribute("role", "status"); skip.type = "button"; skip.className = "cine-skip"; skip.textContent = "Bỏ qua";
     ov.append(cv, top, bot, cap, skip); document.body.append(ov); document.documentElement.classList.add("cine-open"); ov._ = { top, bot, cap }; yawU *= .0; vYaw = 0; mx = my = tmx = tmy = 0; doCo();
-    skip.onclick = () => { if (phim) phim.T = Math.max(phim.T, phim.total - .8); }; ov.key = e => { if (e.key === "Escape") skip.onclick(); }; document.addEventListener("keydown", ov.key); const o = ov; o.offsetWidth; o.classList.add("full"); skip.focus({ preventScroll: true });
+    skip.onclick = () => { if (AC) tatAm(.35); if (phim) phim.T = Math.max(phim.T, phim.total - .8); }; ov.key = e => { if (e.key === "Escape") skip.onclick(); }; document.addEventListener("keydown", ov.key); const o = ov; o.offsetWidth; o.classList.add("full"); skip.focus({ preventScroll: true });
   }
   function theoPhim() {
     const T = phim.T, { top, bot, cap } = ov._, r = ov.getBoundingClientRect(); cv.style.transform = `translate(${-r.left}px,${-r.top}px)`;
@@ -800,13 +818,13 @@ function dungCanh(host, api, cv, may, nhe) {
   const co = id => phim && phim.w.id === id || cho.some(j => j.w.id === id);
 
   const ctrl = {
-    start() { if (running) return; running = true; if (reduce) { doCo(); setTimeout(veTinh, 60); choLenh(); return; } last = performance.now(); raf = requestAnimationFrame(vong); },
+    start() { if (running) return; running = true; taiAm(); if (reduce) { doCo(); setTimeout(veTinh, 60); choLenh(); return; } last = performance.now(); raf = requestAnimationFrame(vong); },
     stop() { running = false; cancelAnimationFrame(raf); raf = 0; tip.classList.remove("show"); },
     sync() { if (reduce) veTinh(); },
     rise(id) { const w = api.wishes().find(x => x.id === id); if (!w || co(id)) return; giu.add(id); cho.push({ kind: "rise", w }); danhThuc(); choLenh(); if (phim || cho.length) { nghi && danhThuc(); if (!trongKhung && running && !ov && !reduce) choiTiep(), raf || (last = performance.now(), raf = requestAnimationFrame(vong)); } },
     succeed(w) { if (!co(w.id)) { cho.push({ kind: "good", w }); giu.add(w.id); taiHTinh(); } goi(); },
     fail(w) { if (!co(w.id)) { giu.add(w.id); cho.push({ kind: "fail", w }); } goi(); },
-    lapse() { if (phim || reduce) return false; lapse = 0; host.classList.add("dang-tua"); sfx("whoosh"); danhThuc(); return true; },
+    lapse() { if (phim || reduce) return false; lapse = 0; host.classList.add("dang-tua"); sfx("tua"); danhThuc(); return true; },
     get busy() { return !!phim; },
     // dành cho kiểm thử: vẽ đúng một khung ở giây T của một đoạn phim
     _xem(kind, w, T, tt) { ctrl.stop(); if (tt != null) t = tt; if (coMw) mwA = 1; if (kind === "nen") { phim = null; khungHinh(0); return C0; } if (kind === "tua") { phim = null; lapse = T; khungHinh(0); lapse = null; return; } const p = (kind === "rise" ? phimPhong : kind === "fail" ? phimRoi : phimThanh)(w); p.T = T; p.D = huongSao(w); giu.add(w.id); phim = p; khungHinh(0); phim = null; giu.delete(w.id); }, _sanSang: () => coMw && coNui, _hTinh: taiHTinh, get _chat() { return chat; }

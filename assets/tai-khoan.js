@@ -81,7 +81,7 @@ function setShow(root) {
   /* dữ liệu */
   const dataMsg = h("p", { class: "msg" });
   main.append(card("s-dl", "Dữ liệu của bạn",
-    h("p", { class: "hint", text: cloud() ? "Dữ liệu đang được đồng bộ với tài khoản của bạn." : "Dữ liệu đang được lưu trong trình duyệt này. Xoá dữ liệu trình duyệt sẽ làm mất dữ liệu, hãy xuất tệp sao lưu thường xuyên." }),
+    h("p", { class: "hint", text: cloud() ? "Dữ liệu đang được đồng bộ với tài khoản của bạn." : S.khach ? "Bạn đang dùng tài khoản khách nên chưa có gì được lưu. Đăng nhập bằng Google để giữ lại." : "Dữ liệu đang được lưu trong trình duyệt này. Xoá dữ liệu trình duyệt sẽ làm mất dữ liệu, hãy xuất tệp sao lưu thường xuyên." }),
     h("div", { class: "chips", style: "gap:10px" },
       h("button", { class: "btn-soft", type: "button", text: "Xuất toàn bộ dữ liệu", onclick: () => B.saveFile("so-biet-minh-sao-luu-" + B.todayKey() + ".json", JSON.stringify({ loai: "so-biet-minh-sao-luu", phienBan: 2, luc: Date.now(), data: B.data }, null, 1), "application/json") }),
       h("label", { class: "btn-soft", style: "position:relative;overflow:hidden;flex-direction:row;color:var(--link);font-size:15px" }, "Khôi phục từ tệp sao lưu", h("input", { type: "file", accept: ".json,application/json", style: "position:absolute;inset:0;opacity:0;cursor:pointer", onchange: async e => {
@@ -89,7 +89,7 @@ function setShow(root) {
         try { const d = JSON.parse(await f.text()); if (!d || d.loai !== "so-biet-minh-sao-luu" || !d.data) throw 0; for (const k in d.data) if (k in B.data) { B.data[k] = d.data[k]; await B.save(k); } toast("Đã khôi phục dữ liệu. Trang sẽ tải lại."); setTimeout(() => location.reload(), 1200); }
         catch (er) { msg(dataMsg, "Tệp không đúng định dạng sao lưu của Sổ Biết Mình.", "err"); }
       } })),
-      !cloud() ? armed("Xoá dữ liệu trên máy này", "Xoá dữ liệu", () => { try { Object.keys(localStorage).filter(k => k.startsWith("sbm")).forEach(k => localStorage.removeItem(k)); indexedDB.deleteDatabase("so-biet-minh"); } catch (e) {} toast("Đã xoá. Trang sẽ tải lại."); setTimeout(() => location.reload(), 1000); }, "btn-soft") : null), dataMsg,
+      !cloud() && !S.khach ? armed("Xoá dữ liệu trên máy này", "Xoá dữ liệu", () => { try { Object.keys(localStorage).filter(k => k.startsWith("sbm")).forEach(k => localStorage.removeItem(k)); indexedDB.deleteDatabase("so-biet-minh"); } catch (e) {} toast("Đã xoá. Trang sẽ tải lại."); setTimeout(() => location.reload(), 1000); }, "btn-soft") : null), dataMsg,
     h("p", { class: "hint", text: "Nhật ký, ghi chú cảm xúc và chuỗi ngày của bản trước không còn trong sổ, nhưng dữ liệu bạn đã ghi vẫn được giữ. Bạn có thể tải về thành một tệp để đọc lại." }),
     h("div", null, h("button", { class: "btn-soft", type: "button", text: "Tải nhật ký và cảm xúc cũ", onclick: ev => { const b = ev.currentTarget; b.disabled = true; msg(dataMsg, "Đang gom dữ liệu…"); taiDuLieuCu().then(n => msg(dataMsg, n ? "Đã tải về " + n + " mục." : "Bạn chưa có nhật ký, cảm xúc hay chuỗi ngày cũ nào.", n ? "ok" : ""), () => msg(dataMsg, "Chưa tải được. Kiểm tra mạng rồi thử lại.", "err")).then(() => { b.disabled = false; }); } }))));
 

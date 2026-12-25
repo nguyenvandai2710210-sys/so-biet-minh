@@ -1,4 +1,4 @@
-# Hướng dẫn cài đặt Sổ Biết Mình 5.1
+# Hướng dẫn cài đặt Sổ Biết Mình 5.2
 
 Bộ file gồm:
 
@@ -18,7 +18,7 @@ Bộ file gồm:
 - `assets/doc-trang.js` – máy đọc ô tô tròn trên trang ghi, chạy ngay trên điện thoại, không gửi ảnh đi đâu
 - `assets/anh/so/` – ảnh nhỏ của chín bìa sổ và hai trang ruột
 - `assets/cong.js` – trang vào: cảnh cái bóng, ô đăng nhập và kích hoạt mã
-- `assets/chao.js` – hướng dẫn người mới với bé Mầm
+- `assets/chao.js` – hướng dẫn người mới: bảy câu đo xem mức chắc chắn có khớp với tỉ lệ đúng
 - `assets/tin-nhan.js` – Tin nhắn: diễn đàn trường, nhóm, bạn bè, cảm xúc 24 giờ
 - `assets/moi-5.css` – giao diện của trang vào, tin nhắn và hướng dẫn người mới
 - `assets/firebase-config.js` – **nơi dán cấu hình Firebase**
@@ -130,6 +130,14 @@ Một số nhà văn chưa có ảnh chân dung được phép dùng tự do tr�
 - Gói miễn phí của Firebase Hosting cho tải 10 GB mỗi tháng. Vượt mức thì địa chỉ chính tạm tắt đến đầu tháng sau, khi đó dùng địa chỉ dự phòng. Xem mức đã dùng ở Firebase → Hosting → Usage.
 - `firebase/cap-quyen.sh` đã chạy một lần trong Cloud Shell để cho phép kho này đăng trang; không cần chạy lại.
 - Dữ liệu gắn với tài khoản nên dùng chung ở cả hai địa chỉ.
+
+## Có gì mới ở 5.2
+
+- **Tài khoản khách**: trang đăng nhập có nút **Vào bằng tài khoản khách**. Khách xem và thử được trang, nhưng những gì ghi lại chỉ nằm trên trang đang mở. Dự đoán điểm nhận xu, ví xu, tin nhắn và kết bạn cần đăng nhập. Khách đăng nhập bằng Google thì được hỏi có giữ lại phần vừa thử không.
+- **Hướng dẫn người mới** làm lại thành một phép đo ngắn: bảy câu đúng hay sai, kéo một thanh để vừa trả lời vừa nói mình chắc đến đâu. Cái bóng cao theo mức chắc chắn, người cao theo tỉ lệ đúng. Câu hỏi nằm ở đầu `assets/chao.js`, sửa hoặc thay được.
+- **Tin nhắn**: vào là thấy danh sách bên trái và khung trống bên phải (điện thoại chỉ thấy danh sách), không mở thẳng diễn đàn nữa.
+- **Âm thanh ở Bầu trời ước mơ** dựng mới, tám tệp trong `assets/am/` (khoảng 460 KB, chỉ tải khi mở trang này). Âm thanh tự tổng hợp cho trang, không lấy từ nguồn nào.
+- Bản này không đổi quy tắc Firebase.
 
 ## Có gì mới ở 5.1
 

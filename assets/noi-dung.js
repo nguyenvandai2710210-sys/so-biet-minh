@@ -1,7 +1,7 @@
 /* Nội dung mặc định của Sổ Biết Mình.
    Quản trị viên có thể ghi đè từng danh sách trong trang Quản trị (khi đã kết nối Firebase). */
 window.ND = {
-  phienBan: "5.1",
+  phienBan: "5.2",
   email: "nguyenvandai2710210@gmail.com",
   trangChu: {
     dong1: "Bạn giỏi thật,",
