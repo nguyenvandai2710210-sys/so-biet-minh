@@ -1,4 +1,4 @@
-# Hướng dẫn cài đặt Sổ Biết Mình 5.0
+# Hướng dẫn cài đặt Sổ Biết Mình 5.1
 
 Bộ file gồm:
 
@@ -130,6 +130,16 @@ Một số nhà văn chưa có ảnh chân dung được phép dùng tự do tr�
 - Gói miễn phí của Firebase Hosting cho tải 10 GB mỗi tháng. Vượt mức thì địa chỉ chính tạm tắt đến đầu tháng sau, khi đó dùng địa chỉ dự phòng. Xem mức đã dùng ở Firebase → Hosting → Usage.
 - `firebase/cap-quyen.sh` đã chạy một lần trong Cloud Shell để cho phép kho này đăng trang; không cần chạy lại.
 - Dữ liệu gắn với tài khoản nên dùng chung ở cả hai địa chỉ.
+
+## Có gì mới ở 5.1
+
+Không phải dán lại quy tắc cho bản này. Công thức xu **không đổi**.
+
+- **"Dự đoán có lên xuống theo điểm thật không?"** ở trang Dự đoán điểm, hiện khi học sinh có từ 4 bài đủ T1 và điểm thật. Trang vẽ T1 cạnh điểm thật của 8 bài gần nhất và đếm số cặp bài đúng chiều.
+- **Cách đếm:** lấy từng cặp bài của cùng một học sinh có điểm thật hơn kém nhau từ 0,5 điểm. Bài được đoán cao hơn cũng là bài điểm cao hơn thì tính là đúng chiều; đoán bằng nhau thì không. Cần ít nhất 3 cặp. Đoán hú hoạ đúng khoảng một nửa, luôn ghi một mức thì bằng 0.
+- **Vì sao có:** luôn ghi 7 điểm cho mọi bài có thể được nhiều xu hơn đoán thật. Xu không cho thấy điều đó, còn chỉ số này thì có.
+- **Ngưỡng lời nhận xét** (từ 2/3 là "phần lớn là có", trên 1/2 là "chưa rõ", còn lại là "chưa") do nhóm tự đặt, chưa được kiểm chứng.
+- **Quản trị → Số liệu** có thêm một dòng về chỉ số này. Tệp CSV theo học sinh có thêm năm cột ở cuối.
 
 ## Có gì mới ở 5.0
 

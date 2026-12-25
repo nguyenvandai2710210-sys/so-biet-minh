@@ -1194,6 +1194,10 @@ html[data-nen="xuan"] #nenSway{opacity:.92;animation:sakura 16s cubic-bezier(.45
 .xu-legend span{display:inline-flex;align-items:center;gap:7px}
 .xu-legend i{display:inline-block;width:18px;height:4px;border-radius:2px}
 .xu-legend i.dash{height:0;border-top:2px dashed var(--muted);border-radius:0}
+.xu-lx p{margin:0}.xu-lx .ket{font-size:22px;font-weight:700;letter-spacing:-.01em}
+.xu-cap{display:flex;gap:3px;height:14px}.xu-cap i{border-radius:4px;min-width:6px}
+.xu-cap .dung,.xu-legend i.cap.dung{background:var(--c-ok)}.xu-cap .bang,.xu-legend i.cap.bang{background:var(--line2)}.xu-cap .nguoc,.xu-legend i.cap.nguoc{background:var(--c-over)}
+.xu-legend i.cap{width:12px;height:12px;border-radius:3px}
 .xu-legend i.vung{height:12px;background:color-mix(in srgb,var(--c-ok) 18%,transparent)}
 .xu-shop{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
 .xu-shop .item{background:var(--field);display:flex;flex-direction:column;gap:8px;align-items:flex-start;border-radius:var(--r-md);padding:20px}

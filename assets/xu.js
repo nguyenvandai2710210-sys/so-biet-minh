@@ -163,7 +163,21 @@ function wilcoxon(diffs) {
   return { n, wp, wm, z, p, exact, r: sdW ? Math.abs(dev / sdW) / Math.sqrt(n) : null };
 }
 function wilson(k, n) { if (!n) return null; const z = 1.96, p = k / n, dd = 1 + z * z / n, c = (p + z * z / (2 * n)) / dd, m = z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / dd; return [Math.max(0, c - m), Math.min(1, c + m)]; }
-X.stat = { mean, median, sd, ranks, spearman, wilcoxon, wilson, pearson, phi };
+/* Dự đoán có lên xuống theo điểm thật không: xét từng cặp bài của CÙNG một học sinh có điểm thật hơn kém nhau từ 0,5 điểm,
+   đếm số cặp mà bài được đoán cao hơn cũng là bài có điểm thật cao hơn. Đoán bằng nhau không được tính là đúng, nên ghi một mức
+   cho mọi bài thì tỉ lệ bằng 0 dù vẫn có thể nhận nhiều xu; đoán hú hoạ (không trùng mức) thì khoảng một nửa. Không dùng để tính xu. */
+const CAP_LECH = 0.5, CAP_BAI = 4, CAP_IT = 3;
+function capBai(list) {
+  const o = { n: list.length, cap: 0, dung: 0, bang: 0, nguoc: 0, tl: null };
+  for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+    const dt = list[i].th - list[j].th, dp = list[i].p - list[j].p;
+    if (Math.abs(dt) < CAP_LECH - 1e-9) continue;
+    o.cap++; if (Math.abs(dp) < 1e-9) o.bang++; else if (dp * dt > 0) o.dung++; else o.nguoc++;
+  }
+  if (o.n >= CAP_BAI && o.cap >= CAP_IT) o.tl = o.dung / o.cap;
+  return o;
+}
+X.stat = { capBai, mean, median, sd, ranks, spearman, wilcoxon, wilson, pearson, phi };
 const pct = (k, n) => n ? num(100 * k / n, 1) + "%" : "–";
 const pStr = p => p == null ? "–" : p < 0.001 ? "< 0,001" : num(p, 3);
 const yNghia = p => p == null ? "" : p < 0.05 ? "Khác biệt có ý nghĩa thống kê ở mức 5%" : "Chưa đủ bằng chứng ở mức 5%";
@@ -280,6 +294,42 @@ function bangTungCau(l, r) {
   return w;
 }
 
+/* Thẻ "Dự đoán có lên xuống theo điểm thật không?": 8 bài gần nhất, kèm các bài trước đó để thấy có khá lên không */
+const CAP_GAN = 8;
+function theLenXuong(rows) {
+  const all = rows.filter(x => x.b1 != null && x.tt !== "khongKhop").map(x => ({ p: x.r.t1.diem, th: x.th, T: x.T, mon: x.r.mon })), gan = all.slice(-CAP_GAN), k = capBai(gan);
+  const box = h("div", { class: "card stack xu-lx", id: "lenXuong" }, h("h3", { text: "Dự đoán có lên xuống theo điểm thật không?" }));
+  if (k.n < CAP_BAI) { box.append(h("p", { class: "hint", text: "Phần này hiện khi bạn có đủ " + CAP_BAI + " bài vừa có T1 vừa có điểm thật. Bạn đang có " + k.n + " bài." })); return box; }
+  const motMuc = gan.every(x => x.p === gan[0].p);
+  let ket, viec;
+  if (motMuc) { ket = "Bạn ghi " + num(gan[0].p) + " điểm cho cả " + k.n + " bài."; viec = "Ghi một mức cho mọi bài vẫn có thể được nhiều xu, nhưng không cho bạn biết bài nào mình sẽ làm tốt hơn. Lần tới, hãy nghĩ xem mình chuẩn bị bài này kỹ hơn hay kém hơn bài trước."; }
+  else if (k.tl == null) { ket = "Chưa so được."; viec = "Điểm thật các bài của bạn gần bằng nhau, nên chưa đủ cặp bài để so."; }
+  else if (k.tl >= 2 / 3 - 1e-9) { ket = "Phần lớn là có."; viec = "Bài bạn đoán cao hơn thường cũng là bài có điểm cao hơn. Bạn đang nhận ra được bài nào mình làm tốt hơn."; }
+  else if (k.tl > 0.5 + 1e-9) { ket = "Có, nhưng chưa rõ."; viec = "Trước khi ghi T1, hãy so với bài gần nhất: lần này mình tự làm được nhiều hơn hay ít hơn?"; }
+  else { ket = "Chưa."; viec = "Đoán hú hoạ cũng đúng chiều khoảng một nửa số cặp. Trước khi ghi T1, hãy tự làm một câu mà không xem lời giải, rồi dựa vào đó mà đoán."; }
+  box.append(h("p", { class: "ket", text: ket }), h("p", { text: viec }), bieuDoLenXuong(gan));
+  if (k.cap) {
+    const doan = [["dung", "Đúng chiều", k.dung], ["bang", "Đoán bằng nhau", k.bang], ["nguoc", "Ngược chiều", k.nguoc]];
+    box.append(h("div", { class: "xu-cap", role: "img", "aria-label": doan.map(d => d[1] + " " + d[2]).join(", ") + " trên " + k.cap + " cặp bài" }, ...doan.filter(d => d[2]).map(d => h("i", { class: d[0], style: "flex:" + d[2] }))),
+      h("div", { class: "xu-legend" }, ...doan.map(d => h("span", null, h("i", { class: "cap " + d[0] }), d[1] + ": " + d[2] + "/" + k.cap + " cặp"))));
+  }
+  const truoc = capBai(all.slice(0, -CAP_GAN));
+  if (truoc.tl != null && k.tl != null) box.append(h("p", { class: "hint", text: "Đúng chiều " + num(k.tl * 100, 0) + "% số cặp ở " + k.n + " bài gần nhất, so với " + num(truoc.tl * 100, 0) + "% ở " + truoc.n + " bài trước đó." }));
+  box.append(h("p", { class: "hint", text: "Cách đếm: lấy từng cặp bài có điểm thật hơn kém nhau từ 0,5 điểm trở lên, xem bài bạn đoán cao hơn có phải là bài điểm cao hơn không. Phần này không tính thành xu. Còn ít bài thì chỉ nên xem như gợi ý." }));
+  return box;
+}
+function bieuDoLenXuong(list) {
+  const W = B.chartW(640), H = 210, L = 34, R = 14, T = 14, Bt = 42;
+  const v = list.flatMap(x => [x.p, x.th]), lo = Math.max(0, Math.floor(Math.min(...v)) - (Math.min(...v) % 1 ? 0 : 1)), hi = Math.min(10, Math.ceil(Math.max(...v)) + (Math.max(...v) % 1 ? 0 : 1)), buoc = hi - lo > 6 ? 2 : 1;
+  const xx = i => L + 18 + i * (W - L - R - 36) / (list.length - 1), yy = d => T + (hi - d) * (H - T - Bt) / (hi - lo);
+  const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", style: "display:block", role: "img", "aria-label": "T1 và điểm thật qua " + list.length + " bài: " + list.map(x => monNgan(x.mon) + " đoán " + num(x.p) + ", thật " + num(x.th)).join("; ") });
+  for (let d = lo; d <= hi; d += buoc) svg.append(s("line", { x1: L, x2: W - R, y1: yy(d), y2: yy(d), class: "gl" }), s("text", { x: L - 8, y: yy(d) + 4, "text-anchor": "end" }, String(d)));
+  const ve = (k, col, dash) => { svg.append(s("path", { d: list.map((x, i) => (i ? "L" : "M") + xx(i).toFixed(1) + " " + yy(x[k]).toFixed(1)).join(""), fill: "none", stroke: col, "stroke-width": 2.5, "stroke-dasharray": dash ? "5 5" : null, "stroke-linejoin": "round" })); list.forEach((x, i) => svg.append(s("circle", { cx: xx(i), cy: yy(x[k]), r: 4.5, fill: dash ? "var(--surface)" : col, stroke: col, "stroke-width": 2 }))); };
+  ve("th", "var(--muted)", true); ve("p", "var(--c-main)");
+  const thua = (W - L - R - 36) / (list.length - 1) < 46; /* màn hình hẹp: chỉ ghi ngày cách một bài, kẻo chữ chồng nhau */
+  list.forEach((x, i) => svg.append(s("text", { x: xx(i), y: H - 22, "text-anchor": "middle" }, thua && (list.length - 1 - i) % 2 ? "" : ngayNgan(x.T)), s("text", { x: xx(i), y: H - 6, "text-anchor": "middle", class: "xu-ch-s" }, monNgan(x.mon))));
+  return h("div", { class: "chart xu-ch" }, svg, h("div", { class: "xu-legend" }, h("span", null, h("i", { style: "background:var(--c-main)" }), "Bạn đoán (T1)"), h("span", null, h("i", { class: "dash" }), "Điểm thật")));
+}
 /* Biểu đồ đường độ lệch theo thời gian: dương là đoán cao hơn điểm thật */
 const MON_NGAN = { "Ngữ văn": "Văn", "Vật lí": "Lí", "Hoá học": "Hoá", "Hóa học": "Hoá", "Sinh học": "Sinh", "Lịch sử": "Sử", "Địa lí": "Địa", "Tiếng Anh": "Anh", "Tin học": "Tin", "Công nghệ": "CN" };
 const monNgan = m => MON_NGAN[m] || (m || "").split(" ")[0];
@@ -363,6 +413,7 @@ function ddDraw(body) {
 
   /* Biểu đồ và kết quả */
   body.append(h("div", { class: "card stack" }, h("h3", { text: "Độ lệch qua từng bài" }), h("p", { class: "hint", text: "Điểm trên đường 0 là đoán cao hơn điểm thật, dưới đường 0 là đoán thấp hơn. Dải màu nhạt là vùng ±0,5 điểm, được coi như đoán đúng." }), bieuDoLech(kq.rows)));
+  body.append(theLenXuong(kq.rows));
   const coDiem = kq.rows.filter(x => x.th != null).reverse();
   const c3 = h("div", { class: "card stack" }, h("div", { class: "card-head", style: "margin:0" }, h("h3", { text: "Soi sau · kết quả từng bài" }), h("a", { href: "#vi-xu", text: "Xem ví xu ›" })));
   if (!coDiem.length) c3.append(h("p", { class: "hint", text: "Chưa có bài nào có điểm thật." }));
@@ -762,6 +813,9 @@ function soLieu(box, recsAll, lichAll, opts) {
     const by2 = new Map(); for (const r of T12) { if (!by2.has(r.uid)) by2.set(r.uid, []); by2.get(r.uid).push(Math.abs(r.t1.diem - r.thuc.diem) - Math.abs(r.t2.diem - r.thuc.diem)); }
     const wx2 = wilcoxon([...by2.values()].map(mean));
     const sp = spearman(T1.map(r => r.t1.chacChan), a1);
+    /* từng học sinh có phân biệt được bài làm tốt với bài làm chưa tốt không */
+    const lx = [...by.values()].map(l => capBai(l.map(r => ({ p: r.t1.diem, th: r.thuc.diem })))).filter(x => x.tl != null), lxT = lx.map(x => x.tl);
+    const motMuc = [...by.values()].filter(l => l.length >= CAP_BAI && l.every(r => r.t1.diem === l[0].t1.diem)).length;
     const daDC = R.filter(r => ["khop", "khongKhop"].includes(r.doiChieu || "")), kk = daDC.filter(r => r.doiChieu === "khongKhop").length;
     out.append(h("div", { class: "tiles4" }, tile("Bản ghi T1 có điểm thật", String(T1.length), hs.size + " học sinh"), tile("Thiên lệch T1 trung bình", signed(mean(b1)), "dương là đoán cao hơn điểm thật", mean(b1) > NGUONG ? "over" : ""),
       tile("Tỷ lệ quá tự tin", pct(k, b1.length), "thiên lệch > 0,5 · thử nghiệm 15 phút: 62,3% (43/69)"), tile("Độ lệch tuyệt đối", num(mean(a1)), "trung bình |T1 − điểm thật|")));
@@ -770,6 +824,7 @@ function soLieu(box, recsAll, lichAll, opts) {
       ["Độ lệch tuyệt đối", "TB " + num(mean(a1)) + " · trung vị " + num(median(a1)), "Đoán chính xác đến đâu, không kể hướng."],
       ["Tỷ lệ quá tự tin (thiên lệch > 0,5)", k + "/" + b1.length + " = " + pct(k, b1.length) + (ci ? " (KTC 95%: " + num(ci[0] * 100, 1) + "–" + num(ci[1] * 100, 1) + "%)" : ""), "So với 62,3% (43/69) ở thử nghiệm 15 phút của đề tài, đo trên một bài đọc hiểu ở hai lớp 10. Bài và lớp khác nhau nên chỉ so hướng và độ lớn."],
       ["Tỷ lệ đoán thấp (thiên lệch < −0,5)", kt + "/" + b1.length + " = " + pct(kt, b1.length), ""],
+      ["Dự đoán có lên xuống theo điểm thật không (T1, trong từng học sinh)", lx.length ? "Đúng chiều: trung vị " + num(median(lxT) * 100, 0) + "% số cặp bài · " + lx.length + " học sinh · " + lxT.filter(v => v <= 0.5).length + " học sinh từ 50% trở xuống · " + motMuc + " học sinh ghi một mức cho mọi bài" : "Cần học sinh có ít nhất " + CAP_BAI + " bài đủ T1 và điểm thật", "Cặp bài của cùng một học sinh có điểm thật hơn kém từ 0,5. Đoán hú hoạ đúng khoảng 50%, luôn ghi một mức thì 0%. Đọc cùng thiên lệch: thiên lệch giảm mà tỉ lệ này không tăng thì dự đoán chỉ bị kéo xuống."],
       ["Mức tự điều chỉnh |d1| − |d2|", T12.length ? "TB " + signed(mean(dd)) + " trên " + T12.length + " bản ghi · Wilcoxon theo học sinh: n = " + wx2.n + ", p = " + pStr(wx2.p) : "Chưa có bản ghi có cả T1, T2", T12.length ? "Dương là làm bài xong đoán sát hơn. " + yNghia(wx2.p) : ""],
       ["Spearman (mức chắc chắn, độ lệch tuyệt đối)", sp.r == null ? "Cần ít nhất 3 bản ghi" : "ρ = " + num(sp.r, 3) + " · p = " + pStr(sp.p) + " · n = " + sp.n, sp.r == null ? "" : sp.r > 0 ? "Càng chắc càng lệch nhiều là dấu hiệu quá chắc chắn. " + yNghia(sp.p) : "Không thấy dấu hiệu càng chắc càng lệch. " + yNghia(sp.p)],
       ["Wilcoxon cho cặp: T1 so với điểm thật (trung bình theo học sinh)", wx.n ? "n = " + wx.n + " học sinh · W+ = " + num(wx.wp, 1) + " · W− = " + num(wx.wm, 1) + " · p = " + pStr(wx.p) + (wx.exact ? " (chính xác)" : " (xấp xỉ chuẩn)") + (wx.r != null ? " · r = " + num(wx.r, 2) : "") : "Chưa đủ dữ liệu", wx.n ? "Trung vị chênh lệch theo học sinh: " + signed(median(per.map(p => p.t1 - p.th))) + ". " + yNghia(wx.p) : ""],
@@ -824,10 +879,10 @@ function csvBanGhi(R, hinh) {
 }
 function csvHocSinh(R) {
   const by = new Map(); for (const r of R) if (r.t1 && r.thuc && r.doiChieu !== "khongKhop") { const k = r.ma || r.uid; if (!by.has(k)) by.set(k, []); by.get(k).push(r); }
-  const rows = [["ma", "khoi", "lop", "so_bai", "t1_trung_binh", "diem_that_trung_binh", "thien_lech_trung_binh", "do_lech_tuyet_doi_trung_binh", "so_lan_qua_tu_tin", "chac_chan_trung_binh"]];
+  const rows = [["ma", "khoi", "lop", "so_bai", "t1_trung_binh", "diem_that_trung_binh", "thien_lech_trung_binh", "do_lech_tuyet_doi_trung_binh", "so_lan_qua_tu_tin", "chac_chan_trung_binh", "so_cap_bai", "cap_dung_chieu", "cap_doan_bang_nhau", "cap_nguoc_chieu", "ti_le_dung_chieu"]];
   for (const [ma, list] of [...by.entries()].sort()) {
-    const b = list.map(r => r.t1.diem - r.thuc.diem);
-    rows.push([ma, list[0].khoi, list[0].lop, list.length, mean(list.map(r => r.t1.diem)), mean(list.map(r => r.thuc.diem)), mean(b), mean(b.map(Math.abs)), b.filter(v => v > NGUONG).length, mean(list.map(r => r.t1.chacChan))]);
+    const b = list.map(r => r.t1.diem - r.thuc.diem), k = capBai(list.map(r => ({ p: r.t1.diem, th: r.thuc.diem })));
+    rows.push([ma, list[0].khoi, list[0].lop, list.length, mean(list.map(r => r.t1.diem)), mean(list.map(r => r.thuc.diem)), mean(b), mean(b.map(Math.abs)), b.filter(v => v > NGUONG).length, mean(list.map(r => r.t1.chacChan)), k.cap, k.dung, k.bang, k.nguoc, k.tl]);
   }
   csv("so-biet-minh-theo-hoc-sinh-" + B.todayKey() + ".csv", rows);
 }
