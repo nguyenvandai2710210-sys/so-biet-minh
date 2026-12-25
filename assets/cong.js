@@ -10,7 +10,7 @@ const S = B.state;
 /* ảnh người và bóng: khung 420×860, chân ở 846, đỉnh đầu ở 72, trục người ở 212; phông: gốc tia nắng ở 62% bề ngang, mép đồi ở tỉ lệ k */
 const NG = { w: 420, h: 860, chan: 846, dinh: 72, x: 212 }, CAO = NG.chan - NG.dinh, TO = 2.3;
 const PHONG = { ngang: { w: 2000, h: 1130, k: .8 }, doc: { w: 900, h: 1500, k: .72 } };
-const anh = (cls, ten, attrs) => h("img", Object.assign({ class: cls, src: "assets/anh/ve/" + ten + ".webp", alt: "", draggable: "false", decoding: "async" }, attrs));
+const anh = (cls, ten, attrs) => h("img", Object.assign({ class: cls, src: "assets/anh/ve/" + ten + ".webp?v=5", alt: "", draggable: "false", decoding: "async" }, attrs));
 /* mỗi hình có bản ngày và bản đêm; CSS chỉ hiện một bản nên trình duyệt chỉ tải bản cần (loading=lazy + display:none) */
 const ngayDem = (cls, ten) => [anh(cls + " ngay", ten + "-ngay", { loading: "lazy" }), anh(cls + " dem", ten + "-dem", { loading: "lazy" })];
 /* đặt một ảnh nhân vật sao cho chân chạm (x, sàn) và người cao "cao" điểm ảnh */
@@ -40,11 +40,11 @@ function xepCanh() {
   if (!C) return; const W = C.host.clientWidth, H = C.host.clientHeight; if (!W || !H) return;
   const the = $("congThe").getBoundingClientRect(), ngang = innerWidth >= 900, Wt = ngang ? Math.min(W, the.left - C.host.getBoundingClientRect().left - 20) : W;
   const ten = C.host.querySelector(".c-ten"), [a, b] = ten.children, san = H * (ngang ? .87 : .83), le = ngang ? Math.max(28, W * .03) : 14;
-  const cao = Math.min((san - H * (ngang ? .075 : .06)) / (TO * 1.035), Wt / (ngang ? 2.5 : 2.6)), dau = 84 / CAO * cao * TO, khe = dau * .99;
+  const cao = Math.min((san - H * (ngang ? .075 : .06)) / (TO * 1.035), Wt / (ngang ? 2.5 : 2.6)), dau = 84 / CAO * cao * TO, khe = dau * 1.16;
   ten.style.fontSize = "100px"; const wa = a.offsetWidth / 100, wb = b.offsetWidth / 100, em = Math.min((Wt - 2 * le - 2 * khe) / (wa + wb), H * .3, 190);
   const bx = clamp(le + wa * em + khe + (Wt - 2 * le - 2 * khe - (wa + wb) * em) / 2, 0, W), lech = cao * .42, fx = bx - lech, yDau = san - cao * TO * .86;
   ten.style.fontSize = em.toFixed(2) + "px"; ten.style.top = (yDau - em * .62).toFixed(1) + "px";
-  a.style.right = (W - bx + khe).toFixed(1) + "px"; b.style.left = (bx + khe).toFixed(1) + "px";
+  a.style.right = (W - bx + khe + em * .035).toFixed(1) + "px"; b.style.left = (bx + khe).toFixed(1) + "px";
   datNguoi(C.nguoi, fx, san, cao); datNguoi(C.bong, bx, san, cao * TO);
   C.bong.style.setProperty("--ve", (cao * .2 - lech).toFixed(1) + "px"); C.bong.style.setProperty("--nho", (1 / TO).toFixed(4));
   C.dat.style.cssText = `left:${fx - cao * .2}px;top:${san - cao * .022}px;width:${cao * .4}px;height:${cao * .046}px`;
