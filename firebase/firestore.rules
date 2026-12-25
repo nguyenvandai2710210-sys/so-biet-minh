@@ -6,7 +6,11 @@ service cloud.firestore {
     function signedIn() { return request.auth != null; }
     function isAdmin() { return signedIn() && request.auth.token.email == 'nguyenvandai2710210@gmail.com' && request.auth.token.email_verified == true; }
     function me(uid) { return signedIn() && request.auth.uid == uid; }
-    function notBanned() { return !exists(/databases/$(database)/documents/biCam/$(request.auth.uid)); }
+    // Tài khoản đăng nhập bằng mã có thư điện tử dạng hs07@hs.so-biet-minh.web.app: mã phải đang thuộc về đúng tài khoản đó thì mới được ghi
+    function maTuThu() { return request.auth.token.email.split('@')[0].upper(); }
+    function dungMa() { return request.auth.token.get('email', '').matches('.*@hs[.]so-biet-minh[.]web[.]app'); }
+    function maConHan() { return !dungMa() || get(/databases/$(database)/documents/maHocSinh/$(maTuThu())).data.uid == request.auth.uid; }
+    function notBanned() { return !exists(/databases/$(database)/documents/biCam/$(request.auth.uid)) && maConHan(); }
     function changedOnly(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
     function likeOk() {
       return changedOnly(['thich'])
@@ -30,7 +34,8 @@ service cloud.firestore {
     match /maHocSinh/{ma} {
       allow read: if signedIn();
       allow create: if signedIn() && request.resource.data.uid == request.auth.uid
-        && (!exists(cfg()) || get(cfg()).data.get('batBuocMa', false) != true || exists(/databases/$(database)/documents/maHopLe/$(ma)));
+        && (dungMa() ? ma == maTuThu() && exists(/databases/$(database)/documents/maHopLe/$(ma))
+          : !exists(cfg()) || get(cfg()).data.get('batBuocMa', false) != true || exists(/databases/$(database)/documents/maHopLe/$(ma)));
       allow delete: if isAdmin();
       allow update: if false;
     }
@@ -114,20 +119,76 @@ service cloud.firestore {
     }
 
     // Tin nhắn
+    // Một tin nhắn: chữ, ảnh hoặc bé cảm xúc (nhan), có thể trả lời một tin khác (tl). Người khác chỉ thêm được cảm xúc của chính họ (cx)
+    function be() { return ['vui', 'on', 'thuong', 'lo', 'buon']; }
+    function tinOk() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['tu', 'noiDung', 'anh', 'nhan', 'tl', 'at']) && d.tu == request.auth.uid
+        && d.noiDung is string && d.noiDung.size() <= 2000 && d.at is number && d.at < request.time.toMillis() + 600000
+        && (!('anh' in d) || (d.anh is string && d.anh.size() <= 64))
+        && (!('nhan' in d) || d.nhan in be())
+        && (!('tl' in d) || (d.tl.keys().hasOnly(['tu', 'trich']) && d.tl.trich is string && d.tl.trich.size() <= 140));
+    }
+    function cxOk() {
+      return changedOnly(['cx']) && request.resource.data.get('cx', {}).diff(resource.data.get('cx', {})).affectedKeys().hasOnly([request.auth.uid])
+        && request.resource.data.get('cx', {}).get(request.auth.uid, 'vui') in be();
+    }
+    function tinCuoiOk() { return request.resource.data.tinCuoi.tu == request.auth.uid && request.resource.data.tinCuoi.noiDung is string && request.resource.data.tinCuoi.noiDung.size() <= 140; }
+    function laBan(a, b) {
+      let k = a < b ? a + '_' + b : b + '_' + a;
+      return exists(/databases/$(database)/documents/banBe/$(k)) && get(/databases/$(database)/documents/banBe/$(k)).data.trangThai == 'ban';
+    }
+
+    // Trò chuyện riêng (chỉ giữa hai người đã là bạn bè) và nhóm (tối đa 50 người)
     match /hoiThoai/{id} {
+      function trong() { return request.auth.uid in get(/databases/$(database)/documents/hoiThoai/$(id)).data.members; }
+      function doi() { return request.resource.data.diff(resource.data).affectedKeys(); }
       allow get: if signedIn() && (resource == null || request.auth.uid in resource.data.members);
       allow list: if signedIn() && request.auth.uid in resource.data.members;
       allow create: if signedIn() && notBanned() && request.auth.uid in request.resource.data.members
-        && request.resource.data.taoBoi == request.auth.uid && request.resource.data.members.size() <= 50;
+        && request.resource.data.keys().hasOnly(['members', 'loai', 'ten', 'anh', 'mau', 'taoBoi', 'capNhat', 'daDoc', 'tinCuoi'])
+        && request.resource.data.taoBoi == request.auth.uid
+        && ((request.resource.data.loai == 'nhom' && request.resource.data.members.size() <= 50)
+          || (request.resource.data.loai == 'rieng' && request.resource.data.members.size() == 2
+            && id == 'd_' + request.resource.data.members[0] + '_' + request.resource.data.members[1]
+            && laBan(request.resource.data.members[0], request.resource.data.members[1])));
       allow update: if signedIn() && request.auth.uid in resource.data.members && (
-        changedOnly(['tinCuoi', 'capNhat', 'daDoc'])
-        || (resource.data.loai == 'nhom' && changedOnly(['members', 'ten'])));
+        (doi().hasOnly(['tinCuoi', 'capNhat', 'daDoc', 'mau'])
+          && (!('tinCuoi' in doi()) || (notBanned() && tinCuoiOk()))
+          && request.resource.data.get('daDoc', {}).diff(resource.data.get('daDoc', {})).affectedKeys().hasOnly([request.auth.uid]))
+        || (resource.data.loai == 'nhom' && notBanned() && doi().hasOnly(['ten', 'anh']) && request.resource.data.ten.size() <= 60)
+        // ai cũng thêm được bạn và tự rời nhóm; chỉ người tạo nhóm được bỏ người khác ra
+        || (resource.data.loai == 'nhom' && doi().hasOnly(['members']) && request.resource.data.members.size() <= 50
+          && (request.resource.data.members.toSet().hasAll(resource.data.members.toSet())
+            || resource.data.members.toSet().difference(request.resource.data.members.toSet()) == [request.auth.uid].toSet()
+            || resource.data.taoBoi == request.auth.uid)));
       match /tin/{m} {
-        allow read: if signedIn() && request.auth.uid in get(/databases/$(database)/documents/hoiThoai/$(id)).data.members;
-        allow create: if signedIn() && notBanned() && request.resource.data.tu == request.auth.uid
-          && request.auth.uid in get(/databases/$(database)/documents/hoiThoai/$(id)).data.members;
+        allow read: if signedIn() && trong();
+        allow create: if signedIn() && notBanned() && tinOk() && trong();
+        allow update: if signedIn() && notBanned() && cxOk() && trong();
         allow delete: if signedIn() && resource.data.tu == request.auth.uid;
       }
+    }
+
+    // Diễn đàn trường: ai đăng nhập cũng ở sẵn trong đây. Quản trị viên xoá và ghim được tin
+    match /phongChung/{id} {
+      allow read: if signedIn();
+      allow create: if isAdmin() || (id == 'dien-dan' && signedIn() && notBanned() && request.resource.data.keys().hasOnly(['tinCuoi']) && tinCuoiOk());
+      allow update: if isAdmin() || (signedIn() && notBanned() && changedOnly(['tinCuoi']) && tinCuoiOk());
+      match /tin/{m} {
+        allow read: if signedIn();
+        allow create: if id == 'dien-dan' && signedIn() && notBanned() && tinOk();
+        allow update: if signedIn() && notBanned() && cxOk();
+        allow delete: if signedIn() && (resource.data.tu == request.auth.uid || isAdmin());
+      }
+    }
+
+    // Ghi chú cảm xúc (trang tự ẩn sau 24 giờ): chỉ bạn bè đọc được
+    match /ghiChuNgan/{uid} {
+      allow get: if me(uid) || (signedIn() && laBan(request.auth.uid, uid));
+      allow create, update: if me(uid) && notBanned() && request.resource.data.keys().hasOnly(['cam', 'loi', 'at'])
+        && request.resource.data.cam in be() && request.resource.data.loi is string && request.resource.data.loi.size() <= 60;
+      allow delete: if me(uid) || isAdmin();
     }
 
     // Báo cáo vi phạm

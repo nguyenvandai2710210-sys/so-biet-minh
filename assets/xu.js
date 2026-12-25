@@ -313,7 +313,7 @@ const DD = { mo: {} };
 function ddShow(root) {
   const w = h("div", { class: "in" }); root.replaceChildren(h("section", { class: "band" }, w));
   w.append(head("Dự đoán điểm", "Bạn nghĩ mình được mấy điểm?", "Đoán một lần trước giờ làm bài, một lần sau khi nộp. Đoán càng sát điểm thật càng nhiều xu, dù điểm cao hay thấp."));
-  if (!gateCloud(w, "Đăng nhập để dự đoán điểm", "Dự đoán chỉ được tính khi giờ ghi nhận lấy từ máy chủ. Hãy đăng nhập bằng Google và nhập mã tham gia do thầy cô chủ nhiệm phát.")) { w.append(h("p", { class: "hint", style: "margin-top:20px" }, "Bạn mới đến lần đầu? ", h("a", { href: "#cach-dung", text: "Xem cách dùng trong bốn bước ›" }))); return; }
+  if (!gateCloud(w, "Đăng nhập để dự đoán điểm", "Dự đoán chỉ được tính khi giờ ghi nhận lấy từ máy chủ. Hãy đăng nhập bằng mã học sinh thầy cô đã phát.")) { w.append(h("p", { class: "hint", style: "margin-top:20px" }, "Bạn mới đến lần đầu? ", h("a", { href: "#cach-dung", text: "Xem cách dùng trong bốn bước ›" }))); return; }
   const body = h("div", { class: "stack" }, h("p", { class: "hint", text: "Đang tải lịch kiểm tra của lớp…" })); w.append(body);
   taiCuaToi().then(() => { if (S.view === "du-doan" && body.isConnected) ddDraw(body); }).catch(e => { console.error(e); body.replaceChildren(h("p", { class: "empty", text: "Chưa tải được dữ liệu. Hãy thử tải lại trang." })); });
 }
@@ -321,15 +321,8 @@ function nhanMa(box) {
   const inp = h("input", { type: "text", maxlength: 20, placeholder: "Ví dụ K7M2QX", autocomplete: "off", value: DD.maNhap || "", oninput: () => { DD.maNhap = inp.value; } }), m = h("p", { class: "msg" });
   const f = h("form", { class: "card stack", novalidate: true }, h("h3", { text: "Nhập mã tham gia" }), h("p", { class: "hint", text: "Mã gồm 6 ký tự do thầy cô chủ nhiệm phát. Trang chỉ lưu mã, khối và mã lớp của bạn, không lưu họ tên. Mỗi mã chỉ gắn với một tài khoản." }), inp, h("button", { class: "btn sm", type: "submit", text: "Nhận mã", style: "align-self:flex-start" }), m);
   f.onsubmit = async e => {
-    e.preventDefault(); const ma = inp.value.trim().toUpperCase().replace(/\s+/g, "");
-    if (!/^[A-Z0-9_-]{2,20}$/.test(ma)) return msg(m, "Mã gồm chữ không dấu và số.", "err");
-    const fb = F();
-    try {
-      const ex = await fb.getDoc(fb.doc(fb.db, "maHocSinh", ma)); if (ex.exists()) return msg(m, "Mã này đã có người nhận. Hãy kiểm tra lại hoặc hỏi thầy cô.", "err");
-      const b = fb.writeBatch(fb.db); b.set(fb.doc(fb.db, "maHocSinh", ma), { uid: S.uid, at: Date.now() }); b.update(fb.doc(fb.db, "users", S.uid), { ma }); await b.commit();
-      S.profile.ma = ma; B.users.put(S.uid, S.profile); if (!B.data.nc.ma) { B.data.nc.ma = ma; B.save("nc"); }
-      toast("Bạn đã nhận mã " + ma + "."); await taiCuaToi(true); B.rerender();
-    } catch (er) { msg(m, "Mã này không có trong danh sách được phát, hoặc đã có người dùng.", "err"); }
+    e.preventDefault(); const loi = await B.nhanMa(inp.value); if (loi) return msg(m, loi, "err");
+    toast("Bạn đã nhận mã " + S.profile.ma + "."); await taiCuaToi(true); B.rerender();
   };
   box.append(f);
 }

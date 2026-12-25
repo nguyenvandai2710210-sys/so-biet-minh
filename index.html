@@ -16,6 +16,7 @@ window.sbmTheme = function () {
   if (document.documentElement.dataset.theme !== t) document.documentElement.dataset.theme = t;
   var m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = t === "dark" ? "#101b45" : "#fffaf0";
 };
+document.documentElement.classList.add("ngoai"); /* chưa vào sổ: chỉ hiện trang đầu */
 sbmTheme(); matchMedia("(prefers-color-scheme: dark)").addEventListener("change", sbmTheme);
 </script>
 <link rel="manifest" href="manifest.webmanifest">
@@ -24,9 +25,10 @@ sbmTheme(); matchMedia("(prefers-color-scheme: dark)").addEventListener("change"
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@400;500;600;700;800&family=Patrick+Hand&display=swap">
-<link rel="stylesheet" href="assets/app.css?v=4.3">
-<link rel="stylesheet" href="assets/theme-ghibli.css?v=4.3">
-<link rel="stylesheet" href="assets/so-giay.css?v=4.3">
+<link rel="stylesheet" href="assets/app.css?v=5.0">
+<link rel="stylesheet" href="assets/theme-ghibli.css?v=5.0">
+<link rel="stylesheet" href="assets/moi-5.css?v=5.0">
+<link rel="stylesheet" href="assets/so-giay.css?v=5.0">
 </head>
 <body>
 
@@ -36,6 +38,21 @@ sbmTheme(); matchMedia("(prefers-color-scheme: dark)").addEventListener("change"
     <feDisplacementMap in="SourceGraphic" in2="map" scale="56" xChannelSelector="R" yChannelSelector="G"/>
   </filter>
 </svg>
+
+<!-- ===================== TRANG ĐẦU: cái bóng và ô đăng nhập ===================== -->
+<section class="cong" id="cong">
+  <div class="canh" id="canh">
+    <h1 class="c-ten"><span>Sổ Biết</span> <span>Mình</span></h1>
+  </div>
+  <div class="c-loi" id="cLoi">
+    <p data-l="1"><b id="heroL1">Bạn giỏi thật, hay chỉ tưởng là giỏi?</b></p>
+    <p data-l="2">Ánh sáng của máy có thể làm <b>cái bóng</b> cao hơn chính bạn.</p>
+    <p data-l="3">Khi đèn tắt, <b>bạn thật sự cao bao nhiêu?</b></p>
+    <p data-l="4"><b>Biết mình</b> là bước đầu tiên của mọi tiến bộ.</p>
+  </div>
+  <div class="cong-the" id="congThe"></div>
+  <p id="heroDesc" hidden>Mối liên hệ giữa hành vi sử dụng trí tuệ nhân tạo tạo sinh và sự tự nhận biết thiên kiến quá tự tin trong học tập của học sinh trung học phổ thông chuyên và giải pháp hỗ trợ</p>
+</section>
 
 <header class="gnav" id="gnav">
   <div class="in">
@@ -58,29 +75,10 @@ sbmTheme(); matchMedia("(prefers-color-scheme: dark)").addEventListener("change"
 
 <!-- ===================== TRANG CHỦ ===================== -->
 <section class="view" id="v-trang-chu">
-  <section class="hero" id="hero">
-    <div class="hero-stick">
-      <canvas id="heroCanvas" aria-hidden="true"></canvas>
-      <div class="hero-copy">
-        <p class="eyebrow">Đề tài nghiên cứu của học sinh trung học phổ thông</p>
-        <h1><span id="heroL1">Bạn giỏi thật,</span><br><span class="grad" id="heroL2">hay chỉ tưởng là giỏi?</span></h1>
-        <div class="stage-text">
-          <p data-k="0" id="heroDesc">Mối liên hệ giữa hành vi sử dụng <b>trí tuệ nhân tạo tạo sinh</b> và sự tự nhận biết <b>thiên kiến quá tự tin</b> trong học tập của học sinh trung học phổ thông chuyên và giải pháp hỗ trợ</p>
-          <p data-k="1" class="off">Ánh sáng của máy có thể làm <b>cái bóng của bạn</b> cao hơn chính bạn.</p>
-          <p data-k="2" class="off">Khi đèn tắt, <b>bạn thật sự cao bao nhiêu?</b></p>
-          <p data-k="3" class="off"><b>Biết mình</b> là bước đầu tiên của mọi tiến bộ.</p>
-        </div>
-        <div class="cta">
-          <a class="btn" href="#bang-cua-ban">Bắt đầu ghi nhật ký</a>
-          <a class="lnk-hero" href="#cach-dung">Cách sử dụng ›</a>
-        </div>
-      </div>
-      <div class="scroll-cue" id="scrollCue"><i></i><span>Cuộn để xem</span></div>
-    </div>
-  </section>
-  <section class="band">
+  <section class="band nha">
     <div class="in">
-      <header class="sec-head reveal dau-nha"><h2>Bắt đầu từ đâu cũng được.</h2></header>
+      <div class="nha-chao" id="nhaChao"></div>
+      <header class="sec-head dau-nha"><h2>Bắt đầu từ đâu cũng được.</h2></header>
       <div class="bento" id="homeBento"></div>
     </div>
   </section>
@@ -144,7 +142,7 @@ sbmTheme(); matchMedia("(prefers-color-scheme: dark)").addEventListener("change"
       <div class="tiles4">
         <div class="tile spot lift"><span class="t">Độ lệch trung bình</span><span class="v" id="tGap">–</span><span class="s" id="tGapSub">Chưa có bài nào có điểm thật</span></div>
         <div class="tile spot lift"><span class="t">Sai số tự đánh giá</span><span class="v" id="tAbs">–</span><span class="s">Càng gần 0 càng tốt</span></div>
-        <div class="tile spot lift"><span class="t">Chuỗi ngày tự lực</span><span class="v" id="tStreak">0</span><span class="s" id="tStreakSub">ngày liên tiếp</span></div>
+        <div class="tile spot lift"><span class="t">Bài đoán sát</span><span class="v" id="tSat">–</span><span class="s" id="tSatSub">Bài lệch không quá 0,5 điểm</span></div>
         <div class="tile spot lift"><span class="t">Bài kiểm tra đã ghi</span><span class="v" id="tCount">0</span><span class="s" id="tCountSub">0 bài đang chờ điểm</span></div>
       </div>
       <p class="card insight" id="insight"></p>
@@ -275,75 +273,7 @@ sbmTheme(); matchMedia("(prefers-color-scheme: dark)").addEventListener("change"
 </section>
 
 <!-- ===================== TỰ LỰC ===================== -->
-<section class="view" id="v-chuoi-ngay">
-  <section class="band">
-    <div class="in">
-      <header class="sec-head reveal">
-        <p class="kicker g">Chuỗi ngày tự lực</p>
-        <h2>Giữ lửa. Mỗi ngày một chút.</h2>
-        <p class="lede">Mỗi ngày, ghi lại bạn đã nhờ TTNT bao nhiêu khi làm bài. Không vượt mục tiêu thì ngọn lửa cháy thêm một ngày.</p>
-      </header>
-      <div class="streak">
-        <div class="card flamebox spot" id="flameBox">
-          <div class="fstage" id="fStage">
-            <i class="fglow" aria-hidden="true"></i>
-            <svg class="flame" viewBox="0 0 200 240" role="img" aria-label="Ngọn lửa chuỗi ngày">
-              <defs>
-                <linearGradient id="flOuter" x1="0" y1="1" x2="0" y2="0"><stop offset="0" style="stop-color:var(--f1)"/><stop offset=".7" style="stop-color:var(--f2)"/><stop offset="1" style="stop-color:var(--f3)"/></linearGradient>
-                <linearGradient id="flInner" x1="0" y1="1" x2="0" y2="0"><stop offset="0" style="stop-color:var(--f2)"/><stop offset="1" style="stop-color:#fffdf2"/></linearGradient>
-                <radialGradient id="flCore" cx=".5" cy=".75" r=".5"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
-              </defs>
-              <g class="smoke" fill="none" stroke-linecap="round">
-                <path d="M100 196c-10-18 10-30 0-48s10-30 0-48"/><path d="M88 200c-8-14 6-24-2-38s6-24-2-38"/><path d="M112 200c8-14-6-24 2-38s-6-24 2-38"/>
-              </g>
-              <g class="size">
-                <g class="fl">
-                  <path class="outer" d="M100 14c8 34 34 56 50 80 14 21 22 40 22 62 0 42-32 74-72 74s-72-32-72-74c0-28 13-50 29-66 3 17 11 28 22 32-3-40 7-76 21-108z" fill="url(#flOuter)"/>
-                  <path class="inner" d="M100 106c5 20 19 32 28 46 7 11 11 21 11 31 0 24-17 41-39 41s-39-17-39-41c0-15 7-27 17-36 2 10 6 16 12 18-2-24 2-43 10-59z" fill="url(#flInner)"/>
-                  <ellipse class="core" cx="100" cy="196" rx="24" ry="22" fill="url(#flCore)"/>
-                </g>
-              </g>
-              <g class="embers"><circle cx="92" cy="150" r="3.2"/><circle cx="110" cy="140" r="2.6"/><circle cx="100" cy="120" r="2.2"/><circle cx="84" cy="170" r="2.4"/><circle cx="118" cy="168" r="2.8"/><circle cx="104" cy="160" r="2"/><circle cx="96" cy="130" r="1.8"/></g>
-            </svg>
-          </div>
-          <div><div class="fnum" id="fNum">0</div><div class="fname" id="fName">Chưa nhóm lửa</div></div>
-          <div class="fbar"><div class="tr"><i id="fBar" style="width:0"></i></div><span class="hint" id="fNext">Còn 3 ngày nữa để có lửa vàng</span></div>
-          <div class="rstats"><div><b id="sBest">0</b><span>Dài nhất</span></div><div><b id="sDays">0</b><span>Ngày đã ghi</span></div></div>
-          <div class="goalbox">
-            <span class="lab">Mục tiêu mỗi ngày: dùng TTNT không quá</span>
-            <div class="seg" role="radiogroup" aria-label="Mục tiêu">
-              <label><input type="radio" name="muctieu" id="g0" value="0"><span>0%</span></label>
-              <label><input type="radio" name="muctieu" id="g20" value="20" checked><span>20%</span></label>
-              <label><input type="radio" name="muctieu" id="g30" value="30"><span>30%</span></label>
-              <label><input type="radio" name="muctieu" id="g50" value="50"><span>50%</span></label>
-            </div>
-          </div>
-          <ul class="tiers" id="tiers" aria-label="Các màu lửa"></ul>
-        </div>
-        <div class="stack">
-          <form class="card" id="fDay" novalidate>
-            <h3>Ghi cho một ngày</h3>
-            <div class="row">
-              <label>Ngày<input id="dNgay" type="date"></label>
-              <div class="lab">Mức dùng TTNT khi làm bài tập<div class="rangeval"><b id="dTtntVal">0%</b><span id="dTtntLab">Hoàn toàn tự làm</span></div></div>
-            </div>
-            <input id="dTtnt" type="range" min="0" max="100" step="10" value="0" aria-label="Mức dùng TTNT trong ngày, phần trăm">
-            <button class="btn" type="submit">Lưu cho ngày này</button>
-            <p class="msg" id="dMsg" role="status"></p>
-          </form>
-          <div class="card">
-            <div class="card-head"><h3>Năm tuần gần nhất</h3><p class="hint">Chạm vào một ô để sửa ngày đó</p></div>
-            <div class="cal" id="cal"></div>
-            <div class="cal-legend"><span><i style="background:var(--good)"></i>Đạt mục tiêu</span><span><i style="background:color-mix(in srgb,var(--over) 22%,var(--field))"></i>Vượt mục tiêu</span><span><i style="background:var(--field)"></i>Chưa ghi</span></div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-</section>
-
 <section class="view" id="v-thu-cung"><div class="mount"></div></section>
-<section class="view" id="v-ca-chua"><div class="mount"></div></section>
 <section class="view" id="v-uoc-mo"><div class="mount"></div></section>
 <section class="view" id="v-vi-xu"><div class="mount"></div></section>
 <section class="view" id="v-du-doan"><div class="mount"></div></section>
@@ -359,16 +289,12 @@ sbmTheme(); matchMedia("(prefers-color-scheme: dark)").addEventListener("change"
 <section class="view" id="v-van-hoc"><div class="mount"></div></section>
 <section class="view" id="v-tu-lieu"><div class="mount"></div></section>
 
-<!-- ===================== NHẬT KÝ ===================== -->
-<section class="view" id="v-nhat-ky"><div class="mount"></div></section>
+<!-- ===================== KHOẢNH KHẮC ===================== -->
 <section class="view" id="v-khoanh-khac"><div class="mount"></div></section>
-<section class="view" id="v-cam-xuc"><div class="mount"></div></section>
 
 <!-- ===================== CỘNG ĐỒNG ===================== -->
 <section class="view" id="v-bang-tin"><div class="mount"></div></section>
 <section class="view" id="v-tin-nhan"><div class="mount"></div></section>
-<section class="view" id="v-dien-dan"><div class="mount"></div></section>
-<section class="view" id="v-ban-be"><div class="mount"></div></section>
 
 <!-- ===================== CẢM HỨNG & TÀI KHOẢN ===================== -->
 <section class="view" id="v-cam-hung"><div class="mount"></div></section>
@@ -382,30 +308,33 @@ sbmTheme(); matchMedia("(prefers-color-scheme: dark)").addEventListener("change"
   <div class="in">
     <div class="links2"><a href="#cach-dung">Cách sử dụng</a><a href="#cai-dat">Cài đặt</a><a href="#phan-hoi" id="footFeedback">Gửi phản hồi</a></div>
     <p><b style="color:var(--ink)">Sổ Biết Mình</b> · Sản phẩm của đề tài nghiên cứu khoa học do học sinh trung học phổ thông thực hiện.</p>
-    <p>Dữ liệu nghiên cứu dùng mã tham gia, không ghi họ tên. Nhật ký, album ảnh và ghi chú cảm xúc chỉ người viết xem được.</p>
+    <p>Dữ liệu nghiên cứu dùng mã tham gia, không ghi họ tên. Album ảnh chỉ mình bạn xem được.</p>
   </div>
 </footer>
 <div id="modalRoot"></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="assets/firebase-config.js?v=4.3"></script>
-<script src="assets/noi-dung.js?v=4.3"></script>
-<script src="assets/nha-van.js?v=4.3"></script>
-<script src="assets/bieu-tuong.js?v=4.3"></script>
-<script src="assets/core.js?v=4.3"></script>
-<script src="assets/bau-troi.js?v=4.3"></script>
-<script src="assets/kinh-long.js?v=4.3"></script>
-<script src="assets/nen-ve.js?v=4.3"></script>
-<script src="assets/nen.js?v=4.3"></script>
-<script src="assets/nghien-cuu.js?v=4.3"></script>
-<script src="assets/tu-luc.js?v=4.3"></script>
-<script src="assets/hoc-tap.js?v=4.3"></script>
-<script src="assets/nhat-ky.js?v=4.3"></script>
-<script src="assets/cong-dong.js?v=4.3"></script>
-<script src="assets/xu.js?v=4.3"></script>
-<script src="assets/doc-trang.js?v=4.3"></script>
-<script src="assets/so-giay.js?v=4.3"></script>
-<script src="assets/tai-khoan.js?v=4.3"></script>
+<script src="assets/firebase-config.js?v=5.0"></script>
+<script src="assets/noi-dung.js?v=5.0"></script>
+<script src="assets/nha-van.js?v=5.0"></script>
+<script src="assets/bieu-tuong.js?v=5.0"></script>
+<script src="assets/core.js?v=5.0"></script>
+<script src="assets/cong.js?v=5.0"></script>
+<script src="assets/chao.js?v=5.0"></script>
+<script src="assets/bau-troi.js?v=5.0"></script>
+<script src="assets/kinh-long.js?v=5.0"></script>
+<script src="assets/nen-ve.js?v=5.0"></script>
+<script src="assets/nen.js?v=5.0"></script>
+<script src="assets/nghien-cuu.js?v=5.0"></script>
+<script src="assets/tu-luc.js?v=5.0"></script>
+<script src="assets/hoc-tap.js?v=5.0"></script>
+<script src="assets/khoanh-khac.js?v=5.0"></script>
+<script src="assets/cong-dong.js?v=5.0"></script>
+<script src="assets/tin-nhan.js?v=5.0"></script>
+<script src="assets/xu.js?v=5.0"></script>
+<script src="assets/doc-trang.js?v=5.0"></script>
+<script src="assets/so-giay.js?v=5.0"></script>
+<script src="assets/tai-khoan.js?v=5.0"></script>
 <script>SBM.start();</script>
 </body>
 </html>

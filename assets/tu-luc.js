@@ -1,93 +1,7 @@
-/* Nhóm Tự lực: ngọn lửa, thú cưng tập trung, đồng hồ cà chua, bầu trời ước mơ (không phần nào sinh xu). */
+/* Nhóm Tự lực: thú cưng tập trung, bầu trời ước mơ (không phần nào sinh xu). */
 (() => {
 "use strict";
 const B = window.SBM, ND = window.ND, { $, h, s, frag, num, clamp, dm, dmy, todayKey, keyOf, parseKey, isKey, newId, msg, toast, armed, mmss, str, int, arr, pad, ttntLabel, hhmm } = B;
-
-/* ================= NGỌN LỬA ================= */
-const TIERS = [
-  { n: 0, ten: "Chưa nhóm lửa", c: ["#8e8e93", "#c7c7cc", "#e5e5ea"] },
-  { n: 3, ten: "Lửa vàng", c: ["#a8854a", "#cdaa6a", "#efe0ba"] },
-  { n: 10, ten: "Lửa cam", c: ["#a4613c", "#cc8c5c", "#eccaa0"] },
-  { n: 30, ten: "Lửa đỏ", c: ["#8f3f2e", "#b8644c", "#e4ae92"] },
-  { n: 100, ten: "Lửa tím", c: ["#5a5470", "#87809f", "#cfc9dc"] },
-  { n: 365, ten: "Lửa xanh", c: ["#1679ab", "#4fb3dc", "#cdeaf5"] }
-];
-B.TIERS = TIERS;
-B.tierOf = n => TIERS.filter(t => n >= t.n).pop();
-B.streakInfo = (ngay, goal) => {
-  const ok = k => typeof ngay[k] === "number" && ngay[k] <= goal, t = todayKey();
-  let cur = 0;
-  if (!(t in ngay) || ok(t)) { const d = new Date(); if (!ok(t)) d.setDate(d.getDate() - 1); while (ok(keyOf(d))) { cur++; d.setDate(d.getDate() - 1); } }
-  let best = 0, run = 0, prev = null;
-  for (const k of Object.keys(ngay).filter(ok).sort()) { run = prev && Math.round((parseKey(k) - parseKey(prev)) / 864e5) === 1 ? run + 1 : 1; best = Math.max(best, run); prev = k; }
-  return { cur, best: Math.max(best, cur), days: Object.keys(ngay).length };
-};
-const flameMini = c => { const g = s("svg", { viewBox: "0 0 200 240", "aria-hidden": "true" }); g.append(s("path", { d: "M100 14c8 34 34 56 50 80 14 21 22 40 22 62 0 42-32 74-72 74s-72-32-72-74c0-28 13-50 29-66 3 17 11 28 22 32-3-40 7-76 21-108z", fill: c[1] }), s("path", { d: "M100 106c5 20 19 32 28 46 7 11 11 21 11 31 0 24-17 41-39 41s-39-17-39-41c0-15 7-27 17-36 2 10 6 16 12 18-2-24 2-43 10-59z", fill: c[2] })); return g; };
-B.flameMini = flameMini;
-function renderStreak() {
-  const nc = B.data.nc, st = B.streakInfo(nc.ngay, nc.mucTieu), tier = B.tierOf(st.cur), next = TIERS.find(t => t.n > st.cur);
-  const box = $("flameBox");
-  box.style.setProperty("--f1", tier.c[0]); box.style.setProperty("--f2", tier.c[1]); box.style.setProperty("--f3", tier.c[2]);
-  // trạng thái ngọn lửa: đang cháy (đã thắp hôm nay), yếu dần (chưa thắp hôm nay), đã tắt, chưa nhóm
-  const tk0 = todayKey(), todayOk = typeof nc.ngay[tk0] === "number" && nc.ngay[tk0] <= nc.mucTieu;
-  const state = st.cur > 0 ? (todayOk ? "burn" : "risk") : (st.days ? "out" : "none");
-  let prev = ""; try { prev = localStorage.getItem("sbm-lua") || ""; localStorage.setItem("sbm-lua", state); } catch (e) {}
-  const stage = $("fStage");
-  stage.classList.remove("burn", "risk", "out", "none", "ignite", "dying");
-  stage.classList.add(state);
-  if (!B.reduced && (state === "burn" || state === "risk") && (prev === "out" || prev === "none" || renderStreak.lastState === "out" || renderStreak.lastState === "none")) { void stage.offsetWidth; stage.classList.add("ignite"); }
-  if (!B.reduced && state === "out" && (prev === "burn" || prev === "risk" || renderStreak.lastState === "burn" || renderStreak.lastState === "risk")) { void stage.offsetWidth; stage.classList.add("dying"); }
-  renderStreak.lastState = state;
-  // lửa lớn dần theo số ngày; nếu chưa thắp hôm nay thì nhỏ dần theo giờ trong ngày
-  const hr = new Date().getHours() + new Date().getMinutes() / 60;
-  const size = state === "burn" ? .78 + .22 * Math.min(1, st.cur / 14) : state === "risk" ? Math.max(.42, (.72 + .2 * Math.min(1, st.cur / 14)) * (1 - .45 * hr / 24)) : state === "out" ? .16 : .7;
-  stage.style.setProperty("--fs", size.toFixed(3));
-  if (st.cur > 0 && st.cur < 3) { box.style.setProperty("--f1", "#ff8a00"); box.style.setProperty("--f2", "#ffc233"); box.style.setProperty("--f3", "#fff1b8"); }
-  box.classList.toggle("lit", st.cur > 0);
-  const hintEl = $("fRisk") || (() => { const e = h("p", { id: "fRisk", class: "frisk" }); $("fName").after(e); return e; })();
-  hintEl.textContent = state === "risk" ? "Ngọn lửa đang nhỏ dần. Ghi lại hôm nay để giữ lửa cháy!" : state === "out" ? "Ngọn lửa đã tắt. Thắp lại từ hôm nay nhé." : state === "burn" ? "Lửa đang cháy rực. Hẹn bạn ngày mai!" : "Ghi ngày đầu tiên để nhóm lửa.";
-  hintEl.dataset.s = state;
-  $("fNum").textContent = st.cur; $("fName").textContent = tier.ten + (st.cur ? " · " + st.cur + " ngày liên tiếp" : "");
-  const bar = $("fBar");
-  if (next) { bar.style.width = (100 * (st.cur - tier.n) / (next.n - tier.n)) + "%"; bar.style.setProperty("--n1", next.c[0]); bar.style.setProperty("--n2", next.c[1]); $("fNext").textContent = "Còn " + (next.n - st.cur) + " ngày nữa để có " + next.ten.toLowerCase(); }
-  else { bar.style.width = "100%"; $("fNext").textContent = "Bạn đã đạt ngọn lửa cao nhất. Tuyệt vời!"; }
-  $("sBest").textContent = st.best; $("sDays").textContent = st.days;
-  const g = $("g" + nc.mucTieu); if (g && !g.checked) g.checked = true;
-  const ul = $("tiers"); ul.replaceChildren();
-  for (const t of TIERS.slice(1)) ul.append(h("li", { class: st.best >= t.n ? "got" : "", title: t.n + " ngày liên tiếp" }, flameMini(t.c), t.ten + " · " + t.n));
-  const cal = $("cal"); cal.replaceChildren();
-  for (const w of ["T2", "T3", "T4", "T5", "T6", "T7", "CN"]) cal.append(h("span", { class: "wd", text: w }));
-  const today = new Date(); today.setHours(12, 0, 0, 0);
-  const start = new Date(today); start.setDate(start.getDate() - ((today.getDay() + 6) % 7) - 28);
-  const tk = todayKey();
-  for (let i = 0; i < 35; i++) {
-    const d = new Date(start); d.setDate(start.getDate() + i);
-    const k = keyOf(d), v = nc.ngay[k], future = k > tk;
-    const b = h("button", { type: "button", text: String(d.getDate()), disabled: future || null, class: k === tk ? "today" : "" });
-    if (typeof v === "number") {
-      if (v <= nc.mucTieu) { b.classList.add("met"); b.style.background = `color-mix(in srgb, var(--good) ${Math.round(55 + (1 - v / 100) * 45)}%, var(--field))`; }
-      else { b.classList.add("miss"); b.style.background = "color-mix(in srgb, var(--over) 22%, var(--field))"; }
-      b.setAttribute("aria-label", dm(k) + ": dùng TTNT " + v + "%"); b.title = dm(k) + " · dùng " + v + "%";
-    } else b.setAttribute("aria-label", dm(k) + ": chưa ghi");
-    if (!future) b.addEventListener("click", () => { $("dNgay").value = k; B.setRange("d", typeof v === "number" ? v : 0); $("dTtnt").focus(); });
-    cal.append(b);
-  }
-}
-$("dTtnt").addEventListener("input", e => B.setRange("d", +e.target.value));
-$("dNgay").value = todayKey(); $("dNgay").max = todayKey();
-document.querySelectorAll('input[name="muctieu"]').forEach(r => r.addEventListener("change", () => { B.data.nc.mucTieu = +r.value; B.save("nc"); }));
-$("fDay").addEventListener("submit", e => {
-  e.preventDefault();
-  const nc = B.data.nc, k = $("dNgay").value || todayKey();
-  if (!isKey(k) || k > todayKey()) return msg("dMsg", "Chỉ ghi được cho hôm nay hoặc những ngày đã qua.", "err");
-  const before = B.streakInfo(nc.ngay, nc.mucTieu).cur, v = +$("dTtnt").value; nc.ngay[k] = v;
-  const keys = Object.keys(nc.ngay).sort(); while (keys.length > 400) delete nc.ngay[keys.shift()];
-  B.save("nc");
-  const st = B.streakInfo(nc.ngay, nc.mucTieu);
-  msg("dMsg", v <= nc.mucTieu ? "Đã lưu ngày " + dm(k) + ". Chuỗi hiện tại: " + st.cur + " ngày." : "Đã lưu ngày " + dm(k) + ". Ngày này vượt mục tiêu " + nc.mucTieu + "%, ngày mai mình thử lại nhé.", v <= nc.mucTieu ? "ok" : "");
-  const up = TIERS.find(t => t.n > before && t.n <= st.cur); if (up && up.n) toast("Chúc mừng! Ngọn lửa của bạn đã chuyển sang " + up.ten.toLowerCase() + ": " + st.cur + " ngày tự lực liên tiếp.");
-});
-B.view("chuoi-ngay", { show: renderStreak });
 
 /* ================= THÚ CƯNG ================= */
 const SPECIES = {
@@ -324,102 +238,11 @@ function handleReturn() {
   saveP(); lastSceneKey = ""; petTick(true);
 }
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "hidden") { if (P.on && P.mode !== "xong") { P.hiddenAt = Date.now(); saveP(); } caAn(); }
+  if (document.visibilityState === "hidden") { if (P.on && P.mode !== "xong") { P.hiddenAt = Date.now(); saveP(); } }
   else { handleReturn(); if (P.on && P.mode !== "xong") keepAwake(); }
 });
 B.view("thu-cung", { init: petInit, show() { petShow(); } });
 B.on("data", k => { if ((k === "thuCung" || k === "vi" || k === "nc" || !k) && B.state.view === "thu-cung") { renderFamily(); renderMirror(); } });
-
-/* ================= ĐỒNG HỒ CÀ CHUA ================= */
-B.defData("caChua", d => { d = d && typeof d === "object" ? d : {}; const ca = {}; if (d.ngay && typeof d.ngay === "object") for (const [k, v] of Object.entries(d.ngay)) if (isKey(k)) ca[k] = int(v, 0, 99, 0); const c = d.caiDat || {}; return { ngay: ca, caiDat: { tap: int(c.tap, 5, 90, 25), nghi: int(c.nghi, 1, 30, 5), nghiDai: int(c.nghiDai, 5, 60, 15), vong: int(c.vong, 2, 8, 4) } }; });
-const QKEY = "sbm-ca-chua", MODE = { tap: { ten: "Tập trung", mau: "var(--over)" }, nghi: { ten: "Nghỉ ngắn", mau: "var(--ok)" }, nghiDai: { ten: "Nghỉ dài", mau: "var(--under)" } };
-let Q = (() => { try { const o = JSON.parse(localStorage.getItem(QKEY)); if (o && MODE[o.mode]) return o; } catch (e) {} return { mode: "tap", running: false, endAt: 0, left: null, done: 0 }; })();
-const saveQ = () => { try { localStorage.setItem(QKEY, JSON.stringify(Q)); } catch (e) {} };
-const qLen = m => B.data.caChua.caiDat[m] * 60;
-const qLeft = () => Q.running ? Math.max(0, (Q.endAt - Date.now()) / 1000) : (Q.left == null ? qLen(Q.mode) : Q.left);
-let qui = null;
-function miniTomato() { const g = s("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" }); g.append(s("ellipse", { cx: 12, cy: 14, rx: 9, ry: 8, fill: "#b8644c" }), s("path", { d: "M12 5l1.6 3 3.2-.6-2 2.6 1.6 2.2-3-.6-1.4 2.4-1.4-2.4-3 .6 1.6-2.2-2-2.6 3.2.6z", fill: "#71854f" })); return g; }
-B.miniTomato = miniTomato;
-function caInit(root) {
-  const pts = []; for (let i = 0; i < 10; i++) { const r = i % 2 ? 9 : 30, a = -Math.PI / 2 + i * Math.PI / 5; pts.push((110 + r * Math.cos(a)).toFixed(1) + " " + (62 + r * Math.sin(a) * .62).toFixed(1)); }
-  root.append(frag(`<section class="band alt"><div class="in">
-    <header class="sec-head reveal"><p class="kicker">Đồng hồ cà chua</p><h2>Một quả cà chua là một quãng tập trung.</h2><p class="lede">Học một quãng, nghỉ ngắn, rồi lặp lại. Đồng hồ <b>tự dừng khi bạn rời trang</b> và chờ bạn quay về.</p></header>
-    <div class="two even"><div class="card stack pomo-card" data-q="card">
-      <div class="card-head" style="margin:0"><h3>Quả cà chua hôm nay</h3><span class="hint" data-q="round"></span></div>
-      <div class="seg pomo-seg" role="radiogroup" aria-label="Chế độ"><label><input type="radio" name="qmode" value="tap"><span>Tập trung</span></label><label><input type="radio" name="qmode" value="nghi"><span>Nghỉ ngắn</span></label><label><input type="radio" name="qmode" value="nghiDai"><span>Nghỉ dài</span></label></div>
-      <div class="tomato" data-q="tom"><i class="tglow" aria-hidden="true"></i><svg viewBox="0 0 220 220" aria-hidden="true"><defs><radialGradient id="tomBody" cx="38%" cy="30%" r="78%"><stop offset="0" stop-color="#d99a82"/><stop offset=".5" stop-color="#b8644c"/><stop offset="1" stop-color="#8f3f2e"/></radialGradient><linearGradient id="tomLeaf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a3b77f"/><stop offset="1" stop-color="#5d7142"/></linearGradient>
-        <linearGradient id="qArcTap" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b0604a"/><stop offset="1" stop-color="#b0604a"/></linearGradient><linearGradient id="qArcNghi" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#71854f"/><stop offset="1" stop-color="#71854f"/></linearGradient><linearGradient id="qArcDai" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7890a6"/><stop offset="1" stop-color="#7890a6"/></linearGradient></defs>
-        <circle class="ring t-track" cx="110" cy="110" r="102"/><circle class="ring t-arc" data-q="arc" cx="110" cy="110" r="102" transform="rotate(-90 110 110)" stroke="url(#qArcTap)" stroke-dasharray="640.88" stroke-dashoffset="0"/><circle class="t-knob" data-q="knob" cx="110" cy="8" r="7"/>
-        <g class="tbody"><ellipse cx="110" cy="124" rx="70" ry="63" fill="url(#tomBody)"/><path d="M62 132q48 40 96 0" fill="none" stroke="#6d2c20" stroke-width="3" opacity=".18" stroke-linecap="round"/><ellipse cx="82" cy="100" rx="17" ry="9.5" fill="#fff" opacity=".38" transform="rotate(-32 82 100)"/><ellipse cx="68" cy="122" rx="5" ry="3.5" fill="#fff" opacity=".25" transform="rotate(-50 68 122)"/></g>
-        <g class="tleaf"><path fill="url(#tomLeaf)" stroke="#5d7142" stroke-width="3" stroke-linejoin="round" d="M${pts.join(" L")}Z"/><rect x="106" y="42" width="8" height="20" rx="4" fill="#5d7142"/></g></svg>
-        <div class="digits"><b data-q="digits">25:00</b><small data-q="sub">phút tập trung</small></div></div>
-      <div class="pomo-state"><span data-q="mode">Tập trung</span><span class="qdots" data-q="dots"></span></div>
-      <p class="pomo-tip" data-q="tip"></p>
-      <div class="pomo-btns"><button class="btn" type="button" data-q="go">Bắt đầu</button><button class="btn-soft" type="button" data-q="reset">Đặt lại</button><button class="btn-soft" type="button" data-q="skip">Bỏ qua</button></div>
-      <div><p class="hint" style="text-align:center;margin-bottom:6px" data-q="today"></p><div class="today-tom" data-q="toms"></div></div>
-    </div><div class="card stack">
-      <h3>Tuỳ chỉnh thời gian</h3>
-      <form data-q="form" novalidate>
-        <div class="row"><label>Tập trung (phút)<input type="number" data-q="tap" min="5" max="90"></label><label>Nghỉ ngắn (phút)<input type="number" data-q="nghi" min="1" max="30"></label></div>
-        <div class="row"><label>Nghỉ dài (phút)<input type="number" data-q="nghiDai" min="5" max="60"></label><label>Số quả trước khi nghỉ dài<input type="number" data-q="vong" min="2" max="8"></label></div>
-        <button class="btn sm" type="submit" style="align-self:flex-start">Lưu cài đặt</button>
-      </form>
-      <div class="chips"><button type="button" data-p="25,5,15,4">Cổ điển 25/5</button><button type="button" data-p="50,10,20,3">Sâu 50/10</button><button type="button" data-p="15,3,10,4">Nhẹ 15/3</button></div>
-      <p class="hint">Mẹo: trong lúc học, hãy để thiết bị bạn hay dùng TTNT ở xa tầm tay. Có thể mở thêm <a href="#thu-cung">thú cưng tập trung</a> để có bạn đồng hành.</p>
-    </div></div></div></section>`));
-  qui = {}; root.querySelectorAll("[data-q]").forEach(e => { qui[e.dataset.q] = e; });
-  qui.go.onclick = () => { B.unlockAudio(); if (Q.running) { Q.left = qLeft(); Q.running = false; } else { Q.endAt = Date.now() + qLeft() * 1000; Q.running = true; Q.left = null; } saveQ(); qTick(); };
-  qui.reset.onclick = () => { Q.running = false; Q.left = null; saveQ(); qTick(); };
-  qui.skip.onclick = () => qSwitch(Q.mode === "tap" ? "nghi" : "tap");
-  root.querySelectorAll('input[name="qmode"]').forEach(r => r.addEventListener("change", () => { if (r.checked && r.value !== Q.mode) qSwitch(r.value); }));
-  qui.form.addEventListener("submit", e => { e.preventDefault(); const c = { tap: int(+qui.tap.value, 5, 90, 25), nghi: int(+qui.nghi.value, 1, 30, 5), nghiDai: int(+qui.nghiDai.value, 5, 60, 15), vong: int(+qui.vong.value, 2, 8, 4) }; B.data.caChua.caiDat = c; if (!Q.running) Q.left = null; B.save("caChua"); toast("Đã lưu: tập trung " + c.tap + " phút, nghỉ " + c.nghi + " phút, nghỉ dài " + c.nghiDai + " phút."); qTick(); });
-  root.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { const [a, b2, c, d] = b.dataset.p.split(",").map(Number); qui.tap.value = a; qui.nghi.value = b2; qui.nghiDai.value = c; qui.vong.value = d; });
-}
-function caShow() {
-  const c = B.data.caChua.caiDat; qui.tap.value = c.tap; qui.nghi.value = c.nghi; qui.nghiDai.value = c.nghiDai; qui.vong.value = c.vong;
-  const n = B.data.caChua.ngay[todayKey()] || 0;
-  qui.today.textContent = "Hôm nay: " + n + " quả cà chua" + (n ? " · " + n * c.tap + " phút tập trung" : "");
-  qui.toms.replaceChildren(); for (let i = 0; i < Math.min(n, 16); i++) qui.toms.append(miniTomato()); if (n > 16) qui.toms.append(h("span", { class: "hint", text: "+" + (n - 16) }));
-  qTick();
-}
-const root0 = () => qui && qui.card && qui.card.closest("section");
-/* Bộ đếm tự dừng khi trang bị ẩn (chuyển thẻ, thu nhỏ, khoá máy); học sinh phải tự bấm Tiếp tục khi quay lại */
-function caAn() {
-  if (!Q.running || Q.mode !== "tap") return;
-  if (qLeft() <= 0) return qDone();
-  Q.left = qLeft(); Q.running = false; Q.tuDung = true; saveQ(); qTick();
-}
-B.on("ready", () => { if (Q.tuDung) { Q.tuDung = false; saveQ(); } else if (Q.running && Q.mode === "tap" && document.visibilityState !== "visible") caAn(); });
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && Q.tuDung) { Q.tuDung = false; saveQ(); toast("Đồng hồ cà chua đã tạm dừng khi bạn rời trang. Bấm Tiếp tục khi bạn sẵn sàng học tiếp.", 7000); } });
-function qSwitch(m) { Q.mode = m; Q.running = false; Q.left = null; saveQ(); qTick(); }
-function qDone() {
-  Q.running = false; Q.left = null; saveQ(); B.chime();
-  if (Q.mode === "tap") {
-    Q.done++; const k = todayKey(); B.data.caChua.ngay[k] = (B.data.caChua.ngay[k] || 0) + 1; B.save("caChua");
-    const long = Q.done % B.data.caChua.caiDat.vong === 0; qSwitch(long ? "nghiDai" : "nghi");
-    toast(long ? "Xong một vòng cà chua! Bạn được nghỉ dài." : "Xong một quả cà chua! Nghỉ một chút rồi học tiếp nhé.");
-    B.deviceNotify("Xong một quả cà chua", "Đến giờ nghỉ rồi.");
-  } else { qSwitch("tap"); toast("Hết giờ nghỉ. Sẵn sàng cho quả cà chua tiếp theo!"); }
-  if (qui && B.state.view === "ca-chua") caShow();
-}
-function qTick() {
-  if (Q.running && qLeft() <= 0) return qDone();
-  if (!qui) return;
-  const left = qLeft(), total = qLen(Q.mode), md = MODE[Q.mode];
-  qui.digits.textContent = mmss(left);
-  const fr = Math.max(0, Math.min(1, left / total)), ang = (-90 + 360 * fr) * Math.PI / 180;
-  qui.arc.setAttribute("stroke", Q.mode === "tap" ? "url(#qArcTap)" : Q.mode === "nghi" ? "url(#qArcNghi)" : "url(#qArcDai)"); qui.arc.setAttribute("stroke-dashoffset", String(640.88 * (1 - fr)));
-  qui.knob.setAttribute("cx", (110 + 102 * Math.cos(ang)).toFixed(2)); qui.knob.setAttribute("cy", (110 + 102 * Math.sin(ang)).toFixed(2));
-  qui.card.dataset.mode = Q.mode; qui.tom.classList.toggle("run", !!Q.running);
-  qui.sub.textContent = Q.mode === "tap" ? "tập trung" : Q.mode === "nghi" ? "nghỉ ngắn" : "nghỉ dài";
-  const r0 = root0(); if (r0) { const rr = r0.querySelector('input[name="qmode"][value="' + Q.mode + '"]'); if (rr && !rr.checked) rr.checked = true; }
-  const vong = B.data.caChua.caiDat.vong, inRound = Q.done % vong; qui.dots.replaceChildren(); for (let i = 0; i < vong; i++) qui.dots.append(h("i", { class: i < inRound ? "on" : i === inRound && Q.mode === "tap" ? "cur" : "" }));
-  qui.tip.textContent = !Q.running ? (Q.mode === "tap" ? "Cất điện thoại ra xa, chọn một việc duy nhất rồi bấm Bắt đầu." : "Đứng dậy, uống nước, nhìn ra xa 20 giây để mắt được nghỉ.") : Q.mode === "tap" ? "Chỉ một việc thôi. Nếu nảy ra ý khác, ghi ra giấy rồi quay lại." : "Hít vào chậm 4 nhịp… thở ra 6 nhịp. Đừng mở mạng xã hội nhé.";
-  qui.mode.textContent = md.ten + (Q.running ? "" : left < total ? " · đang tạm dừng" : ""); qui.mode.style.color = md.mau;
-  qui.go.textContent = Q.running ? "Tạm dừng" : left < total ? "Tiếp tục" : "Bắt đầu";
-  qui.round.textContent = "Quả " + ((Q.done % B.data.caChua.caiDat.vong) + 1) + "/" + B.data.caChua.caiDat.vong;
-}
-B.view("ca-chua", { init: caInit, show: caShow });
 
 /* âm báo */
 let actx = null;
@@ -436,7 +259,7 @@ function skyInit(root) {
     <header class="sec-head reveal"><p class="kicker p">Bầu trời ước mơ</p><h2>Thắp một vì sao cho mỗi điều bạn muốn làm được.</h2>
     <p class="lede">Viết điều ước, đặt <b>hạn chót</b> rồi phóng nó lên trời. Làm được, sao hoá vàng và bay một vòng ra tận Sao Thổ. Quá hạn, sao rơi, và bạn có thể phóng lại.</p></header>
     <div class="sky" data-u="sky"><span class="meta" data-u="meta"></span><div class="cap" data-u="cap"></div><button type="button" class="tua" data-u="tua">Tua nhanh đêm</button></div>
-    <p class="sky-nguon">Kéo ngang để nhìn quanh. Bầu trời này có thật: 19.000 ngôi sao lấy từ danh mục thiên văn, đúng vị trí và màu sắc khi nhìn từ Việt Nam. Ảnh Ngân Hà: <a href="https://www.eso.org/public/images/eso0932a/" target="_blank" rel="noopener">ESO/S. Brunier</a>. Ảnh Trái Đất, Mặt Trăng, Sao Thổ: <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noopener">Solar System Scope</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.vi" target="_blank" rel="noopener">CC BY 4.0</a>).</p>
+    <p class="sky-nguon">Kéo ngang để nhìn quanh. Bầu trời này có thật: 19.000 ngôi sao lấy từ danh mục thiên văn, đúng vị trí và màu sắc khi nhìn từ Việt Nam. Dáng núi là núi Shuksan (Mỹ), dựng lại từ số liệu đo độ cao của <a href="https://www.usgs.gov/3d-elevation-program" target="_blank" rel="noopener">USGS</a> và màu mặt đất từ ảnh vệ tinh (chứa dữ liệu Copernicus Sentinel 2022 đã chỉnh sửa). Ảnh Ngân Hà: <a href="https://www.eso.org/public/images/eso0932a/" target="_blank" rel="noopener">ESO/S. Brunier</a>. Ảnh Trái Đất, Mặt Trăng, Sao Thổ: <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noopener">Solar System Scope</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.vi" target="_blank" rel="noopener">CC BY 4.0</a>).</p>
     <div class="two" style="margin-top:16px">
       <form class="card" data-u="form" novalidate><h3>Phóng một vì sao</h3>
         <label>Điều bạn muốn hiện thực hoá<textarea data-u="txt" maxlength="200" placeholder="Ví dụ: Tự giải hết đề cương Hoá chương 3 mà không nhờ máy"></textarea></label>
@@ -499,13 +322,12 @@ function skyReplay() {
 }
 B.view("uoc-mo", { init: skyInit, show() { skyCheck(); skyList(); sky.eng.start(); skyReplay(); }, hide() { if (sky && sky.eng) sky.eng.stop(); } });
 
-B.on("data", k => { const v = B.state.view; if (v === "chuoi-ngay" && (k === "nc" || !k)) renderStreak(); if (v === "ca-chua" && (k === "caChua" || !k) && qui) caShow(); if (v === "uoc-mo" && (k === "uocMo" || !k) && sky) skyList(); });
+B.on("data", k => { const v = B.state.view; if (v === "uoc-mo" && (k === "uocMo" || !k) && sky) skyList(); });
 
 /* đồng hồ chung */
 let lastSec = 0;
 B.ticks.push(() => {
   if (P.on) petTick();
-  if (Q.running) qTick();
   const sec = Math.floor(Date.now() / 30000); if (sec !== lastSec) { lastSec = sec; skyCheck(); if (sky && B.state.view === "uoc-mo") skyList(); }
 });
 B.on("ready", () => { if (P.on && P.mode !== "xong") { handleReturn(); keepAwake(); } });

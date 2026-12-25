@@ -1,4 +1,4 @@
-# Hướng dẫn cài đặt Sổ Biết Mình 4.3
+# Hướng dẫn cài đặt Sổ Biết Mình 5.0
 
 Bộ file gồm:
 
@@ -17,11 +17,15 @@ Bộ file gồm:
 - `assets/so-giay.js`, `assets/so-giay.css` – trang **Sổ của bạn** (chọn một trong chín bìa) và trang **Quét trang sổ**
 - `assets/doc-trang.js` – máy đọc ô tô tròn trên trang ghi, chạy ngay trên điện thoại, không gửi ảnh đi đâu
 - `assets/anh/so/` – ảnh nhỏ của chín bìa sổ và hai trang ruột
+- `assets/cong.js` – trang vào: cảnh cái bóng, ô đăng nhập và kích hoạt mã
+- `assets/chao.js` – hướng dẫn người mới với bé Mầm
+- `assets/tin-nhan.js` – Tin nhắn: diễn đàn trường, nhóm, bạn bè, cảm xúc 24 giờ
+- `assets/moi-5.css` – giao diện của trang vào, tin nhắn và hướng dẫn người mới
 - `assets/firebase-config.js` – **nơi dán cấu hình Firebase**
 - `firebase/firestore.rules` – quy tắc bảo mật, dán vào Firebase
 - `sw.js`, `manifest.webmanifest`, `icons/` – để thêm trang vào màn hình chính điện thoại
 
-Chưa điền Firebase thì trang vẫn chạy, dữ liệu lưu trong trình duyệt. Các phần Cộng đồng, Đăng nhập Google và Quản trị cần Firebase.
+Từ bản 5.0, người dùng phải đăng nhập mới vào được bên trong, nên trang cần Firebase. Nếu chưa điền Firebase, trang chỉ mở ở chế độ xem thử.
 
 ## Bước 1. Tạo dự án Firebase
 
@@ -37,12 +41,13 @@ Chưa điền Firebase thì trang vẫn chạy, dữ liệu lưu trong trình du
 
 Đoạn cấu hình này được phép công khai trên web; việc bảo vệ dữ liệu do quy tắc bảo mật ở Bước 4 đảm nhận.
 
-## Bước 3. Bật đăng nhập Google
+## Bước 3. Bật đăng nhập bằng mã và bằng Google
 
 1. Menu trái: **Build → Authentication → Get started**.
 2. Thẻ **Sign-in method** → chọn **Google** → bật **Enable** → chọn email hỗ trợ → **Save**.
-3. Thẻ **Settings → Authorized domains** → **Add domain**, thêm các tên miền bạn dùng, ví dụ:
-   - `so-biet-minh.netlify.app` (tên trang Netlify của bạn)
+3. Cũng ở thẻ **Sign-in method** → **Add new provider** → **Email/Password** → bật công tắc đầu tiên (**Email/Password**), để tắt dòng *Email link* → **Save**. Đây là phần giúp học sinh đăng nhập bằng mã và mật khẩu; học sinh không cần có thư điện tử.
+4. Thẻ **Settings → Authorized domains** → **Add domain**, thêm các tên miền bạn dùng, ví dụ:
+   - `so-biet-minh.web.app` (thường đã có sẵn)
    - `nguyenvandai2710210-sys.github.io`
 
 Thiếu bước này, khi đăng nhập sẽ báo lỗi tên miền chưa được cho phép.
@@ -61,7 +66,7 @@ Tải toàn bộ thư mục lên lại Netlify (kéo thả cả thư mục) ho�
 
 ## Bước 6. Thiết lập quản trị
 
-1. Mở trang, bấm biểu tượng người ở góc phải → **Đăng nhập bằng Google** bằng `nguyenvandai2710210@gmail.com`.
+1. Mở trang, bấm **Đăng nhập bằng Google** bằng `nguyenvandai2710210@gmail.com`.
 2. Mở **Quản trị** (trong menu tài khoản):
    - **Mã học sinh**: tạo dãy mã (ví dụ HS01–HS40) và bật “Chỉ cho phép nhận mã có trong danh sách”.
      - **Thêm một mã**: gõ mã mới (và lớp nếu muốn) rồi bấm **Thêm mã**. Mã đã có sẽ được báo trùng, không ghi đè.
@@ -74,11 +79,12 @@ Tải toàn bộ thư mục lên lại Netlify (kéo thả cả thư mục) ho�
    - **Xu và thưởng**: chốt công thức xu (số chặn 2 hoặc 3, xu tối đa T1/T2, thưởng tiến bộ, tỷ lệ rút mẫu 1/5 hoặc 1/3); công bố **danh mục phần thưởng** (bấm **Dùng danh mục gợi ý** rồi sửa giá, tên, sau đó **Công bố danh mục**); duyệt các yêu cầu đổi thưởng đang chờ, kèm số dư của học sinh.
    - **Số liệu**: các chỉ số nghiên cứu của toàn trường, lọc theo khối, lớp, môn; tải CSV để dán vào bảng tính kiểm chứng.
 3. Tạo mã tham gia: **Mã học sinh → Tạo mã tham gia ngẫu nhiên**, chọn khối, mã lớp và số mã, bấm **Tạo mã**, rồi **Tải danh sách** gửi giáo viên chủ nhiệm lớp đó. Giáo viên tự ghi họ tên bên cạnh từng mã và giữ bảng này ngoài trang. Mã cũ (dạng HS01) muốn dùng để dự đoán thì bấm vào mã và gắn khối, mã lớp.
-4. Học sinh đăng nhập Google, vào **Nghiên cứu → Dự đoán điểm** để nhận mã và dự đoán.
+4. Học sinh mở trang, bấm **Kích hoạt mã**, gõ mã được phát và tự đặt mật khẩu. Những lần sau chỉ cần gõ mã và mật khẩu.
+5. **Học sinh quên mật khẩu**: nếu đã liên kết Google thì bấm Đăng nhập bằng Google rồi đặt mật khẩu mới trong Cài đặt. Nếu chưa liên kết, quản trị viên xoá mã cũ và phát mã mới; sổ cũ của bạn ấy không mở lại được. Vì vậy hãy nhắc học sinh liên kết Google (**Cài đặt → Tài khoản → Liên kết**).
 
 ## Cơ chế xu mới (bản 2.4)
 
-Xu **chỉ** đến từ độ khớp giữa điểm dự đoán và điểm thật. Đồng hồ cà chua, thú cưng và chuỗi ngày vẫn còn để học sinh tự theo dõi nhưng không sinh xu; phụ kiện thú cưng chọn tự do.
+Xu **chỉ** đến từ độ khớp giữa điểm dự đoán và điểm thật. Thú cưng không sinh xu; phụ kiện thú cưng chọn tự do.
 
 | Bước | Ai làm | Ở đâu |
 |---|---|---|
@@ -123,7 +129,22 @@ Một số nhà văn chưa có ảnh chân dung được phép dùng tự do tr�
 - Mỗi lần nhánh `main` thay đổi, cả hai tự cập nhật. Xem tiến trình ở thẻ **Actions** của kho.
 - Gói miễn phí của Firebase Hosting cho tải 10 GB mỗi tháng. Vượt mức thì địa chỉ chính tạm tắt đến đầu tháng sau, khi đó dùng địa chỉ dự phòng. Xem mức đã dùng ở Firebase → Hosting → Usage.
 - `firebase/cap-quyen.sh` đã chạy một lần trong Cloud Shell để cho phép kho này đăng trang; không cần chạy lại.
-- Người không đăng nhập có dữ liệu lưu riêng theo từng địa chỉ. Đăng nhập Google thì dữ liệu tài khoản dùng chung.
+- Dữ liệu gắn với tài khoản nên dùng chung ở cả hai địa chỉ.
+
+## Có gì mới ở 5.0
+
+**Hai việc phải làm một lần:**
+
+1. Bật **Email/Password** trong Firebase → Authentication → Sign-in method (Bước 3, mục 3). Chưa bật thì học sinh chưa đăng nhập bằng mã được, chỉ đăng nhập bằng Google.
+2. Dán lại toàn bộ `firebase/firestore.rules` vào Firebase → Firestore Database → Rules → **Publish** (Bước 4). Chưa dán thì Tin nhắn mới và việc kích hoạt mã chưa chạy.
+
+- **Trang vào**: chỉ có cảnh cái bóng, tên sổ và ô đăng nhập. Đăng nhập xong mới vào được bên trong. Chuyển động của cái bóng do trình duyệt tự chạy nên mượt trên cả điện thoại yếu.
+- **Hướng dẫn người mới**: bé Mầm dẫn đi một vòng, có trò đoán năm câu để thấy cái bóng của mình. Xem lại ở **Cài đặt → Trợ giúp**.
+- **Tin nhắn** gộp diễn đàn, nhóm và bạn bè vào một chỗ. **Diễn đàn trường** ghim ở đầu danh sách, ai đăng nhập cũng là thành viên. Nút **dấu cộng** để kết bạn bằng mã và tạo nhóm (tối đa 50 người). Có trả lời, thả cảm xúc, gửi ảnh, nhãn dán bé lông xù, đổi màu đoạn chat, thu hồi tin. Quản trị viên ghim và gỡ tin trong diễn đàn được.
+- **Cảm xúc 24 giờ** nằm phía trên danh sách đoạn chat: chọn một bé lông xù và viết vài chữ, chỉ bạn bè thấy, tự ẩn sau một ngày.
+- **Đã bỏ**: đồng hồ cà chua, chuỗi ngày, nhật ký, trang cảm xúc. Dữ liệu cũ vẫn còn, học sinh tải về ở **Cài đặt → Dữ liệu của bạn → Tải nhật ký và cảm xúc cũ**.
+- **Bầu trời ước mơ**: núi, rừng, hồ, đá và cỏ dựng lại chi tiết. Dáng núi là núi Shuksan nhìn từ hồ Picture Lake (bang Washington, Mỹ), dựng từ số liệu đo thật.
+- **Nguồn dữ liệu của cảnh núi**: độ cao từ chương trình 3DEP của USGS (phạm vi công cộng); màu mặt đất từ ảnh Sentinel-2 (*Contains modified Copernicus Sentinel data 2022*). Cây, đá, cỏ và toàn bộ ảnh là hình tự dựng bằng Blender và mã của trang.
 
 ## Có gì mới ở 4.3
 

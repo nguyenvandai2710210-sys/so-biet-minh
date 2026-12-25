@@ -103,8 +103,8 @@ function renderDash() {
   const tg = $("tGap"); B.count(tg, signed(g)); tg.className = "v " + (g == null ? "" : gapClass(g));
   $("tGapSub").textContent = g == null ? "Chưa có bài nào có điểm thật" : g > 0.5 ? "Bạn thường đoán cao hơn điểm thật" : g < -0.5 ? "Bạn thường làm tốt hơn mình nghĩ" : "Bạn tự đánh giá khá chính xác";
   B.count($("tAbs"), a == null ? "–" : num(a));
-  const st = B.streakInfo(d.ngay, d.mucTieu);
-  B.count($("tStreak"), st.cur); $("tStreakSub").textContent = "ngày liên tiếp · " + B.tierOf(st.cur).ten.toLowerCase();
+  const sat = gaps.filter(x => Math.abs(x) <= 0.5).length;
+  B.count($("tSat"), sc2.length ? sat : "–"); $("tSatSub").textContent = sc2.length ? "trên " + sc2.length + " bài, lệch không quá 0,5" : "Bài lệch không quá 0,5 điểm";
   B.count($("tCount"), d.baiKiemTra.length); $("tCountSub").textContent = (d.baiKiemTra.length - sc2.length) + " bài đang chờ điểm thật";
   const hi = sc2.filter(t => t.ttnt >= 50).map(t => t.duDoan - t.thucTe), lo = sc2.filter(t => t.ttnt < 50).map(t => t.duDoan - t.thucTe);
   const ins = $("insight"); ins.replaceChildren();

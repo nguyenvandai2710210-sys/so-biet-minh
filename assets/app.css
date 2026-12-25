@@ -198,7 +198,7 @@ button:disabled,.btn[aria-disabled=true]{opacity:.4;cursor:not-allowed;transform
 .notice{background:color-mix(in srgb,var(--accent) 10%,var(--surface));padding:14px 18px;font-size:15px;margin-bottom:16px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .chip{display:inline-flex;align-items:center;gap:4px;font-size:12px;padding:3px 10px;border-radius:980px;background:var(--field);color:var(--muted);white-space:nowrap;font-weight:500}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
-.chips button:where(:not(.btn)){font-size:13px;font-weight:500;border-radius:980px;background:var(--field);color:var(--ink)}
+.chips button:where(:not(.btn,.btn-soft)){font-size:13px;font-weight:500;border-radius:980px;background:var(--field);color:var(--ink)}
 .chips button:hover{background:color-mix(in srgb,var(--field) 80%,var(--accent))}
 details.set summary{cursor:pointer;font-weight:500;list-style:none;color:var(--ink);display:flex;justify-content:space-between;align-items:center;gap:14px;padding:14px 0;font-size:16px}
 details.set summary::-webkit-details-marker{display:none}
@@ -857,7 +857,7 @@ p.clamp.open{display:block;-webkit-line-clamp:unset;overflow:visible}
 .kinds .kind{align-self:center}
 
 /* thanh chip lọc: chữ giữa, số đếm, chuyển màu mượt */
-.chips button:where(:not(.btn)){display:inline-flex;align-items:center;justify-content:center;gap:7px;text-align:center;min-height:34px;padding:7px 14px}
+.chips button:where(:not(.btn,.btn-soft)){display:inline-flex;align-items:center;justify-content:center;gap:7px;text-align:center;min-height:34px;padding:7px 14px}
 .chips button small{font-size:11px;font-weight:700;min-width:20px;padding:1px 7px;border-radius:999px;color:var(--muted);transition:inherit;background:none}
 .fx .chips button:hover{transform:translateY(-1px)}
 .topic-chips button{font-size:14px;font-weight:600;padding:9px 18px;min-height:40px}

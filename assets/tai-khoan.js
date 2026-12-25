@@ -12,17 +12,23 @@ function setShow(root) {
   const w = h("div", { class: "in" }); root.replaceChildren(h("section", { class: "band" }, w));
   w.append(head("Cài đặt", "Tài khoản và tuỳ chọn của bạn.", null));
   const nav = h("nav", { "aria-label": "Mục cài đặt" }), main = h("div", { class: "stack" });
-  const secs = [["s-tk", "Tài khoản"], ["s-hs", "Hồ sơ"], ["s-nn", "Giao diện"], ["s-tb", "Thông báo"], ["s-dl", "Dữ liệu"], ["s-ph", "Phản hồi"]];
+  const secs = [["s-tk", "Tài khoản"], ["s-hs", "Hồ sơ"], ["s-nn", "Giao diện"], ["s-tb", "Thông báo"], ["s-dl", "Dữ liệu"], ["s-ph", "Trợ giúp"]];
   secs.forEach(([id, t]) => nav.append(h("a", { href: "javascript:void 0", text: t, onclick: () => { const e = document.getElementById(id); if (e) e.scrollIntoView({ behavior: "smooth", block: "start" }); } })));
   w.append(h("div", { class: "settings" }, nav, main));
   const card = (id, title, ...kids) => h("section", { class: "card stack set-sec", id }, h("h3", { text: title }), ...kids);
 
   /* tài khoản */
-  const acc = card("s-tk", "Tài khoản Google");
-  if (S.user) acc.append(h("div", { class: "person", style: "border:0" }, B.avatarEl(S.profile, "md"), h("div", null, h("b", { text: (S.profile && S.profile.ten) || "" }), h("small", { text: (S.user.email || "") + " · Đã liên kết Google" })), h("div", { class: "acts" }, h("button", { class: "btn-soft", type: "button", text: "Đăng xuất", onclick: () => B.signOut() }))),
-    h("p", { class: "hint", text: "Dữ liệu của bạn được đồng bộ trên mọi thiết bị đăng nhập cùng tài khoản. " + (S.isAdmin ? "Bạn là quản trị viên của trang." : "") }));
-  else if (S.fbReady) acc.append(h("p", { class: "hint", text: "Liên kết tài khoản Google để đồng bộ dữ liệu giữa các thiết bị, kết bạn, nhắn tin và nhận thông báo." }), h("div", null, B.signInButton()));
-  else acc.append(h("p", { class: "hint", text: "Trang chưa kết nối máy chủ Firebase nên chưa đăng nhập được. Dữ liệu hiện được lưu trong trình duyệt này. Quản trị viên cần điền cấu hình Firebase theo hướng dẫn cài đặt." }));
+  const acc = card("s-tk", "Tài khoản");
+  if (S.user) {
+    const ma = B.maTuThu(S.user.email), gg = B.coCach("google.com"), mk = B.coCach("password"), vai = S.isAdmin || S.vaiTro, ds = h("div", { class: "stack", style: "gap:10px" });
+    acc.append(h("div", { class: "person", style: "border:0" }, B.avatarEl(S.profile, "md"), h("div", null, h("b", { text: (S.profile && S.profile.ten) || "" }), h("small", { text: B.tenDangNhap() + (S.isAdmin ? " · Quản trị viên" : "") })), h("div", { class: "acts" }, h("button", { class: "btn-soft", type: "button", text: "Đăng xuất", onclick: () => B.signOut() }))));
+    const dong = (t, d, nut) => ds.append(h("div", { class: "tk-dong" }, h("div", null, h("b", { text: t }), h("small", { text: d })), nut));
+    if (mk) dong("Mật khẩu", "Dùng cùng mã " + (ma || S.profile.ma || "") + " để đăng nhập", h("button", { class: "btn-soft", type: "button", text: "Đổi mật khẩu", onclick: () => matKhau(true) }));
+    else if (S.profile && S.profile.ma && !vai) dong("Đăng nhập bằng mã", "Đặt mật khẩu để lần sau vào bằng mã " + S.profile.ma + ", không cần Google", h("button", { class: "btn-soft", type: "button", text: "Đặt mật khẩu", onclick: () => matKhau(false) }));
+    if (gg) dong("Google", "Đã liên kết", h("span", { class: "chip", text: "Đang dùng" }));
+    else dong("Google", "Liên kết để không lo quên mật khẩu", h("button", { class: "btn-soft", type: "button", onclick: async () => { const loi = await B.lienKetGoogle(); toast(loi || "Đã liên kết Google."); if (!loi) B.rerender(); } }, h("span", { class: "gg", html: B.GOOGLE }), "Liên kết"));
+    acc.append(ds, h("p", { class: "hint", text: "Dữ liệu của bạn được đồng bộ trên mọi thiết bị đăng nhập cùng tài khoản." }));
+  } else acc.append(h("p", { class: "hint", text: "Bạn đang xem thử. Dữ liệu chỉ lưu trong trình duyệt này." }));
   main.append(acc);
 
   /* hồ sơ */
@@ -69,13 +75,13 @@ function setShow(root) {
   const perm = "Notification" in window ? Notification.permission : "unsupported";
   const sw = h("input", { type: "checkbox", class: "switch", role: "switch", checked: on && perm === "granted" ? true : null });
   sw.onchange = async () => { if (sw.checked) { const ok = await B.enableDeviceNoti(); if (!ok) sw.checked = false; } else { try { localStorage.setItem("sbm-noti", "off"); } catch (e) {} toast("Đã tắt thông báo trên thiết bị này."); } };
-  main.append(card("s-tb", "Thông báo trên thiết bị", h("label", { class: "toggle" }, "Hiện thông báo khi có tin nhắn, lời mời kết bạn, bình luận và khi hết giờ học", sw),
-    h("p", { class: "hint", text: "Thông báo hiện khi trang đang mở, kể cả khi bạn đang dùng ứng dụng khác. Trên iPhone, hãy mở trang bằng Safari, bấm Chia sẻ → Thêm vào Màn hình chính, rồi mở từ biểu tượng đó để bật thông báo. " + (S.user ? "" : "Đăng nhập bằng Google để nhận thông báo từ bạn bè.") })));
+  main.append(card("s-tb", "Thông báo trên thiết bị", h("label", { class: "toggle" }, "Hiện thông báo khi có tin nhắn, lời mời kết bạn và bình luận", sw),
+    h("p", { class: "hint", text: "Thông báo hiện khi trang đang mở, kể cả khi bạn đang dùng ứng dụng khác. Trên iPhone, hãy mở trang bằng Safari, bấm Chia sẻ → Thêm vào Màn hình chính, rồi mở từ biểu tượng đó để bật thông báo. " + (S.user ? "" : "Đăng nhập để nhận thông báo từ bạn bè.") })));
 
   /* dữ liệu */
   const dataMsg = h("p", { class: "msg" });
   main.append(card("s-dl", "Dữ liệu của bạn",
-    h("p", { class: "hint", text: cloud() ? "Dữ liệu đang được đồng bộ với tài khoản Google của bạn." : "Dữ liệu đang được lưu trong trình duyệt này. Xoá dữ liệu trình duyệt sẽ làm mất dữ liệu, hãy xuất tệp sao lưu thường xuyên." }),
+    h("p", { class: "hint", text: cloud() ? "Dữ liệu đang được đồng bộ với tài khoản của bạn." : "Dữ liệu đang được lưu trong trình duyệt này. Xoá dữ liệu trình duyệt sẽ làm mất dữ liệu, hãy xuất tệp sao lưu thường xuyên." }),
     h("div", { class: "chips", style: "gap:10px" },
       h("button", { class: "btn-soft", type: "button", text: "Xuất toàn bộ dữ liệu", onclick: () => B.saveFile("so-biet-minh-sao-luu-" + B.todayKey() + ".json", JSON.stringify({ loai: "so-biet-minh-sao-luu", phienBan: 2, luc: Date.now(), data: B.data }, null, 1), "application/json") }),
       h("label", { class: "btn-soft", style: "position:relative;overflow:hidden;flex-direction:row;color:var(--link);font-size:15px" }, "Khôi phục từ tệp sao lưu", h("input", { type: "file", accept: ".json,application/json", style: "position:absolute;inset:0;opacity:0;cursor:pointer", onchange: async e => {
@@ -83,12 +89,52 @@ function setShow(root) {
         try { const d = JSON.parse(await f.text()); if (!d || d.loai !== "so-biet-minh-sao-luu" || !d.data) throw 0; for (const k in d.data) if (k in B.data) { B.data[k] = d.data[k]; await B.save(k); } toast("Đã khôi phục dữ liệu. Trang sẽ tải lại."); setTimeout(() => location.reload(), 1200); }
         catch (er) { msg(dataMsg, "Tệp không đúng định dạng sao lưu của Sổ Biết Mình.", "err"); }
       } })),
-      !cloud() ? armed("Xoá dữ liệu trên máy này", "Xoá dữ liệu", () => { try { Object.keys(localStorage).filter(k => k.startsWith("sbm")).forEach(k => localStorage.removeItem(k)); indexedDB.deleteDatabase("so-biet-minh"); } catch (e) {} toast("Đã xoá. Trang sẽ tải lại."); setTimeout(() => location.reload(), 1000); }, "btn-soft") : null), dataMsg));
+      !cloud() ? armed("Xoá dữ liệu trên máy này", "Xoá dữ liệu", () => { try { Object.keys(localStorage).filter(k => k.startsWith("sbm")).forEach(k => localStorage.removeItem(k)); indexedDB.deleteDatabase("so-biet-minh"); } catch (e) {} toast("Đã xoá. Trang sẽ tải lại."); setTimeout(() => location.reload(), 1000); }, "btn-soft") : null), dataMsg,
+    h("p", { class: "hint", text: "Nhật ký, ghi chú cảm xúc và chuỗi ngày của bản trước không còn trong sổ, nhưng dữ liệu bạn đã ghi vẫn được giữ. Bạn có thể tải về thành một tệp để đọc lại." }),
+    h("div", null, h("button", { class: "btn-soft", type: "button", text: "Tải nhật ký và cảm xúc cũ", onclick: ev => { const b = ev.currentTarget; b.disabled = true; msg(dataMsg, "Đang gom dữ liệu…"); taiDuLieuCu().then(n => msg(dataMsg, n ? "Đã tải về " + n + " mục." : "Bạn chưa có nhật ký, cảm xúc hay chuỗi ngày cũ nào.", n ? "ok" : ""), () => msg(dataMsg, "Chưa tải được. Kiểm tra mạng rồi thử lại.", "err")).then(() => { b.disabled = false; }); } }))));
 
-  main.append(card("s-ph", "Phản hồi và giới thiệu", h("p", { class: "hint", text: "Sổ Biết Mình phiên bản " + ND.phienBan + " · Sản phẩm của đề tài nghiên cứu khoa học do học sinh trung học phổ thông thực hiện." }), h("div", null, h("button", { class: "btn-soft", type: "button", onclick: B.feedback }, B.icon("mail"), "Gửi phản hồi qua Gmail"))));
+  main.append(card("s-ph", "Trợ giúp", h("div", null, h("button", { class: "btn-soft", type: "button", onclick: () => B.huongDan() }, B.icon("sparkle"), "Xem lại hướng dẫn")), h("p", { class: "hint", text: "Sổ Biết Mình phiên bản " + ND.phienBan + " · Sản phẩm của đề tài nghiên cứu khoa học do học sinh trung học phổ thông thực hiện." }), h("div", null, h("button", { class: "btn-soft", type: "button", onclick: B.feedback }, B.icon("mail"), "Gửi phản hồi qua Gmail"))));
 }
 B.view("cai-dat", { show: setShow });
 B.on("auth", () => { if (S.view === "cai-dat") B.rerender(); });
+
+/* ---------- cách đăng nhập ---------- */
+const LOI = { "auth/credential-already-in-use": "Tài khoản Google này đã có một cuốn sổ riêng. Hãy chọn tài khoản Google khác.", "auth/email-already-in-use": "Mã này đã có mật khẩu ở một tài khoản khác. Hãy hỏi nhóm nghiên cứu.", "auth/popup-closed-by-user": "Bạn đã đóng cửa sổ Google.", "auth/cancelled-popup-request": "Bạn đã đóng cửa sổ Google.", "auth/popup-blocked": "Trình duyệt đang chặn cửa sổ mới. Hãy cho phép rồi thử lại.",
+  "auth/invalid-credential": "Mật khẩu hiện tại chưa đúng.", "auth/wrong-password": "Mật khẩu hiện tại chưa đúng.", "auth/weak-password": "Mật khẩu cần ít nhất 6 ký tự.", "auth/requires-recent-login": "Hãy đăng xuất, đăng nhập lại rồi làm bước này.", "auth/operation-not-allowed": "Đăng nhập bằng mã chưa được bật cho trang này.", "auth/too-many-requests": "Bạn đã thử nhiều lần quá. Đợi vài phút nhé.", "auth/network-request-failed": "Mạng đang yếu. Hãy thử lại." };
+const loiTu = e => { console.error(e); return LOI[e && e.code] || "Chưa thực hiện được. Hãy thử lại." + (e && e.code ? " Mã lỗi: " + String(e.code).replace("auth/", "") : ""); };
+B.lienKetGoogle = async () => { try { const A = F().A; await A.linkWithPopup(F().auth.currentUser, new A.GoogleAuthProvider()); S.user = F().auth.currentUser; return ""; } catch (e) { return loiTu(e); } };
+/* đổi mật khẩu, hoặc đặt mật khẩu lần đầu cho tài khoản Google đã nhận mã */
+function matKhau(doi) {
+  const cu = doi ? B.oMatKhau({ placeholder: "Mật khẩu hiện tại", "aria-label": "Mật khẩu hiện tại", autocomplete: "current-password" }) : null, moi = B.oMatKhau({ placeholder: "Mật khẩu mới, từ 6 ký tự", "aria-label": "Mật khẩu mới", autocomplete: "new-password" }), lai = B.oMatKhau({ placeholder: "Gõ lại mật khẩu mới", "aria-label": "Gõ lại mật khẩu mới", autocomplete: "new-password" });
+  const m1 = h("p", { class: "msg", role: "alert" }), nut = h("button", { class: "n3 xanh", type: "submit", text: doi ? "Đổi mật khẩu" : "Đặt mật khẩu" });
+  const f = h("form", { class: "stack", novalidate: true, onsubmit: async e => {
+    e.preventDefault(); const p = moi.i.value; if (p.length < 6) return msg(m1, LOI["auth/weak-password"], "err"); if (p !== lai.i.value) return msg(m1, "Hai lần gõ mật khẩu chưa giống nhau.", "err");
+    nut.disabled = true; const A = F().A, u = F().auth.currentUser;
+    try {
+      if (doi) { await A.reauthenticateWithCredential(u, A.EmailAuthProvider.credential(u.email, cu.i.value)); await A.updatePassword(u, p); }
+      else { await A.linkWithCredential(u, A.EmailAuthProvider.credential(B.thuTuMa(S.profile.ma), p)); await u.getIdToken(true); await F().updateDoc(F().doc(F().db, "users", S.uid), { cach: "ma" }).catch(() => {}); S.user = F().auth.currentUser; }
+      md.close(); toast(doi ? "Đã đổi mật khẩu." : "Từ giờ bạn đăng nhập được bằng mã " + S.profile.ma + "."); B.renderMe(); B.rerender();
+    } catch (er) { msg(m1, loiTu(er), "err"); nut.disabled = false; }
+  } }, cu, moi, lai, m1, nut);
+  const md = B.modal(doi ? "Đổi mật khẩu" : "Đặt mật khẩu cho mã " + S.profile.ma, f);
+}
+/* gom nhật ký, cảm xúc, chuỗi ngày của bản trước thành một tệp HTML đọc được ngay, ảnh nằm luôn trong tệp */
+async function taiDuLieuCu() {
+  const doc = async k => { if (cloud()) { const d = await F().getDoc(F().doc(F().db, "users", S.uid, "rieng", k)); return d.exists() ? d.data() : {}; } try { return JSON.parse(localStorage.getItem("sbm2-" + k)) || {}; } catch (e) { return {}; } };
+  const [nk, cx] = await Promise.all([doc("nhatky"), doc("camxuc")]), ngay = (B.data.nc && B.data.nc.ngay) || {}, bai = Array.isArray(nk.bai) ? nk.bai : [], gc = Array.isArray(cx.ghiChu) ? cx.ghiChu : [], ks = Object.keys(ngay).filter(isKey).sort();
+  if (!bai.length && !gc.length && !ks.length) return 0;
+  const CX = { vui: "Rất vui", on: "Ổn", thuong: "Bình thường", lo: "Lo lắng", buon: "Buồn, mệt" }, w = h("main", null, h("h1", { text: "Những trang cũ của " + (B.data.hoSo.ten || "bạn") })), khi = x => (isKey(x.ngay) ? dmy(x.ngay) : "") + (x.gio ? " · " + str(x.gio, 5) : "");
+  if (bai.length) w.append(h("h2", { text: "Nhật ký" }));
+  for (const b of bai) {
+    const a = h("article", null, h("small", { text: khi(b) }), h("h3", { text: str(b.tieuDe, 120) }), h("p", { text: str(b.noiDung, 4000) })); if (b.yt) a.append(h("p", { text: str(b.yt, 200) }));
+    for (const t of (Array.isArray(b.tep) ? b.tep : [])) { let u = ""; try { if (/^image\//.test(t.loai || "")) { const bl = await B.files.blob(t.id); if (bl) u = await B.dataUrl(bl); } } catch (e) {} a.append(u ? h("img", { src: u, alt: str(t.ten, 120) }) : h("p", null, h("small", { text: "Tệp đính kèm: " + str(t.ten, 120) }))); }
+    w.append(a);
+  }
+  if (gc.length) { w.append(h("h2", { text: "Cảm xúc" })); for (const g of gc) w.append(h("article", null, h("small", { text: khi(g) }), h("h3", { text: CX[g.camXuc] || "" }), h("p", { text: str(g.noiDung, 280) }))); }
+  if (ks.length) w.append(h("h2", { text: "Chuỗi ngày" }), h("p", { text: "Phần trăm việc học có dùng trí tuệ nhân tạo mà bạn đã ghi:" }), h("ul", null, ...ks.map(k => { const v = ngay[k], n = typeof v === "number" ? v : v && (v.ttnt != null ? v.ttnt : v.pt); return h("li", { text: dmy(k) + (n != null ? ": " + n + "%" : "") }); })));
+  B.saveFile("so-biet-minh-nhung-trang-cu.html", '<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Những trang cũ</title><style>body{font:17px/1.6 system-ui,sans-serif;max-width:720px;margin:40px auto;padding:0 20px;color:#1a2636;background:#fffaf0}article{padding:14px 0;border-bottom:1px solid #ddd}p{white-space:pre-wrap}img{max-width:100%;border-radius:12px}small{color:#5b6472}h3{margin:4px 0}</style>' + w.outerHTML + "</html>", "text/html;charset=utf-8");
+  return bai.length + gc.length + ks.length;
+}
 
 /* ================= QUẢN TRỊ ================= */
 const SCHEMA = {
@@ -287,11 +333,12 @@ async function admMa(box) {
       body.append(lf);
     } else body.append(h("p", { class: "hint", text: "Học sinh tự đặt mã này khi chưa bật quy định chỉ nhận mã trong danh sách, nên mã không có trong danh sách phát." }));
     const acts = h("div", { class: "code-acts" });
+    if (hs && hs.uid) B.users.get(hs.uid).then(p => { if (p && p.cach === "ma") { const t = acts.querySelector("[data-th]"); if (t) t.remove(); ghiCh.textContent = "Bạn này đăng nhập bằng chính mã này. Nếu bạn ấy quên mật khẩu và chưa liên kết Google, hãy xoá mã rồi phát một mã mới; sổ cũ của bạn ấy sẽ không mở lại được."; } });
     if (hs) acts.append(armed("Thu hồi mã", "Thu hồi mã " + ma, async () => {
       try { await ops([ma], false); msg(dm, "", ""); md.close(); toast("Đã thu hồi mã " + ma + ". Bạn ấy cần nhận mã mới."); await load(); } catch (e) { msg(dm, "Chưa thu hồi được. Hãy thử lại.", "err"); }
-    }, "btn-soft sm"));
+    }, "btn-soft sm")), acts.lastChild.dataset.th = "1";
     acts.append(armed("Xoá mã", "Xoá mã " + ma, () => remove([ma], dm, md), "btn-soft sm danger"));
-    body.append(h("p", { class: "hint", text: hs ? "Thu hồi: bạn ấy mất mã này và phải nhận mã khác; mã trở về trạng thái chưa nhận để phát lại. Xoá: thu hồi và bỏ hẳn mã khỏi danh sách. Bạn bè và bài viết của bạn ấy vẫn giữ nguyên." : "Xoá: bỏ mã khỏi danh sách, học sinh sẽ không nhận được mã này nữa." }), acts, dm);
+    const ghiCh = h("p", { class: "hint", text: hs ? "Thu hồi: bạn ấy mất mã này và phải nhận mã khác; mã trở về trạng thái chưa nhận để phát lại. Xoá: thu hồi và bỏ hẳn mã khỏi danh sách. Bạn bè và bài viết của bạn ấy vẫn giữ nguyên." : "Xoá: bỏ mã khỏi danh sách, học sinh sẽ không nhận được mã này nữa." }); body.append(ghiCh, acts, dm);
     const md = B.modal("Mã học sinh", body, { noFocus: true });
   }
   grid.replaceChildren(h("span", { text: "Đang tải…" }));
@@ -324,7 +371,7 @@ async function admGopY(box) {
 async function admKD(box) {
   const f = F(), list = h("div", { class: "adm-list" }), bans = h("div", { class: "adm-list" });
   box.append(h("div", { class: "card stack" }, h("h3", { text: "Báo cáo vi phạm" }), h("p", { class: "hint", text: "Tin nhắn riêng được bảo mật nên quản trị viên không đọc được; với báo cáo tin nhắn, hãy liên hệ trực tiếp học sinh và nhà trường." }), list), h("div", { class: "card stack" }, h("h3", { text: "Tài khoản đang bị khoá" }), bans));
-  const authorOf = d => d && (d.tacGia || d.chu || null);
+  const authorOf = d => d && (d.tacGia || d.tu || d.chu || null);
   try {
     const sn = await f.getDocs(f.query(f.collection(f.db, "baoCao"), f.orderBy("at", "desc"), f.limit(100)));
     if (!sn.size) list.append(h("p", { class: "empty", text: "Không có báo cáo nào. Cộng đồng đang rất văn minh!" }));
@@ -333,7 +380,7 @@ async function admKD(box) {
       item.append(h("div", null, h("b", { text: r.lyDo + (r.ghiChu ? " · " + r.ghiChu : "") }), h("small", { text: "“" + (r.trich || "") + "”" }), h("small", null, "Người báo cáo: ", B.nameEl(r.tu), " · " + B.ago(r.at) + " · " + r.duongDan)), acts);
       const done = () => f.deleteDoc(d.ref).then(() => item.remove()).catch(() => {});
       const path = String(r.duongDan || "");
-      if (/^(baiDang|dienDan|dongVien)\//.test(path)) {
+      if (/^(baiDang|dienDan|dongVien|phongChung)\//.test(path)) {
         acts.append(armed("Xoá nội dung", "Xoá nội dung", async () => { try { await f.deleteDoc(f.doc(f.db, ...path.split("/"))); toast("Đã xoá nội dung."); done(); } catch (e) { toast("Chưa xoá được (có thể đã bị xoá)."); done(); } }));
         acts.append(armed("Khoá người đăng", "Khoá tài khoản", async () => { try { const sn2 = await f.getDoc(f.doc(f.db, ...path.split("/"))); const u = authorOf(sn2.data()); if (!u) return toast("Không tìm thấy người đăng."); await f.setDoc(f.doc(f.db, "biCam", u), { at: Date.now(), lyDo: r.lyDo }); toast("Đã khoá tài khoản."); admKDBans(); } catch (e) { toast("Chưa khoá được."); } }));
       }

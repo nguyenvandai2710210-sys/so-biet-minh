@@ -22,4 +22,5 @@ Trang được đăng bằng GitHub Pages từ nhánh `main`. Mỗi lần nhánh
 - `assets/`: mã chạy, giao diện, nội dung và ảnh.
 - `icons/`, `manifest.webmanifest`, `sw.js`: biểu tượng và phần cài trang lên màn hình chính.
 - `firebase/firestore.rules`: quy tắc bảo mật cho Firestore.
+- `firebase/firestore.rules` phải được dán lại vào Firebase mỗi khi tệp này thay đổi.
 - `HUONG-DAN.md`: hướng dẫn đầy đủ, gồm cả cách bật Firebase.

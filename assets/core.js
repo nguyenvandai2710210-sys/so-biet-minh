@@ -119,7 +119,8 @@ const IC = {
   tomato: "M10 2h4M12 14l3-3M12 6a8 8 0 1 0 0 16a8 8 0 1 0 0-16z",
   forum: "M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2zM18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1",
   lock: "M5 11h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM7 11V7a5 5 0 0 1 10 0v4",
-  check: "M20 6L9 17l-5-5",
+  check: "M20 6L9 17l-5-5", info: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 11v5.5M12 7.6h.01", reply: "M9 7L4 12l5 5M4 12h10a6 6 0 0 1 6 6v1", trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5.5M14 11v5.5", copy: "M9 9h11v11H9zM5 15H4V4h11v1",
+  adduser: "M10 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2.5 21c.8-4 3.6-6 7.5-6 1.8 0 3.4.4 4.6 1.3M19 14v7M15.5 17.5h7", down: "M12 5v14M6 13l6 6 6-6", pin: "M9 3h6l-1 6 4 4H6l4-4zM12 13v8",
   cam1: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM7.5 13.5a4.6 4.6 0 0 0 9 0zM9 9.4h.01M15 9.4h.01",
   cam2: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM8.2 14.2s1.4 1.9 3.8 1.9 3.8-1.9 3.8-1.9M9 9.6h.01M15 9.6h.01",
   cam3: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM8.5 15h7M9 9.6h.01M15 9.6h.01",
@@ -133,7 +134,7 @@ const GOOGLE = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107"
 const LOGO = '<svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="var(--btn)"/><path d="M16 11.4c-2.9-2-6-2.6-9.5-2.1v12.2c3.5-.5 6.6.1 9.5 2.1M16 11.4c2.9-2 6-2.6 9.5-2.1v12.2c-3.5-.5-6.6.1-9.5 2.1M16 11.4v12.2" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 Object.assign(B, { icon, ficon, GOOGLE, LOGO });
 /* biểu tượng nhiều màu (bieu-tuong.js); tên nào chưa có hình màu thì dùng nét mảnh */
-const NHOM_HINH = { "g-nghien-cuu": "du-doan", "g-tu-luc": "chuoi-ngay", "g-hoc-tap": "van-hoc", "g-nhat-ky": "nhat-ky", "g-cong-dong": "tin-nhan", "g-cam-hung": "cam-hung" };
+const NHOM_HINH = { "g-nghien-cuu": "du-doan", "g-tu-luc": "thu-cung", "g-hoc-tap": "van-hoc", "g-nhat-ky": "khoanh-khac", "g-cong-dong": "tin-nhan", "g-cam-hung": "cam-hung" };
 const NET_HINH = { "quet-so": "khoanh-khac", "so-giay": "nhat-ky", pen: "nha-van", star: "cam-hung", book: "van-hoc", chat: "hoi-nguoc", flask: "tong-quan", news: "bang-tin", search: "tu-lieu", cards: "the-ghi-nho", people: "ban-be" };
 const hinh = (k, cls) => { const H = window.SBM_HINH, n = NHOM_HINH[k] || NET_HINH[k] || k; return H && H.co(n) ? h("span", { class: "hinh" + (cls ? " " + cls : ""), "aria-hidden": "true", html: H(n, 60) }) : h("span", { class: "hinh net" + (cls ? " " + cls : ""), "aria-hidden": "true" }, icon(k)); };
 B.hinh = hinh;
@@ -146,11 +147,11 @@ B.emit = (ev, d) => { (bus[ev] || []).forEach(f => { try { f(d); } catch (e) { c
 /* ---------- ngôn ngữ ---------- */
 const LANG = {
   en: {
-    "Nghiên cứu": "Research", "Tự lực": "Self-reliance", "Học tập": "Study", "Nhật ký": "Journal", "Cộng đồng": "Community", "Cảm hứng": "Inspiration",
+    "Nghiên cứu": "Research", "Tự lực": "Self-reliance", "Học tập": "Study", "Cộng đồng": "Community", "Cảm hứng": "Inspiration",
     "Cách dùng": "How it works", "Bảng của bạn": "Your dashboard", "Bài kiểm tra": "Tests", "Tổng quan": "Overview",
-    "Chuỗi ngày": "Streak", "Thú cưng tập trung": "Focus pet", "Đồng hồ cà chua": "Tomato timer", "Bầu trời ước mơ": "Wish sky", "Ví xu và quà": "Coins & gifts",
+    "Thú cưng tập trung": "Focus pet", "Bầu trời ước mơ": "Wish sky", "Ví xu và quà": "Coins & gifts",
     "Thẻ ghi nhớ": "Flashcards", "Kỳ thi": "Exams", "Văn học": "Literature", "Dùng quá mức thì sao?": "What if we overuse it?",
-    "Khoảnh khắc": "Moments", "Cảm xúc": "Feelings", "Bảng tin": "Feed", "Tin nhắn": "Messages", "Diễn đàn": "Forum", "Bạn bè": "Friends", "Tấm gương": "Role models",
+    "Khoảnh khắc": "Moments", "Bảng tin": "Feed", "Tin nhắn": "Messages", "Tấm gương": "Role models",
     "Nhà văn": "Writers", "Hồ sơ": "Profile", "Cài đặt": "Settings", "Quản trị": "Admin", "Phản hồi": "Feedback", "Đăng nhập bằng Google": "Sign in with Google", "Đăng xuất": "Sign out",
     "Trang chủ": "Home", "Khám phá": "Explore", "Xem tất cả": "See all", "Mở": "Open", "Ví xu": "Wallet"
   }
@@ -164,17 +165,19 @@ const GROUPS = [
   { id: "g-nghien-cuu", ten: "Nghiên cứu", mo: "Đo khoảng cách giữa điều bạn nghĩ và điều bạn làm được.", icon: "flask",
     views: [["du-doan", "Dự đoán điểm", "Đoán trước giờ làm bài, nhận xu theo độ khớp"], ["quet-so", "Quét trang sổ", "Chụp trang sổ giấy, máy đọc các ô đã tô"], ["so-giay", "Sổ của bạn", "Chọn bìa sổ giấy, xem khi nào nhận"], ["bang-cua-ban", "Bảng của bạn", "Độ lệch, sai số và biểu đồ"], ["cach-dung", "Cách dùng", "Bốn bước, ba lần tự kiểm tra"], ["hoi-nguoc", "Hỏi ngược", "Câu lệnh để công cụ hỏi lại bạn"], ["bai-kiem-tra", "Bài tự ghi", "Tự theo dõi, không sinh xu"], ["tong-quan", "Tổng quan", "Tương quan của cả nhóm tham gia"]] },
   { id: "g-tu-luc", ten: "Tự lực", mo: "Giảm phụ thuộc vào máy, từng ngày một.", icon: "flame",
-    views: [["chuoi-ngay", "Chuỗi ngày", "Ngọn lửa những ngày ít dùng TTNT"], ["thu-cung", "Thú cưng tập trung", "Học tập trung, bé phản ánh độ tự biết mình"], ["ca-chua", "Đồng hồ cà chua", "Học tập trung, nghỉ đúng lúc"], ["uoc-mo", "Bầu trời ước mơ", "Đặt mục tiêu có hạn chót"], ["vi-xu", "Ví xu và thưởng", "Xu từ độ khớp, đổi tài nguyên học tập"]] },
+    views: [["thu-cung", "Thú cưng tập trung", "Học tập trung, bé phản ánh độ tự biết mình"], ["uoc-mo", "Bầu trời ước mơ", "Đặt mục tiêu có hạn chót"], ["vi-xu", "Ví xu và thưởng", "Xu từ độ khớp, đổi tài nguyên học tập"]] },
   { id: "g-hoc-tap", ten: "Học tập", mo: "Học để nhớ, kiểm tra để biết mình thật sự ở đâu.", icon: "book",
     views: [["the-ghi-nho", "Thẻ ghi nhớ", "Học thuộc và tạo bài kiểm tra"], ["ky-thi", "Kỳ thi", "Đếm ngược ngày thi quan trọng"], ["van-hoc", "Văn học", "Dẫn chứng, trích dẫn, nghiên cứu"], ["tu-lieu", "Dùng quá mức thì sao?", "Video, nghiên cứu, báo chí"]] },
-  { id: "g-nhat-ky", ten: "Nhật ký", mo: "Ghi lại hành trình, chỉ mình bạn xem được.", icon: "note",
-    views: [["nhat-ky", "Nhật ký", "Ghi lại một ngày học"], ["khoanh-khac", "Khoảnh khắc", "Album ảnh hành trình học tập"], ["cam-xuc", "Cảm xúc", "Tự động viên, giải toả"]] },
+  { id: "g-nhat-ky", ten: "Khoảnh khắc", mo: "Album ảnh hành trình học tập, chỉ mình bạn xem được.", icon: "camera",
+    views: [["khoanh-khac", "Khoảnh khắc", "Mỗi ngày một khung hình"]] },
   { id: "g-cong-dong", ten: "Cộng đồng", mo: "Nơi các bạn cùng học trao đổi với nhau.", icon: "people",
-    views: [["bang-tin", "Bảng tin", "Bài viết của cả trường"], ["tin-nhan", "Tin nhắn", "Trò chuyện riêng và nhóm"], ["dien-dan", "Diễn đàn", "Thảo luận chuyện trường lớp"], ["ban-be", "Bạn bè", "Kết bạn bằng mã học sinh"]] },
+    views: [["tin-nhan", "Tin nhắn", "Diễn đàn trường, nhóm và bạn bè"], ["bang-tin", "Bảng tin", "Bài viết của cả trường"]] },
   { id: "g-cam-hung", ten: "Cảm hứng", mo: "Những người đã tự đi hết con đường của mình.", icon: "bulb",
     views: [["cam-hung", "Tấm gương", "Danh nhân Việt Nam và thế giới"], ["nha-van", "Nhà văn", "Trung đại, hiện đại và thế giới"]] }
 ];
 const EXTRA = { "trang-chu": "Trang chủ", "ho-so": "Hồ sơ", "cai-dat": "Cài đặt", "quan-tri": "Quản trị", "lich-kiem-tra": "Lịch kiểm tra", "doi-chieu": "Đối chiếu điểm" };
+/* trang cũ đã gộp hoặc bỏ: đường dẫn và thông báo cũ vẫn dẫn tới đúng chỗ */
+const DOI = { "chuoi-ngay": "thu-cung", "ca-chua": "thu-cung", "nhat-ky": "khoanh-khac", "cam-xuc": "khoanh-khac", "dien-dan": "tin-nhan", "ban-be": "tin-nhan" };
 const groupOf = v => GROUPS.find(g => g.views.some(x => x[0] === v));
 B.GROUPS = GROUPS;
 
@@ -335,7 +338,7 @@ B.avatarEl = (prof, size) => {
   if (prof && prof.avatar) return h("img", { class: cls, src: prof.avatar, alt: "" });
   const name = (prof && prof.ten) || "?";
   const hue = [...name].reduce((a, c) => a + c.charCodeAt(0), 0) % 360;
-  return h("span", { class: cls, style: `background:hsl(${hue} 20% 44%)`, text: name.trim().charAt(0).toUpperCase() || "?", "aria-hidden": "true" });
+  return h("span", { class: cls, style: `background:hsl(${hue} 34% 34%)`, text: name.trim().charAt(0).toUpperCase() || "?", "aria-hidden": "true" });
 };
 
 /* ---------- phản hồi qua thư ---------- */
@@ -476,7 +479,7 @@ function openSearch() {
     h("div", { class: "sr-panel" }, h("div", { class: "sr-bar" }, icon("search"), inp, h("button", { class: "sr-x", type: "button", text: "Huỷ", onclick: () => closeSearch() })), list));
   box.addEventListener("click", e => { if (e.target === box) closeSearch(); });
   let sel = 0, rows = [];
-  const quick = ["Văn học", "Nhà văn", "Thẻ ghi nhớ", "Chuỗi ngày", "Ước mơ", "Nhật ký"];
+  const quick = ["Dự đoán điểm", "Tin nhắn", "Thẻ ghi nhớ", "Thú cưng tập trung", "Bầu trời ước mơ", "Nhà văn"];
   const draw = () => {
     const q = fold(inp.value.trim()), words = q.split(/\s+/).filter(Boolean);
     list.replaceChildren(); rows = [];
@@ -514,7 +517,7 @@ function closeSearch() {
 }
 B.openSearch = openSearch;
 document.addEventListener("keydown", e => {
-  const t = e.target, typing = t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+  if (!S.trong) return; const t = e.target, typing = t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
   if ((e.key === "k" || e.key === "K") && (e.metaKey || e.ctrlKey)) { e.preventDefault(); searchEl ? closeSearch() : openSearch(); }
   else if (e.key === "/" && !typing && !searchEl) { e.preventDefault(); openSearch(); }
 });
@@ -531,14 +534,16 @@ function renderMe() {
     if (S.isAdmin) items.push(["#quan-tri", "Quản trị", "shield"]);
     items.push(["#phan-hoi", "Phản hồi", "mail"]);
     const list = h("div", { class: "stack", style: "gap:4px" });
-    if (!S.user) list.append(B.signInButton(), h("p", { class: "hint", style: "margin:6px 0 10px", text: S.fbReady ? "Đăng nhập để đồng bộ dữ liệu, kết bạn, nhắn tin và nhận thông báo." : "Trang chưa kết nối máy chủ nên đang lưu dữ liệu trong trình duyệt này." }));
-    else list.append(h("div", { class: "person", style: "border:0" }, B.avatarEl(S.profile, "md"), h("div", null, h("b", { text: (S.profile && S.profile.ten) || "" }), h("small", { text: S.user.email || "" }))));
+    if (!S.user) list.append(B.signInButton(), h("p", { class: "hint", style: "margin:6px 0 10px", text: S.fbReady ? "Đăng nhập để đồng bộ dữ liệu, kết bạn, nhắn tin và nhận thông báo." : "Bạn đang xem thử. Dữ liệu chỉ lưu trong trình duyệt này." }));
+    else list.append(h("div", { class: "person", style: "border:0" }, B.avatarEl(S.profile, "md"), h("div", null, h("b", { text: (S.profile && S.profile.ten) || "" }), h("small", { text: B.tenDangNhap() }))));
     for (const [href, t, ic] of items) list.append(h("a", { class: "noti", href, onclick: () => m.close() }, icon(ic), h("p", { text: B.t(t) })));
     if (S.user) list.append(h("button", { class: "noti", type: "button", onclick: () => { m.close(); B.signOut(); } }, icon("logout"), h("p", { text: B.t("Đăng xuất") })));
+    else list.append(h("button", { class: "noti", type: "button", onclick: () => { m.close(); try { localStorage.removeItem("sbm-xemthu"); } catch (e) {} B.ra(); B.emit("cong", S.fbReady ? "moi" : "loi"); } }, icon("logout"), h("p", { text: "Về trang đăng nhập" })));
     const m = B.modal(B.t("Cài đặt và tài khoản"), list);
   };
 }
 B.renderMe = () => renderMe();
+B.tenDangNhap = () => { const m = S.user ? B.maTuThu(S.user.email) : ""; return m ? "Mã " + m : (S.user && S.user.email) || ""; };
 B.signInButton = () => {
   const b = h("button", { type: "button", class: "g-btn", html: GOOGLE + "<span>" + esc(B.t("Đăng nhập bằng Google")) + "</span>" });
   b.onclick = () => B.signIn();
@@ -547,25 +552,24 @@ B.signInButton = () => {
 };
 B.gate = (title, text) => h("div", { class: "card gate" }, hinh("ban-be", "to"), h("h3", { text: title }), h("p", { class: "hint", style: "max-width:46ch", text: text }),
   S.fbReady ? B.signInButton() : h("p", { class: "hint", html: "Trang chưa kết nối máy chủ Firebase. Quản trị viên cần làm theo hướng dẫn cài đặt để bật phần này." }));
-const VICON = { "quet-so": "camera", "so-giay": "book", "cach-dung": "flag", "du-doan": "target", "hoi-nguoc": "chat", "bang-cua-ban": "chart", "bai-kiem-tra": "edit", "tong-quan": "group", "chuoi-ngay": "flame", "thu-cung": "paw", "ca-chua": "tomato", "uoc-mo": "sparkle", "vi-xu": "coin", "the-ghi-nho": "cards", "ky-thi": "calendar", "van-hoc": "book", "tu-lieu": "search", "nhat-ky": "note", "khoanh-khac": "camera", "cam-xuc": "smile", "bang-tin": "news", "tin-nhan": "chat", "dien-dan": "forum", "ban-be": "user", "cam-hung": "star", "nha-van": "pen" };
 /* thanh dưới trên điện thoại: năm mục cố định cho cả trang. Các trang trong nhóm nằm ở một hàng chữ phía trên nội dung. */
-const TABS = [["trang-chu", "Trang chủ", "home"], ["g-nghien-cuu", "Nghiên cứu", "target"], ["g-tu-luc", "Tự lực", "flame"], ["g-hoc-tap", "Học tập", "book"], ["", "Thêm", "grid"]];
+const TABS = [["trang-chu", "Trang chủ", "home"], ["g-nghien-cuu", "Nghiên cứu", "target"], ["g-cong-dong", "Tin nhắn", "chat"], ["g-tu-luc", "Tự lực", "flame"], ["", "Thêm", "grid"]];
 const lastIn = {}; // trang xem gần nhất trong mỗi nhóm
 function buildTabbar() {
   let tb = $("tabbar");
   if (!tb || tb.dataset.lang !== B.lang) {
     if (tb) tb.remove();
     const inn = h("div", { class: "tb-in" });
-    tb = h("nav", { class: "tabbar", id: "tabbar", "aria-label": "Điều hướng chính", "data-lang": B.lang }, inn); document.body.append(tb); document.body.classList.add("has-tabbar");
+    tb = h("nav", { class: "tabbar", id: "tabbar", "aria-label": "Điều hướng chính", "data-lang": B.lang }, inn); document.body.append(tb); document.body.classList.add("has-tabbar"); if (S.chuaDoc) { const n = S.chuaDoc; S.chuaDoc = 0; setTimeout(() => B.datChuaDoc(n), 0); }
     for (const [id, t, ic] of TABS) {
       const b = h("button", { type: "button", "data-t": id }, hinh(id || "them"), h("span", { text: B.t(t) }));
-      b.onclick = () => { if (!id) return openSheet(); const g = GROUPS.find(x => x.id === id); B.go(g ? lastIn[id] || g.views[0][0] : id); };
+      b.onclick = () => { if (!id) return openSheet(); const g = GROUPS.find(x => x.id === id); B.go(id === "g-cong-dong" ? "tin-nhan" : g ? lastIn[id] || g.views[0][0] : id); };
       inn.append(b);
     }
   }
   const g = groupOf(S.view), cur = S.view === "trang-chu" ? "trang-chu" : g && TABS.some(x => x[0] === g.id) ? g.id : "";
   tb.classList.remove("away");
-  tb.querySelectorAll("button").forEach(b => { const on = b.dataset.t === cur; b.classList.toggle("on", on); if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+  tb.querySelectorAll("button").forEach(b => { const on = b.dataset.t === cur;  b.classList.toggle("on", on); if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
 }
 // cuộn xuống thì thanh dưới lùi đi nhường chỗ cho nội dung, cuộn lên thì hiện lại
 {
@@ -576,7 +580,7 @@ function buildTabbar() {
   }, { passive: true });
 }
 /* tranh sáp màu ở đầu mỗi phần: theo trang nếu có tranh riêng, không thì theo nhóm */
-const TRANH = { "thu-cung": "thu-cung", "cam-xuc": "cam-xuc", "uoc-mo": "uoc-mo", "vi-xu": "vi-xu" };
+const TRANH = { "thu-cung": "thu-cung", "uoc-mo": "uoc-mo", "vi-xu": "vi-xu" };
 const tranhTen = (g, v) => TRANH[v] || (g ? g.slice(2) : "khac");
 const tranhUrl = (g, v) => "url(assets/anh/ve/" + tranhTen(g, v) + ".webp)";
 let tranhEl = null;
@@ -597,7 +601,9 @@ function buildLnav(v) {
   const on = tabs.querySelector(".on"); if (on) tabs.scrollLeft = on.offsetLeft - 40;
 }
 function route(force) {
-  let hsh = decodeURIComponent(location.hash.slice(1)) || "trang-chu";
+  if (!S.trong) return;
+  let hsh = decodeURIComponent(location.hash.slice(1)) || "trang-chu"; S.tu = "";
+  if (DOI[hsh]) { S.tu = hsh; hsh = DOI[hsh]; history.replaceState(null, "", "#" + hsh); force = force || hsh === S.view; }
   if (hsh === "phan-hoi") { B.feedback(); history.replaceState(null, "", "#" + (S.view || "trang-chu") + (S.arg ? "-" + S.arg : "")); hsh = S.view || "trang-chu"; if (!force) return; }
   let v = hsh, arg = null;
   if (hsh.startsWith("ho-so-")) { v = "ho-so"; arg = hsh.slice(6); }
@@ -617,28 +623,44 @@ function route(force) {
   if (def) { const mount = el.querySelector(".mount") || el; if (!def.inited) { def.inited = true; def.init && def.init(mount); } def.show && def.show(mount, arg); }
   if (!force) window.scrollTo({ top: 0, behavior: "instant" in window ? "instant" : "auto" });
   observeReveal(el);
-  heroActive = v === "trang-chu"; heroK = -1; heroCue = -1; heroBox = null;
-  if (heroActive) kickHero();
 }
-B.refreshLnav = () => buildLnav(S.view);
+B.refreshLnav = () => { if (S.trong) buildLnav(S.view); };
 B.go = v => { if (location.hash === "#" + v) route(true); else location.hash = v; };
-B.rerender = () => { const d = VIEWS[S.view]; if (d && d.show) d.show($("v-" + S.view).querySelector(".mount") || $("v-" + S.view), S.arg); };
+B.rerender = () => { if (!S.trong) return; const d = VIEWS[S.view]; if (d && d.show) d.show($("v-" + S.view).querySelector(".mount") || $("v-" + S.view), S.arg); };
+
+/* ---------- cổng vào ----------
+   Chưa đăng nhập thì chỉ thấy trang đầu (cong.js); vào trong rồi mới dựng các trang. */
+B.vao = () => {
+  if (S.trong) { route(true); return; }
+  S.trong = true; document.documentElement.classList.remove("ngoai"); route(true); B.emit("vao");
+};
+B.ra = () => {
+  if (S.trong) { const p = VIEWS[S.view]; if (p && p.hide) p.hide(); closeFly(true); closeSheet(); closeSearch(); document.querySelectorAll(".modal,.npanel").forEach(x => x.remove()); }
+  S.trong = false; S.view = null; S.arg = null; document.documentElement.classList.add("ngoai"); window.scrollTo(0, 0);
+};
 
 /* ---------- trang chủ ---------- */
+const buoi = () => { const g = new Date().getHours(); return g < 11 ? "Chào buổi sáng" : g < 14 ? "Chào buổi trưa" : g < 18 ? "Chào buổi chiều" : "Chào buổi tối"; };
 function renderHome() {
-  const box = $("homeBento"); if (!box) return;
-  const me = B.data.nc || { baiKiemTra: [], ngay: {} };
-  const sc = (me.baiKiemTra || []).filter(t => t.thucTe != null), g = avg(sc.map(t => t.duDoan - t.thucTe));
-  const st = B.streakInfo ? B.streakInfo(me.ngay || {}, me.mucTieu || 20) : { cur: 0 };
-  const exams = ((B.data.kythi && B.data.kythi.ds) || []).filter(x => x.den >= todayKey()).sort((a, b) => a.tu.localeCompare(b.tu));
-  const nx = exams[0];
+  const box = $("homeBento"), chao = $("nhaChao"); if (!box) return;
+  const me = B.data.nc || { baiKiemTra: [] };
+  const g = avg((me.baiKiemTra || []).filter(t => t.thucTe != null).map(t => t.duDoan - t.thucTe));
+  const exams = ((B.data.kythi && B.data.kythi.ds) || []).filter(x => x.den >= todayKey()).sort((a, b) => a.tu.localeCompare(b.tu)), nx = exams[0];
   const daysTo = nx ? Math.max(0, Math.round((parseKey(nx.tu) - parseKey(todayKey())) / 864e5)) : null;
+  const ten = ((S.profile && S.profile.ten) || (B.data.hoSo && B.data.hoSo.ten) || "").trim(), n = S.chuaDoc || 0;
+  const loi = g == null ? ["Bạn chưa biết bóng của mình cao bao nhiêu.", "Đoán điểm một bài sắp tới, rồi so với điểm thật."]
+    : g > .5 ? ["Bóng của bạn đang cao hơn bạn " + num(g) + " điểm.", "Lần tới, thử tự làm lại một bài trước khi đoán nhé."]
+    : g < -.5 ? ["Bạn cao hơn cái bóng của mình " + num(-g) + " điểm.", "Bạn làm được nhiều hơn mình nghĩ đấy."]
+    : ["Bóng và bạn đang cao gần bằng nhau.", "Bạn hiểu sức mình khá rõ. Giữ nhịp này nhé."];
+  chao.replaceChildren(h("div", { class: "nc-chu" }, h("p", { class: "nc-buoi", text: buoi() + (ten ? "," : "") }), h("h1", { text: ten || "Chào bạn" }), h("p", { class: "nc-loi" }, h("b", { text: loi[0] }), " " + loi[1]),
+    h("div", { class: "nc-nut" }, h("a", { class: "btn", href: "#du-doan", text: "Đoán điểm" }), h("a", { class: "btn-soft", href: "#tin-nhan" }, icon("chat"), n ? n + " tin mới" : "Tin nhắn"))),
+    B.canhNho ? B.canhNho(g) : "");
   const stats = {
-    "g-nghien-cuu": [g == null ? "" : signed(g), g == null ? "Đoán điểm trước giờ kiểm tra để biết mình đang ở đâu." : "Độ lệch tự tin · " + gapWord(g).toLowerCase(), g == null ? "" : gapClass(g)],
-    "g-tu-luc": [st.cur ? String(st.cur) : "", st.cur ? "ngày tự lực liên tiếp" : "Bắt đầu một chuỗi ngày tự học.", ""],
+    "g-nghien-cuu": [g == null ? "" : signed(g), g == null ? "Đoán trước giờ kiểm tra để biết mình đang ở đâu." : "Độ lệch tự tin · " + gapWord(g).toLowerCase(), g == null ? "" : gapClass(g)],
+    "g-tu-luc": ["", "Học cùng thú cưng, gửi ước mơ lên trời.", ""],
     "g-hoc-tap": [nx ? String(daysTo) : "", nx ? "ngày nữa đến " + nx.ten : "Thẻ ghi nhớ, kỳ thi và tư liệu.", ""],
-    "g-nhat-ky": ["", "Ghi lại một ngày học, chỉ mình bạn đọc.", ""],
-    "g-cong-dong": ["", S.user ? "Bảng tin, tin nhắn và diễn đàn học sinh." : "Đăng nhập để kết bạn và trò chuyện.", ""],
+    "g-nhat-ky": ["", "Mỗi ngày một khung hình, chỉ mình bạn xem.", ""],
+    "g-cong-dong": [n ? String(n) : "", n ? "đoạn chat có tin mới" : "Diễn đàn trường, nhóm và bạn bè.", ""],
     "g-cam-hung": ["", "Những người đã tự đi hết con đường của mình.", ""]
   };
   box.replaceChildren();
@@ -648,6 +670,12 @@ function renderHome() {
       v ? h("span", { class: "v " + (cls || ""), text: v }) : null, h("span", { class: "s", text: sub })));
   }
 }
+/* số đoạn chat chưa đọc: chấm báo trên thanh điều hướng */
+B.datChuaDoc = n => {
+  if (S.chuaDoc === n) return; S.chuaDoc = n;
+  document.querySelectorAll('#groups button[data-g="g-cong-dong"],#tabbar button[data-t="g-cong-dong"]').forEach(b => { if (n) b.dataset.n = n > 9 ? "9+" : n; else delete b.dataset.n; });
+  if (S.view === "trang-chu") renderHome();
+};
 B.on("data", () => { if (S.view === "trang-chu") renderHome(); });
 B.view("trang-chu", { show: renderHome });
 
@@ -656,7 +684,7 @@ const FBV = "10.12.2", FBBASE = "https://www.gstatic.com/firebasejs/" + FBV + "/
 const EMU = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).has("gialap");
 async function initFirebase() {
   const cfg = window.FIREBASE_CONFIG;
-  if (!cfg || !cfg.apiKey || /DIEN_/.test(cfg.apiKey)) return;
+  if (!cfg || !cfg.apiKey || /DIEN_/.test(cfg.apiKey)) return false;
   try {
     const [app, auth, fs] = await Promise.all([import(FBBASE + "firebase-app.js"), import(FBBASE + "firebase-auth.js"), import(FBBASE + "firebase-firestore.js")]);
     const a = app.initializeApp(cfg);
@@ -669,7 +697,8 @@ async function initFirebase() {
     loadCms();
     try { await auth.getRedirectResult(au); } catch (e) {}
     auth.onAuthStateChanged(au, u => onAuth(u));
-  } catch (e) { console.error(e); S.fbError = e; }
+    return true;
+  } catch (e) { console.error(e); S.fbError = e; return false; }
 }
 async function loadCms() {
   const F = B.fb;
@@ -685,8 +714,7 @@ function applyCfg() {
   const bn = $("banner"), t = S.cfg && typeof S.cfg.thongBao === "string" ? S.cfg.thongBao.trim() : "";
   bn.hidden = !t; bn.textContent = t;
   const tc = B.content("trangChu");
-  if (tc && tc.dong1) { $("heroL1").textContent = tc.dong1; $("heroL2").textContent = tc.dong2 || ""; if (tc.moTa) { $("heroDesc").textContent = tc.moTa; } }
-  heroBox = null; if (heroActive) kickHero();
+  if (tc && tc.dong1) $("heroL1").textContent = tc.dong1 + " " + (tc.dong2 || "");
 }
 B.signIn = async () => {
   if (!S.fbReady) { toast("Trang chưa kết nối máy chủ Firebase."); return; }
@@ -698,20 +726,57 @@ B.signIn = async () => {
     else toast("Chưa đăng nhập được. Hãy thử lại." + (e && e.code ? " Mã lỗi: " + String(e.code).replace("auth/", "") : ""), 9000);
   }
 };
-B.signOut = async () => { try { await B.fb.A.signOut(B.fb.auth); toast("Đã đăng xuất. Dữ liệu sẽ được lưu trong trình duyệt này."); } catch (e) {} };
+B.signOut = async () => { try { await B.fb.A.signOut(B.fb.auth); toast("Đã đăng xuất."); } catch (e) {} };
+/* Tài khoản bằng mã: Firebase chỉ nhận thư điện tử, nên mã HS07 được ghép thành hs07@hs.so-biet-minh.web.app. Địa chỉ này không nhận thư. */
+const MIEN = "@hs.so-biet-minh.web.app";
+B.thuTuMa = ma => ma.toLowerCase() + MIEN;
+B.maTuThu = e => typeof e === "string" && e.endsWith(MIEN) ? e.slice(0, -MIEN.length).toUpperCase() : "";
+B.coCach = id => !!(S.user && (S.user.providerData || []).some(p => p.providerId === id));
+/* mã phải nằm trong danh sách đã phát và thuộc về đúng tài khoản này */
+async function giuMa(u, ma) {
+  const F = B.fb, r = F.doc(F.db, "maHocSinh", ma), sn = await F.getDoc(r);
+  if (sn.exists()) return sn.data().uid === u.uid;
+  try { await F.setDoc(r, { uid: u.uid, at: Date.now() }); return true; } catch (e) { if (e && e.code === "permission-denied") return false; throw e; }
+}
+/* người đăng nhập bằng Google nhận mã tham gia; trả về câu báo lỗi, rỗng là xong */
+B.chuanMa = v => String(v || "").trim().toUpperCase().replace(/\s+/g, "");
+B.nhanMa = async v => {
+  const ma = B.chuanMa(v), F = B.fb; if (!/^[A-Z0-9_-]{2,20}$/.test(ma)) return "Mã gồm chữ không dấu và số, từ 2 đến 20 ký tự.";
+  try {
+    const ex = await F.getDoc(F.doc(F.db, "maHocSinh", ma)); if (ex.exists()) return "Mã này đã có người nhận. Hãy kiểm tra lại hoặc hỏi thầy cô.";
+    const b = F.writeBatch(F.db); b.set(F.doc(F.db, "maHocSinh", ma), { uid: S.uid, at: Date.now() }); b.update(F.doc(F.db, "users", S.uid), { ma }); await b.commit();
+    S.profile.ma = ma; B.users.put(S.uid, S.profile); if (!B.data.nc.ma) { B.data.nc.ma = ma; B.save("nc"); }
+    return "";
+  } catch (e) { return "Mã này không có trong danh sách được phát, hoặc đã có người dùng."; }
+};
 async function onAuth(u) {
-  const F = B.fb;
-  stopSubs();
+  const F = B.fb, con = () => F.auth.currentUser === u;
+  stopSubs(); S.chuaDoc = 0;
   if (!u) {
     S.user = null; S.uid = null; S.isAdmin = false; S.profile = null; S.mode = "local"; S.banned = false;
-    loadLocal(); renderMe(); $("bellBtn").hidden = true; B.emit("auth"); B.emit("data"); B.rerender(); return;
+    loadLocal(); renderMe(); $("bellBtn").hidden = true; B.emit("auth"); B.emit("data"); B.ra(); B.emit("cong", "moi"); return;
+  }
+  B.emit("cong", "mo");
+  const ma = B.maTuThu(u.email);
+  if (ma) {
+    let duoc = false; try { duoc = await giuMa(u, ma); } catch (e) { console.error(e); B.emit("cong", "mang"); return; }
+    if (!con()) return;
+    if (!duoc) {
+      // tài khoản vừa tạo thì gỡ luôn để mã không bị kẹt; tài khoản cũ có mã đã bị thu hồi thì chỉ đăng xuất
+      const moi = u.metadata && Date.now() - Date.parse(u.metadata.creationTime) < 6e4;
+      S.loiCong = moi ? "Mã " + ma + " không có trong danh sách đã phát, hoặc đã có bạn khác dùng. Hãy kiểm tra lại tờ giấy ghi mã." : "Mã " + ma + " không còn hiệu lực. Hãy hỏi thầy cô hoặc nhóm nghiên cứu để nhận mã mới.";
+      try { if (moi) await F.A.deleteUser(u); else await F.A.signOut(F.auth); } catch (e) { F.A.signOut(F.auth).catch(() => {}); }
+      return;
+    }
   }
   S.user = u; S.uid = u.uid; S.isAdmin = !!u.email && u.email.toLowerCase() === ND.email && u.emailVerified; S.mode = "cloud";
   try {
     const uref = F.doc(F.db, "users", u.uid);
     let sn = await F.getDoc(uref);
-    if (!sn.exists()) { await F.setDoc(uref, { ten: (u.displayName || "Bạn mới").slice(0, 40), lop: "", gioiThieu: "", avatar: "", bia: "", ma: "", ngaySinh: "", taoLuc: Date.now() }); sn = await F.getDoc(uref); }
-    S.profile = Object.assign({ uid: u.uid }, sn.data()); B.users.put(u.uid, S.profile);
+    if (!sn.exists()) { await F.setDoc(uref, { ten: (u.displayName || "Bạn mới").slice(0, 40), cach: ma ? "ma" : "google", lop: "", gioiThieu: "", avatar: "", bia: "", ma: "", ngaySinh: "", taoLuc: Date.now() }); sn = await F.getDoc(uref); }
+    S.profile = Object.assign({ uid: u.uid }, sn.data());
+    if (ma && S.profile.ma !== ma) { await F.updateDoc(uref, { ma }); S.profile.ma = ma; }
+    B.users.put(u.uid, S.profile);
     const ban = await F.getDoc(F.doc(F.db, "biCam", u.uid)).catch(() => null); S.banned = !!(ban && ban.exists());
     const local = {}; for (const k in DEFS) local[k] = DEFS[k].norm(lget(k));
     const missing = [];
@@ -719,27 +784,28 @@ async function onAuth(u) {
       const d = await F.getDoc(F.doc(F.db, DEFS[k].cloudPath(u.uid))).catch(() => null);
       if (d && d.exists()) B.data[k] = DEFS[k].norm(d.data()); else { B.data[k] = DEFS[k].norm(); if (JSON.stringify(local[k]) !== JSON.stringify(DEFS[k].norm())) missing.push(k); }
     }));
+    if (!con()) return;
     if (!B.data.hoSo.ten && S.profile.ten) B.data.hoSo.ten = S.profile.ten;
+    if (S.profile.ma && B.data.nc && !B.data.nc.ma) { B.data.nc.ma = S.profile.ma; B.save("nc"); }
     renderMe(); $("bellBtn").hidden = false; subNoti();
-    B.emit("auth"); B.emit("data"); B.rerender();
-    if (missing.length) offerMigrate(missing, local);
-    toast("Xin chào " + (S.profile.ten || "bạn") + "! Dữ liệu của bạn đã được đồng bộ.");
-  } catch (e) { console.error(e); toast("Đăng nhập được nhưng chưa tải được dữ liệu. Kiểm tra quy tắc bảo mật Firestore."); }
+    B.hoiChuyen = missing.some(k => k !== "batDau") ? () => { B.hoiChuyen = null; offerMigrate(missing, local); } : null;
+    B.emit("auth"); B.emit("data"); B.vao();
+  } catch (e) { console.error(e); toast("Đăng nhập được nhưng chưa tải được dữ liệu. Kiểm tra quy tắc bảo mật Firestore."); B.emit("cong", "mang"); }
 }
 function offerMigrate(keys, local) {
-  /* Bài nhật ký và ảnh album gắn với tệp nằm trong IndexedDB của máy này nên không chuyển được; nói rõ trước khi người dùng chọn. */
-  const oLai = [local.nhatky && local.nhatky.bai.length ? local.nhatky.bai.length + " bài nhật ký" : "", local.album && local.album.anh.length ? local.album.anh.length + " ảnh trong album" : ""].filter(Boolean).join(" và ");
-  keys = keys.filter(k => k !== "nhatky" && k !== "album");
-  const giuLai = oLai ? h("div", { class: "notice" }, h("p", { style: "margin:0" }, h("b", { text: "Không chuyển: " + oLai + ". " }), "Phần này vẫn nằm nguyên trong trình duyệt này. Đăng xuất là bạn thấy lại.")) : null;
-  if (!keys.length) { if (oLai) toast("Đã đăng nhập. " + oLai[0].toUpperCase() + oLai.slice(1) + " ghi trước đó vẫn nằm trong trình duyệt này; đăng xuất là bạn thấy lại.", 9000); return; }
-  const box = h("div", { class: "stack" }, h("p", { class: "hint", text: "Trình duyệt này đang có dữ liệu bạn ghi trước khi đăng nhập: bài tự ghi, chuỗi ngày, thẻ ghi nhớ và các mục khác. Bạn có muốn đưa lên tài khoản không?" }), giuLai);
+  /* Ảnh album gắn với tệp nằm trong IndexedDB của máy này nên không chuyển được; nói rõ trước khi người dùng chọn. */
+  const oLai = local.album && local.album.anh.length ? local.album.anh.length + " ảnh trong album" : "";
+  keys = keys.filter(k => k !== "batDau" && k !== "album");
+  const giuLai = oLai ? h("div", { class: "notice" }, h("p", { style: "margin:0" }, h("b", { text: "Không chuyển: " + oLai + ". " }), "Phần này vẫn nằm nguyên trong trình duyệt của máy này.")) : null;
+  if (!keys.length) { if (oLai) toast("Đã đăng nhập. " + oLai[0].toUpperCase() + oLai.slice(1) + " ghi trước đó vẫn nằm trong trình duyệt của máy này.", 9000); return; }
+  const box = h("div", { class: "stack" }, h("p", { class: "hint", text: "Trình duyệt này đang có dữ liệu bạn ghi trước khi đăng nhập: bài tự ghi, thẻ ghi nhớ và các mục khác. Bạn có muốn đưa lên tài khoản không?" }), giuLai);
   const go = h("button", { class: "btn", type: "button", text: "Đưa dữ liệu lên tài khoản" });
   go.onclick = async () => {
     go.disabled = true;
     for (const k of keys) {
       B.data[k] = DEFS[k].norm(JSON.parse(JSON.stringify(local[k]))); await B.save(k);
     }
-    m.close(); toast("Đã đưa dữ liệu lên tài khoản." + (oLai ? " Nhật ký và ảnh cũ vẫn nằm trong trình duyệt này." : "")); B.rerender();
+    m.close(); toast("Đã đưa dữ liệu lên tài khoản." + (oLai ? " Ảnh cũ vẫn nằm trong trình duyệt này." : "")); B.rerender();
   };
   box.append(go, h("button", { class: "btn-soft", type: "button", text: "Để sau", onclick: () => m.close() }));
   const m = B.modal("Dữ liệu trên máy này", box);
@@ -865,97 +931,7 @@ function initEffects() {
 }
 
 if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) { r = Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2); this.moveTo(x + r, y); this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r); this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath(); };
-/* ---------- phần mở đầu: một bạn học sinh trên đồi hoa và cái bóng khổng lồ của mình ----------
-   Tranh sáp màu tự vẽ (assets/anh/ve). Ban ngày bóng chứa cả bầu trời sao, ban đêm bóng rực màu nắng.
-   Cuộn trang thì bóng thu về đúng chiều cao thật, rồi thước đo chạy từ chân lên đỉnh đầu.
-   Chỉ vẽ lại khi có gì thay đổi; đứng yên thì không tốn pin. */
-let heroActive = false, heroRaf = 0, heroP = 0, heroIn = 0, heroBox = null, heroLast = 0, heroK = -1, heroCue = -1, heroRule = 0, heroPal = null;
 B.isDark = () => document.documentElement.dataset.theme === "dark";
-const smooth = t => t * t * (3 - 2 * t);
-/* ảnh người và bóng: khung 420×860, chân ở 846, đỉnh đầu ở 72, trục giữa người ở 212; phông: gốc tia nắng nằm ở 62% bề ngang, mép đồi ở tỉ lệ k */
-const NG = { w: 420, h: 860, chan: 846, dinh: 72, x: 212 }, PHONG = { ngang: { w: 2000, h: 1130, k: .8 }, doc: { w: 900, h: 1500, k: .72 } };
-const heroAnh = {};
-function nap(ten) { let im = heroAnh[ten]; if (!im) { im = heroAnh[ten] = new Image(); im.decoding = "async"; im.onload = () => { im.ok = true; if (heroActive) kickHero(); }; im.src = "assets/anh/ve/" + ten + ".webp"; } return im; }
-function palette() { const cs = getComputedStyle(document.documentElement); heroPal = { dk: B.isDark(), ink: cs.getPropertyValue("--hero-ink").trim(), font: getComputedStyle(document.body).fontFamily }; }
-function kickHero() { if (!heroRaf) heroRaf = requestAnimationFrame(drawHero); }
-function heroProgress() {
-  const hero = $("hero"); if (!hero || hero.classList.contains("static")) return 0;
-  const r = hero.getBoundingClientRect(), stick = hero.querySelector(".hero-stick").offsetHeight;
-  return clamp(-r.top / Math.max(1, r.height - stick), 0, 1);
-}
-// chia khung thành vùng chữ và vùng tường, để bóng không bao giờ cụt đầu hay nằm dưới chữ
-function heroLayout(W, H) {
-  const c = $("heroCanvas").getBoundingClientRect(), q = sel => document.querySelector(sel).getBoundingClientRect();
-  const st = q(".hero .stage-text"), h1 = q(".hero h1"), cta = q(".hero .cta"), wide = W >= 860;
-  const top = wide ? H * .07 : q(".hero .stage-text p").top - c.top + $("heroDesc").scrollHeight + 10, floor = wide ? H * .87 : cta.top - c.top - 26;
-  const left = wide ? Math.max(st.right, h1.right) - c.left + 24 : 0, fig = Math.min(Math.max(wide ? 120 : 36, (floor - top) / 2.42), wide ? (W - left) / 2.2 : W * .42);
-  heroBox = { wide, floor, fig, chu: wide ? left - 24 : top - 10, fx: wide ? left + (W - left) * .36 : W * .36 };
-}
-function drawHero(now) {
-  heroRaf = 0;
-  const cv = $("heroCanvas"); if (!cv || !heroActive) return;
-  const hr = $("hero").getBoundingClientRect(); if (hr.bottom < 0 || hr.top > innerHeight) { heroLast = 0; return; }
-  if (!heroPal) palette();
-  const dpr = Math.min(3, window.devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight, dt = heroLast ? Math.min(.05, (now - heroLast) / 1000) : .016; heroLast = now;
-  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); heroBox = null; }
-  if (!heroBox) heroLayout(W, H);
-  const P = heroPal, n = P.dk ? "dem" : "ngay", kieu = W >= 860 ? "ngang" : "doc", phong = nap("mo-" + n + "-" + kieu), bong = nap("bong-" + n), nguoi = nap("nguoi"), ready = phong.ok && bong.ok && nguoi.ok;
-  const ease = (a, b, k) => Math.abs(b - a) < .0008 ? b : a + (b - a) * (reduce ? 1 : 1 - Math.pow(1 - k, dt * 60));
-  const target = heroProgress(); heroP = ease(heroP, target, .14); if (ready) heroIn = reduce ? 1 : Math.min(1, heroIn + dt / 1.1);
-  // cuộn từ 4% tới 60%: bóng thu dần về đúng chiều cao thật
-  const down = smooth(clamp((heroP - .04) / .56, 0, 1)), { fx, floor, fig } = heroBox, m = fig / (NG.chan - NG.dinh), ctx = cv.getContext("2d");
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.imageSmoothingQuality = "high"; ctx.clearRect(0, 0, W, H);
-  if (ready) {
-    // phông phủ kín khung mà gốc tia nắng luôn nằm đúng sau lưng bạn học sinh
-    const F = PHONG[kieu], ax = .62 * F.w, ay = F.k * F.h, dat = floor - fig * .05, z = Math.max(fx / ax, (W - fx) / (F.w - ax), dat / ay, (H - dat) / (F.h - ay));
-    ctx.drawImage(phong, fx - ax * z, dat - ay * z, F.w * z, F.h * z);
-    // phủ rất nhẹ phía chữ để chữ luôn rõ
-    { const { wide, chu } = heroBox, c = P.dk ? "13,20,64," : "255,253,244,", A = P.dk ? .66 : .42, end = wide ? chu + (P.dk ? 170 : 80) : chu + fig * .5, g = wide ? ctx.createLinearGradient(0, 0, end, 0) : ctx.createLinearGradient(0, 0, 0, end);
-      g.addColorStop(0, `rgba(${c}${A})`); g.addColorStop(clamp((chu + 8) / end, .1, .96), `rgba(${c}${A * (P.dk ? .94 : .8)})`); g.addColorStop(1, `rgba(${c}0)`); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
-    // mặt trời và đám mây cười trôi nhẹ theo cuộn
-    if (!P.dk) {
-      const tr = nap("mat-troi"), my = nap("may-cuoi"), wide = heroBox.wide, d = wide ? Math.min(210, H * .24) : Math.min(92, W * .23), mw = wide ? d * 1.25 : d * 1.25;
-      if (tr.ok) ctx.drawImage(tr, W - d * (wide ? 1.16 : 1.02), wide ? H * .05 : heroBox.chu + 4, d, d);
-      if (my.ok && wide) ctx.drawImage(my, heroBox.chu + 10 + heroP * W * .05, H * .06, mw, mw * 260 / 460);
-    }
-    const ve = (im, k, x, a) => { const u = m * k; ctx.globalAlpha = a; ctx.drawImage(im, x - NG.x * u, floor - NG.chan * u, NG.w * u, NG.h * u); ctx.globalAlpha = 1; };
-    ve(bong, 1 + 1.3 * (1 - down), fx + fig * .42 * (1 - down), .96);
-    // vệt cỏ tối dưới chân cho người đứng chắc trên đồi
-    ctx.fillStyle = P.dk ? "rgba(6,30,34,.45)" : "rgba(38,92,30,.4)"; ctx.beginPath(); ctx.ellipse(fx, floor - 1, fig * .19, fig * .022, 0, 0, Math.PI * 2); ctx.fill();
-    ve(nguoi, 1, fx, 1);
-  }
-  cv.style.opacity = smooth(heroIn);
-  // thước đo chiều cao thật: chạy 1,5 giây từ sàn lên, dừng 0,5 giây rồi mới hiện chữ
-  const off = down > .985; heroRule = reduce ? 0 : clamp(heroRule + (off ? dt : -dt * 4), 0, 2.6);
-  if (heroRule > 0) {
-    const e = smooth(clamp(heroRule / 1.5, 0, 1)), lab = clamp((heroRule - 2) / .5, 0, 1), x = Math.round(fx - fig * .36) + .5, y = floor - fig * e;
-    ctx.strokeStyle = ctx.fillStyle = P.ink; ctx.globalAlpha = .95; ctx.lineWidth = 2; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x, floor); ctx.lineTo(x, y);
-    for (let i = 0; i <= 10; i++) if (i / 10 <= e + .001) { const yy = floor - fig * i / 10; ctx.moveTo(x, yy); ctx.lineTo(x - (i % 5 ? 4 : 8), yy); }
-    ctx.stroke();
-    if (lab > 0) {
-      ctx.globalAlpha = lab * .8; ctx.setLineDash([2, 4]); ctx.beginPath(); ctx.moveTo(x + 4, floor - fig); ctx.lineTo(x + 4 + (fig * .3 - 8) * lab, floor - fig); ctx.stroke(); ctx.setLineDash([]);
-      ctx.globalAlpha = lab; ctx.font = "19px 'Patrick Hand', " + P.font; const cw = ctx.measureText("chiều cao thật").width + 24, cx = Math.max(10, x - cw + 26), cy = floor - fig * 1.06 - 40;
-      ctx.fillStyle = "#fffdf6"; ctx.beginPath(); ctx.roundRect(cx, cy, cw, 32, 16); ctx.fill(); ctx.fillStyle = "#1a2636"; ctx.textAlign = "left"; ctx.fillText("chiều cao thật", cx + 12, cy + 22);
-    }
-    ctx.globalAlpha = 1;
-  }
-  // chữ theo tiến độ; câu cuối chỉ hiện sau khi thước đã đo xong
-  const k = heroP < .07 ? 0 : heroP < .34 ? 1 : heroP < .7 || heroRule < 2 ? 2 : 3;
-  if (k !== heroK) { heroK = k; document.querySelectorAll(".stage-text p").forEach(el => el.classList.toggle("off", +el.dataset.k !== k)); }
-  const cueOn = heroP > .03 ? 0 : 1; if (cueOn !== heroCue) { heroCue = cueOn; const cue = $("scrollCue"); if (cue) cue.style.opacity = cueOn; }
-  const moving = heroP !== target || (ready && heroIn < 1) || (off ? heroRule < 2.6 : heroRule > 0);
-  if (heroActive && !reduce && moving) heroRaf = requestAnimationFrame(drawHero); else heroLast = 0;
-}
-function initHero() {
-  const hero = $("hero");
-  if (reduce) { hero.classList.add("static"); }
-  addEventListener("scroll", () => { if (heroActive) kickHero(); }, { passive: true });
-  const re = () => { heroBox = null; if (heroActive) kickHero(); }; addEventListener("resize", re);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(re);
-  const th = () => { heroPal = null; re(); };
-  new MutationObserver(th).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-  document.addEventListener("visibilitychange", () => { if (!document.hidden && heroActive) kickHero(); });
-}
 
 /* ---------- đồng hồ chung ---------- */
 B.ticks = [];
@@ -965,7 +941,7 @@ setInterval(() => { for (const f of B.ticks) { try { f(); } catch (e) { console.
 B.start = () => {
   document.documentElement.lang = B.lang;
   window.sbmTheme();
-  loadLocal(); buildNav(); initEffects(); initHero();
+  loadLocal(); buildNav(); initEffects();
   $("coinNum").textContent = String(B.xuHienThi);
   applyCfg();
   B.emit("ready");
@@ -979,7 +955,12 @@ B.start = () => {
     route();
   });
   route(true);
+  B.emit("cong", "cho");
   if ("serviceWorker" in navigator && !window.claude && (location.protocol === "https:" || location.hostname === "localhost")) navigator.serviceWorker.register("sw.js").then(r => { swReg = r; }).catch(() => {});
-  initFirebase();
+  initFirebase().then(ok => {
+    if (ok) return; // từ đây onAuthStateChanged quyết định
+    let thu = ""; try { thu = localStorage.getItem("sbm-xemthu"); } catch (e) {}
+    if (thu === "1") B.vao(); else B.emit("cong", "loi");
+  });
 };
 })();
