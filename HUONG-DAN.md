@@ -1,4 +1,4 @@
-# Hướng dẫn cài đặt Sổ Biết Mình 4.2
+# Hướng dẫn cài đặt Sổ Biết Mình 4.3
 
 Bộ file gồm:
 
@@ -8,7 +8,8 @@ Bộ file gồm:
 - `assets/anh/ve/` – tranh sáp màu của cảnh mở đầu và đầu mỗi phần. Khi tải trang lên nơi khác, nhớ tải cả thư mục này
 - `assets/theme-ghibli.css` – **toàn bộ màu, gradient, bóng và ánh sáng** của trang, nạp ngay sau `app.css`. Muốn đổi màu chỉ sửa tệp này
 - `assets/nha-van.js` – tiểu sử 49 nhà văn; `assets/anh/` – ảnh chân dung thật lấy từ Wikimedia Commons (nguồn và giấy phép ghi trong từng hồ sơ nhà văn)
-- `assets/bau-troi.js` – Bầu trời ước mơ vẽ tay chuyển động và hai đoạn phim (sao bay khỏi Hệ Mặt Trời khi thành công, sao rơi và phát nổ khi quá hạn)
+- `assets/bau-troi.js` – Bầu trời ước mơ 3D (WebGL) cùng các đoạn phim: phóng sao, thành công, sao rơi, tua nhanh đêm. `bau-troi-sao.js` là dữ liệu 19.000 ngôi sao, `bau-troi-2d.js` là bản dự phòng cho máy không chạy được 3D. Ảnh nằm trong `assets/anh/troi/`
+- `assets/anh/thu/` – tranh thú cưng: thân, đuôi, dáng ăn, trứng, phụ kiện và đồ chơi
 - `assets/kinh-long.js` – hiệu ứng kính lỏng phiên bản 3, chỉ dùng phép biến đổi nên mượt trên điện thoại yếu (giọt kính trượt trên các thanh chọn, thanh mục nổi dưới đáy trên điện thoại)
 - `assets/nen-ve.js` – bộ vẽ cảnh nền bằng thuật toán (tranh Đêm đầy sao, cây hoa đào, hoa phượng, lá phong, cây thông và hộp quà)
 - `assets/nen.js` – nền trang. Mặc định là **Tối giản** (nền trơn). Các chủ đề (cực quang, hoa, Van Gogh, bốn mùa) nằm trong **Cài đặt → Giao diện → Chủ đề nền**, đã làm mờ và giảm màu
@@ -123,6 +124,18 @@ Một số nhà văn chưa có ảnh chân dung được phép dùng tự do tr�
 - Gói miễn phí của Firebase Hosting cho tải 10 GB mỗi tháng. Vượt mức thì địa chỉ chính tạm tắt đến đầu tháng sau, khi đó dùng địa chỉ dự phòng. Xem mức đã dùng ở Firebase → Hosting → Usage.
 - `firebase/cap-quyen.sh` đã chạy một lần trong Cloud Shell để cho phép kho này đăng trang; không cần chạy lại.
 - Người không đăng nhập có dữ liệu lưu riêng theo từng địa chỉ. Đăng nhập Google thì dữ liệu tài khoản dùng chung.
+
+## Có gì mới ở 4.3
+
+- **Bầu trời ước mơ 3D**: dải Ngân Hà thật sau dãy núi, soi xuống mặt hồ. 19.000 ngôi sao đúng vị trí và màu khi nhìn từ Việt Nam. Kéo ngang để nhìn quanh, bấm **Tua nhanh đêm** để xem sao quay.
+- **Phóng sao mạnh hơn**: sao tích lực, nổ bệ phóng, đất rung rồi lao vút lên. Làm được thì sao bay qua Trái Đất, Mặt Trăng, Sao Thổ. Quá hạn thì sao rơi thành cầu lửa. Phim nào cũng có nút bỏ qua.
+- Máy yếu tự giảm độ nét để chạy mượt. Máy không hỗ trợ 3D dùng bản vẽ cũ. Máy bật "giảm chuyển động" chỉ thấy cảnh tĩnh.
+- **Thú cưng vẽ lại** theo nét chì sáp mềm: năm bé, bảy nét mặt, mười lăm phụ kiện, trứng, đồ ăn và tranh đầu trang. Tất cả vẽ mới bằng mã.
+- Cách tính điểm, xu, dữ liệu và quy tắc Firebase **không đổi** so với bản 4.2.
+- **Nguồn dữ liệu và ảnh của bầu trời** (giữ nguyên dòng ghi nguồn dưới khung trời trên trang):
+  - Ảnh Ngân Hà: ESO/S. Brunier, giấy phép CC BY 4.0, https://www.eso.org/public/images/eso0932a/ (đã cắt, chỉnh màu và làm mờ các sao sáng để thay bằng sao tính theo danh mục).
+  - Ảnh bề mặt Trái Đất, Mặt Trăng, Sao Thổ: Solar System Scope, giấy phép CC BY 4.0, https://www.solarsystemscope.com/textures/ (đã thu nhỏ).
+  - Danh mục sao: d3-celestial, © 2015 Olaf Frohn, giấy phép BSD 3 điều khoản, https://github.com/ofrohn/d3-celestial
 
 ## Có gì mới ở 4.2
 

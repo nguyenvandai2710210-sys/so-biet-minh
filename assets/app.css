@@ -392,8 +392,18 @@ tr:last-child td{border-bottom:0}
 .today-tom svg{width:22px;height:22px}
 
 /* bầu trời ước mơ */
-.sky{position:relative;overflow:hidden;height:clamp(380px,56vw,600px);background:#0b1d58;box-shadow:none}
-.sky canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:pointer;filter:saturate(.55) brightness(.82)}
+.sky{position:relative;overflow:hidden;height:clamp(460px,58vw,700px);background:linear-gradient(#050b1c,#0b2238 62%,#07131a);box-shadow:none}
+.sky canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:pointer}
+.sky canvas.sky3d{cursor:grab;touch-action:pan-y;transition:opacity 1.2s}
+.sky.dang-tai canvas{opacity:0}
+.sky.dang-tai::after{content:"Đang thắp sáng bầu trời…";position:absolute;inset:0;display:grid;place-items:center;color:rgba(255,255,255,.75);font-size:15px;animation:skyCho 1.6s ease-in-out infinite alternate}
+@keyframes skyCho{to{opacity:.35}}
+.sky .tua{position:absolute;right:14px;bottom:14px;z-index:3;font:inherit;font-size:14px;font-weight:600;color:#fff;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid rgba(255,255,255,.28);background:rgba(12,20,44,.55);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);cursor:pointer;transition:opacity .4s,background .2s}
+.sky .tua:hover{background:rgba(30,44,84,.75)}
+.sky.dang-tua .tua{opacity:0;pointer-events:none}
+.sky.ban-2d .tua,.sky.dang-tai .tua{display:none}
+.sky-nguon{margin:10px 2px 0;font-size:13px;line-height:1.55;color:var(--ink2,inherit);max-width:92ch}
+.sky-nguon a{color:inherit;text-decoration:underline;text-underline-offset:2px}
 .sky .cap{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);width:min(90%,560px);text-align:center;color:#fff;font-size:clamp(20px,3vw,30px);font-weight:700;letter-spacing:-.02em;line-height:1.25;text-shadow:0 2px 20px rgba(0,0,0,.6);pointer-events:none;opacity:0;transition:opacity .8s,transform .8s;z-index:3}
 .sky .cap.show{opacity:1;transform:translate(-50%,-56%)}
 .sky .meta{position:absolute;left:16px;top:14px;font-size:13px;color:rgba(255,255,255,.78);z-index:3;text-shadow:0 1px 8px rgba(0,0,0,.5)}
@@ -807,6 +817,7 @@ footer .links2{display:flex;flex-wrap:wrap}
 .sky-cine.full{top:0!important;left:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;border-radius:0}
 .sky-cine.out{opacity:0}
 .sky-cine canvas{position:absolute;left:0;top:0;display:block}
+.sky-cine .cine-tat{position:absolute;inset:0;background:#02040c}
 .sky-cine .bar{position:absolute;left:0;right:0;height:10vh;background:#000;z-index:2;transform:scaleY(0);transition:none}
 .sky-cine .bar.top{top:0;transform-origin:top}
 .sky-cine .bar.bot{bottom:0;transform-origin:bottom}
@@ -1408,7 +1419,6 @@ details.set>p{margin:0 0 18px;color:var(--muted);font-size:16px;line-height:1.6}
 .spin-card .front{background:var(--accent)}.slogan p.sm b{color:var(--ink)}
 .fglow,.tglow{display:none}
 .pet-stage,.pet-stage.night{background:color-mix(in srgb,var(--accent) 7%,var(--field))}
-.pet-stage svg.pet,.species button svg,.family .pc svg,.pm-art svg{filter:saturate(.72)}
 .track-stages i.done,.deck .bar i{background:var(--c-ok)}
 .fbar .tr i{background:var(--f1,var(--c-over))}
 .track-stages i.cur{background:linear-gradient(90deg,var(--c-ok) var(--p,0%),var(--field) var(--p,0%))}

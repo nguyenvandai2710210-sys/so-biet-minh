@@ -99,103 +99,34 @@ const SPECIES = {
 };
 B.SPECIES = SPECIES;
 const STAGES = [["Trong trứng", 0], ["Nở ra", .07], ["Ăn bữa đầu", .15], ["Đi ngủ", .24], ["Lớn lên", .34], ["Vui đùa", .45], ["Ăn bữa hai", .55], ["Trưởng thành", .65], ["Có bạn đời", .76], ["Có con", .88], ["Rơi xu", 1]];
-const DARK = "#1d1d1f";
-function acc(g, id) {
-  if (id === "no") g.append(s("path", { d: "M14 -112l14 -8v16zM42 -112l-14 -8v16z", fill: "#ff5fa2", transform: "translate(-6 4)" }), s("circle", { cx: 22, cy: -108, r: 4, fill: "#ff2d78" }));
-  if (id === "mu") g.append(s("path", { d: "M-14 -110L2 -150L18 -110Z", fill: "#5e5ce6" }), s("path", { d: "M-8 -122l18 -6M-4 -134l14 -5", stroke: "#ffd60a", "stroke-width": 3 }), s("circle", { cx: 2, cy: -151, r: 5, fill: "#ff375f" }));
-  if (id === "kinh") g.append(s("circle", { cx: -13, cy: -80, r: 9, fill: "rgba(255,255,255,.25)", stroke: DARK, "stroke-width": 2.5 }), s("circle", { cx: 13, cy: -80, r: 9, fill: "rgba(255,255,255,.25)", stroke: DARK, "stroke-width": 2.5 }), s("path", { d: "M-4 -80h8", stroke: DARK, "stroke-width": 2.5 }));
-  if (id === "khan") g.append(s("path", { d: "M-26 -50q26 12 52 0v9q-26 12 -52 0z", fill: "#e0281c" }), s("path", { d: "M12 -44l8 22l-12 -4z", fill: "#c4161c" }));
-  if (id === "hoa") { const f = s("g", { transform: "translate(-25 -108)" }); for (let i = 0; i < 5; i++) { const a = i * 1.2566; f.append(s("circle", { cx: (Math.cos(a) * 6).toFixed(2), cy: (Math.sin(a) * 6).toFixed(2), r: 5, fill: "#ff9ec4" })); } f.append(s("circle", { r: 3.6, fill: "#ffd60a" })); g.append(f); }
-  if (id === "mulen") g.append(s("path", { d: "M-35 -92q0 -42 35 -42q35 0 35 42z", fill: "#0a84ff" }), s("path", { d: "M-20 -128q4 16 2 32M0 -134v38M20 -128q-4 16 -2 32", stroke: "#3a9bff", "stroke-width": 3, fill: "none" }), s("rect", { x: -38, y: -99, width: 76, height: 12, rx: 6, fill: "#64d2ff" }), s("circle", { cx: 0, cy: -136, r: 8, fill: "#ffffff", stroke: "#64d2ff", "stroke-width": 2 }));
-  if (id === "tainghe") g.append(s("path", { d: "M-37 -84q0 -50 37 -50q37 0 37 50", stroke: "#2c2c2e", "stroke-width": 5, fill: "none", "stroke-linecap": "round" }), s("rect", { x: -46, y: -95, width: 15, height: 26, rx: 7, fill: "#ff375f" }), s("rect", { x: 31, y: -95, width: 15, height: 26, rx: 7, fill: "#ff375f" }));
-  if (id === "noco") g.append(s("path", { d: "M0 -46l-17 -10v20zM0 -46l17 -10v20z", fill: "#5e5ce6", "stroke-linejoin": "round" }), s("circle", { cx: 0, cy: -46, r: 4.5, fill: "#3634a3" }));
-  if (id === "kinhram") g.append(s("rect", { x: -25, y: -88, width: 21, height: 14, rx: 6, fill: "#1d1d1f" }), s("rect", { x: 4, y: -88, width: 21, height: 14, rx: 6, fill: "#1d1d1f" }), s("path", { d: "M-4 -83h8", stroke: "#1d1d1f", "stroke-width": 3 }), s("path", { d: "M-21 -85l5 0M8 -85l5 0", stroke: "#8e8e93", "stroke-width": 2, "stroke-linecap": "round" }));
-  if (id === "mutotnghiep") g.append(s("path", { d: "M-21 -112v12q21 10 42 0v-12z", fill: "#2c2c2e" }), s("path", { d: "M-36 -114l36 -15l36 15l-36 15z", fill: "#1d1d1f" }), s("path", { d: "M0 -114L27 -108v18", stroke: "#ffd60a", "stroke-width": 2.5, fill: "none" }), s("circle", { cx: 27, cy: -88, r: 3.5, fill: "#ffd60a" }));
-  if (id === "huyhieu") g.append(s("path", { d: "M15 -40l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6-4.5-4.2 6.1-.7z", fill: "#ffd60a", stroke: "#d99a00", "stroke-width": 1.5, "stroke-linejoin": "round" }));
-  if (id === "vongco") g.append(s("path", { d: "M-26 -50q26 11 52 0", stroke: "#ff375f", "stroke-width": 6, fill: "none", "stroke-linecap": "round" }), s("circle", { cx: 0, cy: -41, r: 5.5, fill: "#ffcc00", stroke: "#d99a00", "stroke-width": 1.5 }), s("path", { d: "M-2.5 -40h5", stroke: "#a87400", "stroke-width": 1.5 }));
-  if (id === "sach") g.append(s("path", { d: "M0 -14q-11 -7 -23 -4v-20q12 -3 23 4z", fill: "#ffffff", stroke: "#5e5ce6", "stroke-width": 2.5, "stroke-linejoin": "round" }), s("path", { d: "M0 -14q11 -7 23 -4v-20q-12 -3 -23 4z", fill: "#f2f2ff", stroke: "#5e5ce6", "stroke-width": 2.5, "stroke-linejoin": "round" }), s("path", { d: "M-18 -30q7 -1 13 2M-18 -24q7 -1 13 2M5 -28q6 -3 13 -2M5 -22q6 -3 13 -2", stroke: "#a9a8ff", "stroke-width": 1.5, fill: "none" }));
-  if (id === "butchi") { const pc = s("g", { transform: "translate(30 -110) rotate(38)" }); pc.append(s("rect", { x: -3.5, y: -24, width: 7, height: 30, rx: 1.5, fill: "#ffcc00" }), s("path", { d: "M-3.5 6l3.5 8l3.5 -8z", fill: "#f4c28a" }), s("path", { d: "M-1.2 11.2l1.2 2.8l1.2 -2.8z", fill: "#2c2c2e" }), s("rect", { x: -3.5, y: -29, width: 7, height: 5, rx: 2, fill: "#ff8fa3" })); g.append(pc); }
-  if (id === "vuongmien") g.append(s("path", { d: "M-20 -108l4 -22l10 12l6 -18l6 18l10 -12l4 22z", fill: "#ffcc00", stroke: "#d99a00", "stroke-width": 2, "stroke-linejoin": "round" }), s("circle", { cx: 0, cy: -118, r: 3, fill: "#ff375f" }));
-}
-// Nét vẽ chung cho mọi thú cưng, học từ các bản phác thảo: viền mực ấm, mảnh, có vài chỗ ngắt nhẹ như vẽ tay;
-// đầu tròn bầu bĩnh, mắt hạt đậu có đốm sáng, má hồng có ba vạch nhỏ, tay ôm trước bụng, bàn chân tròn.
-const INK = "#3b3434", LW = 2.4;
-const dk = (hex, k) => { const n = parseInt(hex.slice(1), 16); const f = v => Math.round(v * (1 - k)).toString(16).padStart(2, "0"); return "#" + f(n >> 16 & 255) + f(n >> 8 & 255) + f(n & 255); };
+// Thú cưng vẽ bằng nét chì sáp mềm: thân, đuôi, phụ kiện là ảnh vẽ sẵn trong assets/anh/thu; mắt và miệng vẽ riêng để chớp mắt, đổi nét mặt.
+const INK = "#4b333b", THU = "assets/anh/thu/", QVT = (((document.currentScript || {}).src || "").match(/\?.*$/) || [""])[0];
+const anhThu = (n, x = -60, y = -160, w = 120, hh = 165) => s("image", { href: THU + n + ".webp" + QVT, x, y, width: w, height: hh, preserveAspectRatio: "none" });
+const acc = (g, id) => g.append(anhThu("pk-" + id));
 function petG(loai, face, accId) {
-  const c = SPECIES[loai] || SPECIES.meo, g = s("g", { class: "pg pg-" + loai });
-  const ink = (el, dash) => { el.setAttribute("stroke", INK); el.setAttribute("stroke-width", LW); el.setAttribute("stroke-linejoin", "round"); el.setAttribute("stroke-linecap", "round"); if (dash) { el.setAttribute("pathLength", "100"); el.setAttribute("stroke-dasharray", dash); } return el; };
-  const P = (d, fill, dash) => ink(s("path", { d, fill: fill || "none" }), dash);
-  const L = (d, w, col) => s("path", { d, fill: "none", stroke: col || INK, "stroke-width": w || LW, "stroke-linecap": "round", "stroke-linejoin": "round" });
-  const E = (cx, cy, rx, ry, fill, rot, extra) => s("ellipse", Object.assign({ cx, cy, rx, ry, fill }, rot ? { transform: `rotate(${rot} ${cx} ${cy})` } : {}, extra || {}));
-  const BRK = "41 2.4 33 2 24"; // vài chỗ ngắt nhẹ trên đường viền lớn
-  const dark = loai === "gautruc" ? c.a : null;
-  // đuôi (vẫy nhẹ)
-  const tail = s("g", { class: "tail" });
-  if (loai === "meo") tail.append(P("M24 -14c18 2 30 -6 28 -24c-1 -10 -6 -18 -12 -22c-4 -2 -7 2 -4 5c5 5 7 12 6 18c-1 10 -9 15 -20 14z", c.base), L("M41 -37l7 -2M43 -27l7 0M40 -18l6 2", 2.6, c.a));
-  if (loai === "cho") tail.append(P("M24 -24c8 -4 12 -12 10 -22c-1 -4 -6 -4 -6 0c0 7 -3 11 -8 14z", c.b));
-  if (loai === "tho") tail.append(P("M24 -14c0 -8 12 -10 15 -3c3 7 -5 12 -11 9c-3 -1 -4 -3 -4 -6z", "#fff"));
-  if (loai === "cao") tail.append(P("M20 -12c22 4 40 -8 38 -32c-1 -12 -8 -22 -16 -26c-4 -2 -6 2 -3 5c7 8 8 18 4 25c-5 9 -14 12 -24 12z", c.base), P("M39 -65c3 4 5 8 5 12c5 -1 10 -2 14 -1c-1 -6 -6 -14 -16 -18c-3 -1 -5 3 -3 7z", c.belly));
-  if (loai === "gautruc") tail.append(P("M23 -16c2 -5 9 -5 10 0c1 5 -6 8 -10 4z", c.a));
-  g.append(tail);
-  // thân hình quả lê đang ngồi
-  g.append(P("M-24 -50c-9 9 -11 26 -8 38c2 8 8 12 32 12s30 -4 32 -12c3 -12 1 -29 -8 -38z", c.base, BRK));
-  g.append(E(0, -22, 15, 13, c.belly));
-  if (loai === "cho") g.append(E(-14, -34, 9, 7, c.b, -10), E(15, -24, 7, 5, c.a, 10));
-  if (loai === "meo") g.append(L("M-29 -32q6 2 10 -1M-30 -23q6 2 10 -1M29 -32q-6 2 -10 -1M30 -23q-6 2 -10 -1", 2.6, c.a));
-  if (loai === "cao") g.append(P("M-11 -48c-3 12 -1 26 11 30c12 -4 14 -18 11 -30z", c.belly));
-  if (loai === "gautruc") g.append(P("M-27 -46c8 6 46 6 54 0c-4 8 -8 12 -10 14c-11 4 -23 4 -34 0c-3 -3 -7 -7 -10 -14z", c.a));
-  // tay nhỏ ôm trước bụng
-  const armC = dark || (loai === "cao" ? c.base : c.base);
-  g.append(P("M-21 -42c-6 6 -7 15 -3 19c3 3 8 2 9 -2c1 -5 -1 -11 -1 -16z", armC), P("M21 -42c6 6 7 15 3 19c-3 3 -8 2 -9 -2c-1 -5 1 -11 1 -16z", armC));
-  if (loai === "cao") g.append(P("M-23 -28c-1 3 1 6 4 6c3 0 4 -2 4 -4c-2 -2 -5 -3 -8 -2z", c.a), P("M23 -28c1 3 -1 6 -4 6c-3 0 -4 -2 -4 -4c2 -2 5 -3 8 -2z", c.a));
-  // bàn chân tròn, có vạch ngón
-  const footC = dark || (loai === "cao" ? c.a : loai === "meo" ? c.belly : c.base);
-  g.append(P("M-25 -2c0 -6 5 -9 11 -9s10 3 10 8c0 3 -2 4 -10 4s-11 -1 -11 -3z", footC), P("M25 -2c0 -6 -5 -9 -11 -9s-10 3 -10 8c0 3 2 4 10 4s11 -1 11 -3z", footC));
-  g.append(L("M-17 -8v3M-12 -8v3M17 -8v3M12 -8v3", 1.6, loai === "gautruc" || loai === "cao" ? "#8e8e93" : INK));
-  // tai
-  if (loai === "cho") g.append(P("M-30 -104c-12 2 -16 16 -14 30c1 9 6 16 11 14c5 -2 6 -12 6 -20c0 -9 1 -18 -3 -24z", c.b), P("M30 -104c12 2 16 16 14 30c-1 9 -6 16 -11 14c-5 -2 -6 -12 -6 -20c0 -9 -1 -18 3 -24z", c.a));
-  if (loai === "meo") g.append(P("M-33 -96c-4 -12 -3 -24 1 -30c8 2 16 8 20 14z", c.base), P("M33 -96c4 -12 3 -24 -1 -30c-8 2 -16 8 -20 14z", c.base), s("path", { d: "M-29 -100c-2 -8 -1 -15 1 -19c5 2 9 5 12 9z", fill: c.inner }), s("path", { d: "M29 -100c2 -8 1 -15 -1 -19c-5 2 -9 5 -12 9z", fill: c.inner }));
-  if (loai === "tho") g.append(P("M-21 -108c-6 -16 -6 -36 -1 -44c5 -6 11 -2 12 6c2 12 0 26 -2 38z", c.base, "60 3 37"), P("M19 -110c4 -14 10 -30 18 -34c6 -2 9 4 6 10c-4 8 -10 18 -15 26z", c.base, "55 3 42"), s("path", { d: "M-18 -112c-3 -11 -3 -25 0 -31c3 -2 5 1 5 4c1 9 0 19 -1 27z", fill: c.inner }), s("path", { d: "M21 -114c3 -9 7 -19 12 -23c3 -1 4 2 3 4c-3 6 -8 13 -11 19z", fill: c.inner }));
-  if (loai === "cao") g.append(P("M-35 -92c-4 -14 -4 -30 0 -38c10 4 20 12 25 20z", c.base), P("M35 -92c4 -14 4 -30 0 -38c-10 4 -20 12 -25 20z", c.base), s("path", { d: "M-35 -122c0 -3 0 -6 0 -8c3 1 6 3 8 5z", fill: c.a }), s("path", { d: "M35 -122c0 -3 0 -6 0 -8c-3 1 -6 3 -8 5z", fill: c.a }), s("path", { d: "M-31 -98c-2 -9 -2 -18 0 -23c6 3 11 7 14 11z", fill: c.inner }), s("path", { d: "M31 -98c2 -9 2 -18 0 -23c-6 3 -11 7 -14 11z", fill: c.inner }));
-  if (loai === "gautruc") g.append(P("M-36 -98c-8 -4 -10 -14 -4 -19c5 -4 12 -2 15 3z", c.a), P("M36 -98c8 -4 10 -14 4 -19c-5 -4 -12 -2 -15 3z", c.a));
-  // đầu tròn bầu bĩnh, má phúng phính
-  g.append(P("M-37 -80c0 -22 16 -34 37 -34s37 12 37 34c0 20 -15 33 -37 33s-37 -13 -37 -33z", c.base, BRK));
-  g.append(L("M-4 -111l1 -5M3 -111l-1 -5", 2, INK));
-  g.append(E(-15, -100, 10, 4.5, "#fff", -18, { opacity: .32 }));
-  if (loai === "cho") g.append(E(19, -93, 11, 8, c.a, 20));
-  if (loai === "meo") g.append(L("M-7 -110v7M0 -111v8M7 -110v7", 2.8, c.a), L("M-37 -74h7M-36 -67h7M37 -74h-7M36 -67h-7", 2.2, c.a));
-  if (loai === "cao") g.append(s("path", { d: "M-35 -72c12 -1 20 12 24 16c4 4 7 5 11 5s7 -1 11 -5c4 -4 12 -17 24 -16c-4 16 -18 25 -35 25s-31 -9 -35 -25z", fill: c.belly }));
-  if (loai === "cho" || loai === "meo") g.append(E(0, -63, 12, 8, c.belly));
-  if (loai === "tho") g.append(E(0, -64, 11, 7.5, c.belly));
-  if (loai === "gautruc") g.append(E(-15, -77, 9, 11.5, c.a, 32), E(15, -77, 9, 11.5, c.a, -32));
-  // mắt hạt đậu
-  const eyeC = loai === "gautruc" ? "#fff" : INK;
-  const eyes = fn => { fn(-13); fn(13); };
-  if (face === "happy" || face === "eat") eyes(x => g.append(L(`M${x - 5} -75q5 -7 10 0`, 2.8, eyeC)));
-  else if (face === "sleep") eyes(x => g.append(L(`M${x - 5} -77q5 5 10 0`, 2.6, eyeC)));
-  else if (face === "dead") eyes(x => g.append(L(`M${x - 4} -81l8 8M${x + 4} -81l-8 8`, 2.6, eyeC)));
-  else if (face === "hungry") eyes(x => g.append(E(x, -76, 4.4, 2.4, eyeC)));
-  else if (loai === "gautruc") eyes(x => { const e = s("g", { class: "eye" }); e.append(E(x, -77, 4, 4.8, "#fff"), E(x + .4, -76.6, 2.7, 3.4, INK), s("circle", { cx: x + 1.2, cy: -78.4, r: 1.1, fill: "#fff" })); g.append(e); });
-  else eyes(x => { const e = s("g", { class: "eye" }); e.append(E(x, -77, 4.2, 5.2, INK), s("circle", { cx: x + 1.4, cy: -79, r: 1.6, fill: "#fff" }), s("circle", { cx: x - 1.3, cy: -75, r: .8, fill: "#fff", opacity: .8 })); g.append(e); });
-  if (face === "angry") g.append(L("M-20 -88l9 3M20 -88l-9 3", 2.6), L("M28 -102l5 -5m-1 7l7 -2", 2.6, "#ff3b30"));
-  if (face === "hungry") g.append(s("path", { d: "M-19 -71q-3 6 0 8q3 -2 0 -8z", fill: "#64d2ff" }));
-  // mũi và miệng
-  if (loai === "cho") g.append(E(0, -67, 5.5, 4, INK), s("circle", { cx: -1.6, cy: -68.2, r: 1.2, fill: "#fff", opacity: .85 }));
-  else g.append(s("path", { d: "M-3.6 -68.5q3.6 -1.8 7.2 0q-.8 3.2 -3.6 4.4q-2.8 -1.2 -3.6 -4.4z", fill: c.nose, stroke: INK, "stroke-width": 1.2, "stroke-linejoin": "round" }));
-  if (face === "eat" || face === "happy") g.append(s("path", { d: "M-5 -61.5q5 8 10 0z", fill: INK }), E(0, -58.4, 3, 2.1, c.tongue || "#ff6b81"));
-  else if (face === "angry" || face === "hungry" || face === "dead") g.append(L("M-4.5 -57q4.5 -3.5 9 0", 2));
-  else g.append(L("M-6 -61.5q3 3.6 6 0q3 3.6 6 0", 2));
-  if (face !== "dead" && c.blush !== "none") for (const x of [-24, 24]) g.append(E(x, -66, 6, 3.6, "#ffaabd", 0, { opacity: .7 }), L(`M${x - 3} -67.5l-1.4 3M${x} -67.5l-1.4 3M${x + 3} -67.5l-1.4 3`, 1.1, "#e0708a"));
+  if (!SPECIES[loai]) loai = "meo";
+  const g = s("g", { class: "pg pg-" + loai }), an = face === "eat", tail = s("g", { class: "tail" }), eyes = fn => { fn(-20); fn(20); };
+  const L = (d, w, col) => g.append(s("path", { d, fill: "none", stroke: col || INK, "stroke-width": w || 2.6, "stroke-linecap": "round", "stroke-linejoin": "round" }));
+  const E = (cx, cy, rx, ry, fill) => s("ellipse", { cx, cy, rx, ry, fill });
+  tail.append(anhThu(loai + "-duoi", 20, -62, 42, 66)); g.append(tail, anhThu(loai + (an ? "-an" : "")));
+  // mắt: hai hạt tròn nhỏ, đặt thấp và xa nhau
+  if (face === "happy") eyes(x => L(`M${x - 5} -68.5q5 -6.5 10 0`, 2.9));
+  else if (face === "sleep") eyes(x => L(`M${x - 5} -70.5q5 4.6 10 0`, 2.6));
+  else if (face === "dead") eyes(x => { L(`M${x - 3.8} -73.8l7.6 7.6`, 2.6); L(`M${x + 3.8} -73.8l-7.6 7.6`, 2.6); });
+  else if (face === "angry") for (const k of [-1, 1]) L(`M${k * 25.5} -72.5L${k * 15.5} -69`, 3.4);
+  else eyes(x => { const e = s("g", { class: "eye" }); e.append(E(x, -70, 4.3, face === "hungry" ? 3.6 : 4.8, INK), E(x + 1.3, -72, 1.1, 1.2, "rgba(255,255,255,.75)")); g.append(e); });
+  if (face === "hungry") { L("M-26 -78q4 -3 9 -2.4M26 -78q-4 -3 -9 -2.4", 1.8); g.append(s("path", { d: "M-29 -66q-3.6 5.4 0 7.4q3.6 -2 0 -7.4z", fill: "#a9d8f2", stroke: "#6aa9cf", "stroke-width": 1 })); }
+  if (face === "angry") L("M33 -101l5 -5m-1 7l7 -2", 2.6, "#e2604f");
+  if (!an) { // mũi và miệng nhỏ xíu
+    g.append(E(0, -67.6, 2.9, 2.1, loai === "gautruc" || loai === "cho" ? INK : "#ee7d8c"));
+    if (face === "happy") g.append(s("path", { d: "M-4.4 -63.4q4.4 1.6 8.8 0q-.6 6.6 -4.4 6.6q-3.8 0 -4.4 -6.6z", fill: "#f28b97", stroke: INK, "stroke-width": 1.7, "stroke-linejoin": "round" }));
+    else if (face === "angry" || face === "hungry" || face === "dead") L("M-4 -60q4 -3.4 8 0", 1.9);
+    else L("M-4.8 -62.8q2.4 2.8 4.8 0q2.4 2.8 4.8 0", 1.8);
+  }
   if (accId) acc(g, accId);
   return g;
 }
-function eggG(loai, crack) {
-  const c = SPECIES[loai] || SPECIES.meo, g = s("g");
-  g.append(s("path", { d: "M0 -88c-20 0 -34 26 -34 48c0 22 15 40 34 40s34 -18 34 -40c0 -22 -14 -48 -34 -48z", fill: c.egg, stroke: INK, "stroke-width": LW, "stroke-linejoin": "round", pathLength: 100, "stroke-dasharray": "44 2.4 30 2 24" }),
-    s("ellipse", { cx: -10, cy: -60, rx: 7, ry: 5, fill: c.spot, opacity: .8 }), s("ellipse", { cx: 14, cy: -38, rx: 9, ry: 6, fill: c.spot, opacity: .8 }), s("ellipse", { cx: -8, cy: -22, rx: 5, ry: 4, fill: c.spot, opacity: .8 }), s("ellipse", { cx: -14, cy: -68, rx: 5, ry: 9, fill: "#fff", opacity: .55, transform: "rotate(-20 -14 -68)" }));
-  if (crack) g.append(s("path", { d: "M-30 -52l10 6l8 -8l9 7l9 -8l9 6l11 -4", stroke: INK, "stroke-width": 2.2, fill: "none", "stroke-linejoin": "round", "stroke-linecap": "round" }));
-  return g;
-}
+const eggG = loai => { const g = s("g"); g.append(anhThu("trung-" + (SPECIES[loai] ? loai : "meo"))); return g; };
 B.petSVG = (loai, face, accId, size) => { const v = s("svg", { viewBox: "-60 -160 120 165", class: size || "", "aria-hidden": "true" }); v.append(petG(loai, face || "normal", accId)); return v; };
 B.eggSVG = loai => { const v = s("svg", { viewBox: "-60 -100 120 105", "aria-hidden": "true" }); v.append(eggG(loai)); return v; };
 function place(svg, g, x, sc, flip, cls) {
@@ -207,18 +138,19 @@ function scene(st) {
   svg.append(s("ellipse", { cx: 150, cy: 214, rx: 118, ry: 12, fill: "rgba(0,0,0,.08)" }));
   const L = st.loai, A = B.data.vi.deo, stage = st.stage, mood = st.mood, act = st.act;
   const face = mood === "dead" ? "dead" : mood === "angry" ? "angry" : mood === "hungry" ? "hungry" : act === "eat" ? "eat" : act === "play" ? "happy" : null;
-  const bowl = x => { const g = s("g", { transform: `translate(${x} 212)` }); g.append(s("path", { d: "M-22 -14h44q-4 14 -22 14q-18 0 -22 -14z", fill: "#0a84ff" }), s("ellipse", { cx: 0, cy: -14, rx: 22, ry: 5, fill: "#64d2ff" })); if (mood !== "hungry") g.append(s("circle", { cx: -8, cy: -17, r: 4, fill: "#c8773a" }), s("circle", { cx: 2, cy: -18, r: 4, fill: "#d98a4a" }), s("circle", { cx: 10, cy: -16, r: 3.5, fill: "#c8773a" })); svg.append(g); };
+  const vat = (n, x, sc, y = 212) => { const g = s("g", { transform: `translate(${x} ${y}) scale(${sc})` }); g.append(anhThu(n)); svg.append(g); return g; };
+  const bowl = x => vat(mood === "hungry" ? "bat-rong" : "bat", x, .92);
   const zz = () => { const t = s("text", { x: 190, y: 70, class: "zz", style: "font-size:22px;font-weight:700;fill:#8e8e93" }, "z z"); svg.append(t); };
   if (mood === "dead") { place(svg, petG(L, "dead", A), 150, .95, false, ""); svg.append(s("ellipse", { cx: 150, cy: 52, rx: 24, ry: 6, fill: "none", stroke: "#ffd60a", "stroke-width": 4 })); svg.style.filter = "grayscale(.85)"; return svg; }
   if (stage === 0) { place(svg, eggG(L), 150, 1.25, false, "wiggle"); return svg; }
-  if (stage === 1) { place(svg, petG(L, face || "happy", A), 150, .62, false, "hop"); const eg = s("g", { transform: "translate(150 212) scale(1.25)" }); eg.append(s("path", { d: "M-34 -40q0 40 34 40q34 0 34 -40l-11 4l-9 -6l-9 8l-9 -7l-9 6l-11 -5z", fill: SPECIES[L].egg })); svg.append(eg); return svg; }
+  if (stage === 1) { place(svg, petG(L, face || "happy", A), 150, .62, false, "hop"); vat("vo-" + L, 150, 1.25); return svg; }
   if (stage === 2) { bowl(210); place(svg, petG(L, face || "eat", A), 140, .62, false, "bob"); return svg; }
   if (stage === 3) { zz(); place(svg, petG(L, face || "sleep", A), 150, .66, false, "bob"); return svg; }
   if (stage === 4) { place(svg, petG(L, face, A), 150, .8, false, act === "play" ? "hop" : "bob"); return svg; }
-  if (stage === 5) { const ball = s("g", { class: "hop", style: "transform-box:fill-box;transform-origin:50% 100%;animation-delay:.3s" }); ball.append(s("circle", { cx: 220, cy: 196, r: 14, fill: "#ff375f" }), s("path", { d: "M206 196h28", stroke: "#fff", "stroke-width": 4 })); svg.append(ball); place(svg, petG(L, face || "happy", A), 140, .84, false, "hop"); return svg; }
+  if (stage === 5) { const ball = s("g", { class: "hop", style: "transform-box:fill-box;transform-origin:50% 100%;animation-delay:.3s" }); ball.append(anhThu("bong", 160, 52)); svg.append(ball); place(svg, petG(L, face || "happy", A), 140, .84, false, "hop"); return svg; }
   if (stage === 6) { bowl(220); place(svg, petG(L, face || "eat", A), 140, .92, false, "bob"); return svg; }
-  if (stage === 7) { place(svg, petG(L, face || "happy", A), 150, 1.02, false, act === "play" ? "hop" : "bob"); svg.append(s("path", { d: "M220 70l4 10 10 4-10 4-4 10-4-10-10-4 10-4z", fill: "#ffd60a" }), s("path", { d: "M80 90l3 7 7 3-7 3-3 7-3-7-7-3 7-3z", fill: "#ffd60a" })); return svg; }
-  const heart = (x, y, sc) => { const g = s("g", { transform: `translate(${x} ${y}) scale(${sc})` }); const hh = s("path", { d: "M0 8C-10 0 -14 -6 -10 -11c3 -4 8 -3 10 1c2 -4 7 -5 10 -1c4 5 0 11 -10 19z", fill: "#ff2d55", class: "heart-pop", style: "transform-box:fill-box;transform-origin:center" }); g.append(hh); svg.append(g); };
+  if (stage === 7) { place(svg, petG(L, face || "happy", A), 150, 1.02, false, act === "play" ? "hop" : "bob"); vat("lap-lanh", 232, .9, 96); vat("lap-lanh", 66, .62, 112); return svg; }
+  const heart = (x, y, sc) => { const g = s("g", { transform: `translate(${x} ${y}) scale(${sc})` }); const hh = anhThu("tim", -60, -142); hh.setAttribute("class", "heart-pop"); hh.setAttribute("style", "transform-box:fill-box;transform-origin:50% 86%"); g.append(hh); svg.append(g); };
   if (stage === 8) { heart(152, 70, 1.6); place(svg, petG(L, face || "happy", A), 105, .92, false, "bob"); const m = place(svg, petG(L, "happy", A === "no" ? "" : "no"), 198, .86, true, "bob"); m.style.filter = "brightness(1.06) saturate(1.15)"; return svg; }
   heart(150, 56, 1.2);
   place(svg, petG(L, face || "happy", A), 95, .9, false, "bob");
@@ -502,14 +434,15 @@ const starPos = w => ({ x: .08 + .84 * hash(w.id + "x"), y: .1 + .5 * hash(w.id 
 function skyInit(root) {
   root.append(frag(`<section class="band"><div class="in">
     <header class="sec-head reveal"><p class="kicker p">Bầu trời ước mơ</p><h2>Thắp một vì sao cho mỗi điều bạn muốn làm được.</h2>
-    <p class="lede">Mỗi điều ước là một vì sao có <b>hạn chót</b>. Làm được, sao bay đi thật xa. Quá hạn, sao rơi, và bạn có thể thắp lại.</p></header>
-    <div class="sky" data-u="sky"><span class="meta" data-u="meta"></span><div class="cap" data-u="cap"></div></div>
+    <p class="lede">Viết điều ước, đặt <b>hạn chót</b> rồi phóng nó lên trời. Làm được, sao hoá vàng và bay một vòng ra tận Sao Thổ. Quá hạn, sao rơi, và bạn có thể phóng lại.</p></header>
+    <div class="sky" data-u="sky"><span class="meta" data-u="meta"></span><div class="cap" data-u="cap"></div><button type="button" class="tua" data-u="tua">Tua nhanh đêm</button></div>
+    <p class="sky-nguon">Kéo ngang để nhìn quanh. Bầu trời này có thật: 19.000 ngôi sao lấy từ danh mục thiên văn, đúng vị trí và màu sắc khi nhìn từ Việt Nam. Ảnh Ngân Hà: <a href="https://www.eso.org/public/images/eso0932a/" target="_blank" rel="noopener">ESO/S. Brunier</a>. Ảnh Trái Đất, Mặt Trăng, Sao Thổ: <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noopener">Solar System Scope</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.vi" target="_blank" rel="noopener">CC BY 4.0</a>).</p>
     <div class="two" style="margin-top:16px">
-      <form class="card" data-u="form" novalidate><h3>Thắp một vì sao</h3>
+      <form class="card" data-u="form" novalidate><h3>Phóng một vì sao</h3>
         <label>Điều bạn muốn hiện thực hoá<textarea data-u="txt" maxlength="200" placeholder="Ví dụ: Tự giải hết đề cương Hoá chương 3 mà không nhờ máy"></textarea></label>
         <label>Hạn chót<input type="datetime-local" data-u="han"></label>
         <div class="chips"><button type="button" data-d="1">Ngày mai</button><button type="button" data-d="7">1 tuần</button><button type="button" data-d="30">1 tháng</button></div>
-        <button class="btn" type="submit">Thắp sao</button><p class="msg" data-u="msg"></p></form>
+        <button class="btn" type="submit">Phóng sao lên trời</button><p class="msg" data-u="msg"></p></form>
       <div class="card"><div class="card-head"><h3>Các vì sao của bạn</h3><span class="hint" data-u="sum"></span></div><div data-u="list"></div></div>
     </div></div></section>`));
   const u = {}; root.querySelectorAll("[data-u]").forEach(e => { u[e.dataset.u] = e; });
@@ -517,6 +450,7 @@ function skyInit(root) {
   // bầu trời vẽ tay chuyển động và các đoạn phim khi sao thành công hoặc rơi
   sky.eng = B.skyScene(u.sky, { wishes: () => B.data.uocMo.ds, pos: starPos, caption: showCap, roi: ND.uocMo.roi, thanh: ND.uocMo.thanh,
     done: w => { const x = B.data.uocMo.ds.find(y => y.id === w.id); if (x && !x.xem) { x.xem = true; B.save("uocMo"); } } });
+  u.tua.onclick = () => { sky.eng.lapse && sky.eng.lapse(); };
   const toLocal = d => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + "T" + pad(d.getHours()) + ":" + pad(d.getMinutes());
   const def = new Date(Date.now() + 7 * 864e5); def.setHours(21, 0, 0, 0); u.han.value = toLocal(def); u.han.min = toLocal(new Date());
   root.querySelectorAll("[data-d]").forEach(b => b.onclick = () => { const d = new Date(Date.now() + (+b.dataset.d) * 864e5); d.setHours(21, 0, 0, 0); u.han.value = toLocal(d); });
@@ -526,7 +460,7 @@ function skyInit(root) {
     if (!t) return msg(u.msg, "Hãy viết điều bạn muốn hiện thực hoá.", "err");
     if (!isFinite(han) || han <= Date.now() + 60000) return msg(u.msg, "Hạn chót phải ở trong tương lai.", "err");
     const w = { id: newId(), noiDung: t, han, tao: Date.now(), tt: "cho", luc: 0 }; B.data.uocMo.ds.push(w); B.save("uocMo");
-    u.txt.value = ""; msg(u.msg, "Một vì sao mới vừa được thắp lên.", "ok"); skyAnim({ type: "rise", id: w.id, t: 0 }); skyList(); kick();
+    u.txt.value = ""; msg(u.msg, "Vì sao của bạn đang bay lên.", "ok"); skyAnim({ type: "rise", id: w.id, t: 0 }); skyList(); kick();
   });
 }
 function skyCheck() {
@@ -540,7 +474,7 @@ function skyList() {
   u.sum.textContent = cho + " đang chờ · " + thanh + " đã thành";
   u.meta.textContent = thanh ? thanh + " vì sao đã thành hiện thực" : "Bầu trời đang chờ vì sao đầu tiên";
   u.list.replaceChildren();
-  if (!ds.length) u.list.append(h("p", { class: "empty", text: "Chưa có vì sao nào. Thắp vì sao đầu tiên ở khung bên cạnh." }));
+  if (!ds.length) u.list.append(h("p", { class: "empty", text: "Chưa có vì sao nào. Phóng vì sao đầu tiên ở khung bên cạnh." }));
   for (const w of ds.slice(0, 40)) {
     const left = w.han - Date.now(), d = new Date(w.han);
     const when = w.tt === "cho" ? (left > 864e5 ? "Còn " + Math.ceil(left / 864e5) + " ngày" : "Còn " + mmss(left / 1000)) + " · hạn " + hhmm(d) + " " + pad(d.getDate()) + "/" + pad(d.getMonth() + 1) : w.tt === "thanh" ? "Đã thành hiện thực" : "Đã rơi khi quá hạn";

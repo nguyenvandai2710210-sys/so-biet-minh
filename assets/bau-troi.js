@@ -1,636 +1,764 @@
-/* Bầu trời ước mơ – tranh vẽ chuyển động trên canvas 2D (không cần mô hình 3D).
-   Cảnh chính: đứng trên đồi cỏ nhìn lên bầu trời sao, mây trôi, dải ngân hà, sao băng.
-   Thắp sao: một đốm sáng bay lên từ thung lũng thành vì sao.
-   Hoàn thành: vì sao vụt lên như sao chổi, rời Trái Đất, bay ra khỏi Hệ Mặt Trời và nhỏ dần.
-   Quá hạn: máy quay bám theo vì sao rơi qua mưa sao băng, xuyên biển mây, va xuống mặt đất và phát nổ.
-   Mọi đoạn phim dùng chung bảng màu, khung chiếu và phụ đề nên đồng bộ với nhau. */
+/* Bầu trời ước mơ – cảnh 3D thật bằng WebGL2, viết tay, không dùng thư viện.
+   Sao: 19.000 vì sao có thật (vị trí, độ sáng, màu), xoay quanh thiên cực như trời Việt Nam đêm hè.
+   Ngân Hà: ảnh chụp thật của ESO/S. Brunier (CC BY 4.0). Trái Đất, Mặt Trăng, Sao Thổ: Solar System Scope (CC BY 4.0).
+   Cảnh đất: hồ nước, núi, rừng thông và cỏ là khối 3D, được chính vì sao đang bay chiếu sáng.
+   Phim: phóng sao (rise), thành công (good), sao rơi (fail). Mọi hiệu ứng là hàm của thời gian nên tua tới đâu cũng đúng.
+   Máy không có WebGL2 thì tự chuyển sang bản vẽ 2D cũ (bau-troi-2d.js). */
 (function () {
 "use strict";
 const B = window.SBM;
-const TAU = Math.PI * 2;
+const SRC = (document.currentScript && document.currentScript.src) || "assets/bau-troi.js";
+const GOC = SRC.replace(/[^/]*$/, ""), QV = (SRC.match(/\?.*$/) || [""])[0];
+const TAU = Math.PI * 2, RAD = Math.PI / 180;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
-const ease = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3), easeIn = t => Math.pow(clamp(t, 0, 1), 3);
-const easeIO = t => { t = clamp(t, 0, 1); return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+const ss = (a, b, v) => { v = clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
 const seg = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
-const bell = (t, a, m, b) => t < a || t > b ? 0 : t < m ? (t - a) / (m - a) : 1 - (t - m) / (b - m);
+const eIO = t => { t = clamp(t, 0, 1); return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+const eOut = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+const V = {
+  add: (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
+  mul: (a, k) => [a[0] * k, a[1] * k, a[2] * k], dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
+  cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
+  len: a => Math.hypot(a[0], a[1], a[2]), norm: a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; },
+  mix: (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)]
+};
+const huong = (yaw, pitch) => [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)];
+const gocCua = d => [Math.atan2(d[0], -d[2]), Math.asin(clamp(d[1] / (V.len(d) || 1), -1, 1))];
+const bez = (p0, p1, p2, s) => { const a = (1 - s) * (1 - s), b = 2 * s * (1 - s), c = s * s; return [a * p0[0] + b * p1[0] + c * p2[0], a * p0[1] + b * p1[1] + c * p2[1], a * p0[2] + b * p1[2] + c * p2[2]]; };
+const duong = (P, t) => bez(P.p0, P.p1, P.p2, Math.pow(clamp((t - P.t0) / P.dur, 0, 1), P.pow));
 function rng(seed) { let s = seed >>> 0 || 1; return () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-const mk = (w, h) => { const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const escapeHtml = s => String(s || "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const pick = a => a && a.length ? a[Math.floor(Math.random() * a.length)] : "";
 
-/* ---------- hoạ tiết dùng chung ---------- */
-const glowSprite = rgb => { const c = mk(64, 64), x = c.getContext("2d"), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, `rgba(${rgb},1)`); g.addColorStop(.16, `rgba(${rgb},.85)`); g.addColorStop(.42, `rgba(${rgb},.2)`); g.addColorStop(1, `rgba(${rgb},0)`); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return c; };
-let GLOW = null, CLOUD = null;
-function initArt() {
-  if (GLOW) return;
-  GLOW = { white: glowSprite("255,255,255"), cyan: glowSprite("150,215,255"), warm: glowSprite("255,214,150"), pink: glowSprite("255,150,215"), red: glowSprite("255,96,60"), gold: glowSprite("255,206,92"), orange: glowSprite("255,150,60"), smoke: glowSprite("70,58,62"), ash: glowSprite("150,140,140") };
-  const PAL = {
-    night: { light: "#e6efff", mid: "#a8bfec", shadow: "#5570b4" },
-    dusk: { light: "#ffe0b6", mid: "#e4a7bd", shadow: "#5d5c9c" },
-    deep: { light: "#cfdcf7", mid: "#8299d0", shadow: "#34487f" }
-  };
-  CLOUD = {}; for (const k in PAL) CLOUD[k] = Array.from({ length: 7 }, (_, i) => cloudSprite(1000 + i * 37 + k.length * 101, PAL[k], i % 3 === 0));
-}
-// mây kiểu tranh vẽ: mép mềm, đỉnh sáng, bụng xanh sẫm, có những mảnh mây vụn quanh rìa
-const rgbOf = hx => { const n = parseInt(hx.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255].join(","); };
-function cloudSprite(seed, pal, wide) {
-  const r = rng(seed), W = wide ? 640 : 440, H = wide ? 230 : 250, c = mk(W, H), x = c.getContext("2d");
-  const blobs = [], n = 7 + Math.floor(r() * 6);
-  for (let i = 0; i < n; i++) { const t = i / (n - 1), rad = H * (.09 + .15 * Math.sin(Math.PI * (.1 + .8 * t))) * (.75 + r() * .5); blobs.push([W * (.2 + .6 * t) + (r() - .5) * W * .04, H * .6 - rad * .45 + (r() - .5) * H * .05, rad]); }
-  for (let i = 0; i < 6; i++) { const b = blobs[1 + Math.floor(r() * (n - 2))]; blobs.push([b[0] + (r() - .5) * b[2] * 1.2, b[1] - b[2] * (.35 + r() * .3), b[2] * (.4 + r() * .3)]); }
-  const crumbs = Array.from({ length: 7 }, () => [W * (.08 + .84 * r()), H * (.34 + .36 * r()), H * (.012 + .022 * r())]);
-  const all = blobs;
-  x.beginPath(); for (const [bx, by, rr] of all) { x.moveTo(bx + rr, by); x.arc(bx, by, rr, 0, TAU); } for (const [bx, by, rr] of crumbs) { x.moveTo(bx + rr * 2.6, by); x.ellipse(bx, by, rr * 2.6, rr, 0, 0, TAU); }
-  const body = x.createLinearGradient(0, H * .12, 0, H * .72); body.addColorStop(0, pal.light); body.addColorStop(.45, pal.mid); body.addColorStop(1, pal.shadow);
-  x.fillStyle = body; x.fill();
-  // ánh sáng mềm trên đỉnh từng cụm
-  x.save(); x.beginPath(); for (const [bx, by, rr] of all) { x.moveTo(bx + rr, by); x.arc(bx, by, rr, 0, TAU); } x.clip();
-  const L = rgbOf(pal.light), S = rgbOf(pal.shadow);
-  for (const [bx, by, rr] of all) {
-    const hg = x.createRadialGradient(bx - rr * .3, by - rr * .5, 0, bx - rr * .2, by - rr * .35, rr * 1.05); hg.addColorStop(0, `rgba(${L},.9)`); hg.addColorStop(.6, `rgba(${L},.3)`); hg.addColorStop(1, `rgba(${L},0)`);
-    x.fillStyle = hg; x.fillRect(bx - rr * 1.4, by - rr * 1.6, rr * 2.8, rr * 2.6);
-    const sg = x.createRadialGradient(bx + rr * .3, by + rr * .55, 0, bx + rr * .3, by + rr * .55, rr * .9); sg.addColorStop(0, `rgba(${S},.2)`); sg.addColorStop(1, `rgba(${S},0)`);
-    x.fillStyle = sg; x.fillRect(bx - rr, by - rr * .3, rr * 2.4, rr * 1.8);
-  }
-  x.restore();
-  // bụng mây phẳng, mờ dần
-  x.globalCompositeOperation = "destination-out"; const cut = x.createLinearGradient(0, H * .6, 0, H * .78); cut.addColorStop(0, "rgba(0,0,0,0)"); cut.addColorStop(1, "rgba(0,0,0,1)"); x.fillStyle = cut; x.fillRect(0, H * .6, W, H * .4);
-  x.globalCompositeOperation = "source-over";
-  const s = mk(W, H), sx = s.getContext("2d"); sx.filter = "blur(1px)"; sx.drawImage(c, 0, 0); return s;
-}
-function sparkle(g, cx, cy, r, col, a) {
-  if (a <= 0) return;
-  g.save(); g.globalCompositeOperation = "lighter"; g.globalAlpha = clamp(a, 0, 1);
-  g.drawImage(GLOW[col], cx - r * 4, cy - r * 4, r * 8, r * 8);
-  g.fillStyle = "rgba(255,255,255,.95)"; g.beginPath();
-  g.moveTo(cx, cy - r * 3); g.quadraticCurveTo(cx + r * .2, cy - r * .2, cx + r * 3, cy); g.quadraticCurveTo(cx + r * .2, cy + r * .2, cx, cy + r * 3); g.quadraticCurveTo(cx - r * .2, cy + r * .2, cx - r * 3, cy); g.quadraticCurveTo(cx - r * .2, cy - r * .2, cx, cy - r * 3); g.fill();
-  g.restore();
-}
-function bloom(g, x, y, r, col, a) { if (a <= 0 || r <= 0) return; g.save(); g.globalCompositeOperation = "lighter"; g.globalAlpha = clamp(a, 0, 1); g.drawImage(GLOW[col], x - r, y - r, r * 2, r * 2); g.restore(); }
-// lóa ống kính: vệt ngang và vòng cầu vồng
-function flare(g, x, y, s, a) {
-  if (a <= 0) return;
-  g.save(); g.globalCompositeOperation = "lighter"; g.globalAlpha = clamp(a, 0, 1);
-  g.save(); g.translate(x, y); g.scale(1, .045); g.drawImage(GLOW.cyan, -s * 3.2, -s * 3.2, s * 6.4, s * 6.4); g.restore();
-  g.save(); g.translate(x, y); g.scale(1, .1); g.drawImage(GLOW.white, -s * 1.6, -s * 1.6, s * 3.2, s * 3.2); g.restore();
-  g.drawImage(GLOW.white, x - s * .55, y - s * .55, s * 1.1, s * 1.1);
-  const hues = [0, 35, 60, 130, 200, 270];
-  g.lineWidth = Math.max(1, s * .035);
-  hues.forEach((hh, i) => { g.strokeStyle = `hsla(${hh},100%,65%,${.16 * a})`; g.beginPath(); g.arc(x - s * .05, y, s * (.78 + i * .028), -.9, 1.25); g.stroke(); });
-  g.restore();
-}
-// vệt sao băng mảnh
-function streak(g, x, y, dx, dy, len, w, rgb, a) {
-  if (a <= 0) return;
-  const tx = x - dx * len, ty = y - dy * len, gr = g.createLinearGradient(x, y, tx, ty);
-  gr.addColorStop(0, `rgba(${rgb},${a})`); gr.addColorStop(.25, `rgba(${rgb},${a * .55})`); gr.addColorStop(1, `rgba(${rgb},0)`);
-  g.save(); g.globalCompositeOperation = "lighter"; g.strokeStyle = gr; g.lineWidth = w; g.lineCap = "round"; g.beginPath(); g.moveTo(x, y); g.lineTo(tx, ty); g.stroke();
-  g.drawImage(GLOW.white, x - w * 4, y - w * 4, w * 8, w * 8); g.restore();
-}
-// đuôi sao chổi nhiều lớp màu theo một đường đi
-function cometTrail(g, pts, width, cols, a) {
-  if (pts.length < 2 || a <= 0) return;
-  g.save(); g.globalCompositeOperation = "lighter"; g.lineCap = "round"; g.lineJoin = "round";
-  const n = pts.length;
-  for (const [mul, col, al] of cols) {
-    for (let i = 1; i < n; i++) {
-      const k = 1 - i / n; g.strokeStyle = col.replace("A", (al * a * k * k).toFixed(3)); g.lineWidth = Math.max(.6, width * mul * (.25 + .75 * k));
-      g.beginPath(); g.moveTo(pts[i - 1][0], pts[i - 1][1]); g.lineTo(pts[i][0], pts[i][1]); g.stroke();
-    }
-  }
-  g.restore();
-}
-const COMET_GOOD = [[3.6, "rgba(255,90,200,A)", .32], [2.4, "rgba(80,180,255,A)", .55], [1.2, "rgba(170,235,255,A)", .85], [.4, "rgba(255,255,255,A)", 1]];
-const COMET_BAD = [[3.4, "rgba(255,90,40,A)", .25], [2, "rgba(255,170,80,A)", .5], [.9, "rgba(255,230,180,A)", .85], [.35, "rgba(255,255,255,A)", 1]];
+/* ---------- bầu trời: vĩ độ 16° Bắc, máy quay nhìn hướng Tây Nam, giờ sao 20h30 ---------- */
+const LAT = 16 * RAD, AZ = 231 * RAD, LST = 307 * RAD, NUOC = -1.15;
+// ma trận (c, s, z) → thế giới (x phải, y lên, -z phía trước); lưu theo cột cho GLSL
+const MH = (() => {
+  const E = [0, 1, 0], N = [-Math.sin(LAT), 0, Math.cos(LAT)], U = [Math.cos(LAT), 0, Math.sin(LAT)], ca = Math.cos(AZ), sa = Math.sin(AZ);
+  const X = [0, 1, 2].map(i => E[i] * ca - N[i] * sa), F = [0, 1, 2].map(i => E[i] * sa + N[i] * ca);
+  const m = []; for (let i = 0; i < 3; i++) m.push(X[i], U[i], -F[i]); return m;
+})();
 
-/* ---------- lớp nền của cảnh đồi cỏ (vẽ sẵn theo kích thước) ---------- */
-function layers(W, H) {
-  const SH = Math.round(H * 2.4), L = { W, H, SH };
-  const r = rng(7);
-  // trời: trên cùng là vũ trụ, dưới là trời đêm xanh sáng dần về chân trời
-  const sky = mk(W, SH), x = sky.getContext("2d");
-  const g = x.createLinearGradient(0, 0, 0, SH);
-  g.addColorStop(0, "#02040c"); g.addColorStop(.3, "#050d2a"); g.addColorStop(.56, "#0b1d58"); g.addColorStop(.74, "#173a8c"); g.addColorStop(.88, "#3466bd"); g.addColorStop(.96, "#6a92da"); g.addColorStop(1, "#8fb2e8");
-  x.fillStyle = g; x.fillRect(0, 0, W, SH);
-  const stars = mk(W, SH), sxx = x; L.stars = stars;
-  { const x = stars.getContext("2d");
-  // dải ngân hà chéo
-  x.globalCompositeOperation = "lighter";
-  const band = t => [W * (-.1 + 1.2 * t), SH * (.48 + .14 * t) + Math.sin(t * 5) * H * .03];
-  const M = Math.min(W, H);
-  for (let i = 0; i < 160; i++) { const t = r(), [bx, by] = band(t), rr = M * (.05 + r() * .1); const gg = x.createRadialGradient(bx, by + (r() - .5) * M * .1, 0, bx, by, rr); const col = r() < .5 ? "170,190,255" : r() < .5 ? "210,170,255" : "150,220,255"; gg.addColorStop(0, `rgba(${col},${.03 + r() * .04})`); gg.addColorStop(1, `rgba(${col},0)`); x.fillStyle = gg; x.fillRect(bx - rr, by - rr - M * .1, rr * 2, rr * 2 + M * .2); }
-  for (let i = 0; i < W * 2.2; i++) { const t = r(), [bx, by] = band(t); x.fillStyle = `rgba(255,255,255,${.25 + r() * .5})`; x.fillRect(bx + (r() - .5) * W * .05, by + (r() - .5) * M * .14 * (r() + .3), r() < .9 ? .8 : 1.4, r() < .9 ? .8 : 1.4); }
-  // sao nền: càng lên cao càng dày
-  const N = Math.round(W * SH / 520);
-  for (let i = 0; i < N; i++) { const yy = Math.pow(r(), 1.25) * SH * .97, s = r() < .93 ? .45 + r() * .7 : 1 + r() * 1.1; const c = r(); x.fillStyle = c < .7 ? `rgba(255,255,255,${.3 + r() * .6})` : c < .85 ? `rgba(180,215,255,${.4 + r() * .5})` : c < .93 ? `rgba(255,220,180,${.4 + r() * .5})` : `rgba(255,180,220,${.4 + r() * .5})`; x.beginPath(); x.arc(r() * W, yy, s, 0, TAU); x.fill(); }
-  }
-  sxx.drawImage(stars, 0, 0);
-  L.sky = sky;
-  const tile = mk(W, H); { const x = tile.getContext("2d"); for (let i = 0; i < W * H / 380; i++) { const c = r(); x.fillStyle = c < .75 ? `rgba(255,255,255,${.3 + r() * .65})` : c < .9 ? `rgba(180,215,255,${.4 + r() * .5})` : `rgba(255,220,190,${.4 + r() * .5})`; x.beginPath(); x.arc(r() * W, r() * H, r() < .94 ? .5 + r() * .6 : 1 + r() * .9, 0, TAU); x.fill(); } }
-  L.tile = tile;
-  // sao lấp lánh
-  L.tw = Array.from({ length: Math.round(140 + W / 8) }, () => ({ x: r() * W, y: Math.pow(r(), 1.2) * SH * .96, s: .7 + Math.pow(r(), 3) * 2.2, c: ["white", "white", "cyan", "warm", "pink"][Math.floor(r() * 5)], p: r() * TAU, v: .8 + r() * 2.4 }));
-  // mây trong vùng nhìn thấy của cảnh chính
-  L.clouds = Array.from({ length: 11 }, (_, i) => { const big = i < 3; return { k: Math.floor(r() * 7), x: big ? (.15 + i * .35 + r() * .1) : r() * 1.3 - .15, y: big ? .7 + r() * .08 : .2 + r() * .5, s: big ? .38 + r() * .14 : .12 + r() * .18, v: (big ? 3 : 5) + r() * 7, a: big ? .95 : .78 + r() * .2 }; });
-  // núi xa và núi gần
-  const hz = H * .82; L.hz = hz;
-  const mtn = mk(W, H), m = mtn.getContext("2d");
-  const ridge = (base, amp, seed, c1, c2, env, mist) => {
-    m.beginPath(); m.moveTo(0, H);
-    for (let i = 0; i <= 80; i++) { const t = i / 80, v = .5 + .3 * Math.sin(t * 6.1 + seed) + .14 * Math.sin(t * 15.3 + seed * 2) + .06 * Math.sin(t * 39 + seed * 3); m.lineTo(t * W, base - amp * v * env(t)); }
-    m.lineTo(W, H); m.closePath(); const gg = m.createLinearGradient(0, base - amp, 0, H); gg.addColorStop(0, c1); gg.addColorStop(1, c2); m.fillStyle = gg; m.fill();
-    if (mist) { const mm = m.createLinearGradient(0, base - amp * .2, 0, base + amp * .5); mm.addColorStop(0, "rgba(150,180,240,0)"); mm.addColorStop(.5, mist); mm.addColorStop(1, "rgba(150,180,240,0)"); m.fillStyle = mm; m.fillRect(0, base - amp * .2, W, amp * .7); }
-  };
-  ridge(hz, H * .1, 1.3, "#3b5aa0", "#243a78", t => 1.1 - t * .55, "rgba(160,190,245,.3)");
-  ridge(hz + H * .035, H * .08, 4.1, "#1d2d62", "#121c44", t => 1 - t * .3, "rgba(120,150,225,.24)");
-  ridge(hz + H * .075, H * .05, 2.2, "#121b40", "#0b1330", t => .9 + t * .2, null);
-  L.mtn = mtn;
-  // đồi cỏ phía trước bên phải
-  L.hill = xx => { const t = clamp((xx / W - .36) / .64, 0, 1); return H * (1.02 - .13 * Math.sin(t * Math.PI * .55)); };
-  L.blades = Array.from({ length: Math.round(110 + W / 6) }, () => { const bx = (Math.pow(r(), .5) * 1.08 - .04) * W; return { x: bx, h: (.04 + r() * .13) * H * (bx / W > .4 ? 1 : .45), w: 2 + r() * 3.5, lean: (r() - .5) * .45, p: r() * TAU, v: .7 + r() * .9 }; });
-  L.flies = Array.from({ length: 16 }, () => ({ x: W * (.45 + r() * .55), y: H * (.78 + r() * .16), p: r() * TAU }));
-  return L;
-}
-
-/* ---------- vẽ cảnh đồi cỏ ---------- */
-// P: pan (nhìn lên), zoom & tâm, mx/my (thị sai chuột), các hiệu ứng phá huỷ
-function drawGround(g, L, t, P, wishes) {
-  const { W, H, SH } = L;
-  g.save();
-  if (P.shake) g.translate((Math.random() - .5) * P.shake, (Math.random() - .5) * P.shake);
-  if (P.zoom && P.zoom !== 1) { g.translate(P.zx, P.zy); g.scale(P.zoom, P.zoom); g.translate(-P.zx, -P.zy); }
-  const pan = P.pan || 0, mx = (P.mx || 0) * 18, my = (P.my || 0) * 10;
-  const skyY = H - SH + pan * .5 + my * .3;
-  g.drawImage(L.sky, -8 + mx * .25, skyY - 4, W + 16, SH + 8);
-  // sao lấp lánh
-  const starA = P.starA == null ? 1 : P.starA;
-  if (starA > 0) for (const s of L.tw) { const yy = s.y + skyY; if (yy < -10 || yy > H) continue; const a = (.45 + .55 * Math.sin(t * s.v + s.p)) * starA; if (s.s > 1.8) sparkle(g, s.x + mx * .25, yy, s.s * .55, s.c, a * .9); else bloom(g, s.x + mx * .25, yy, s.s * 3, s.c, a); }
-  // sao băng ngang trời
-  if (P.meteors) for (const m of P.meteors) streak(g, m.x + mx * .3, m.y + skyY, m.dx, m.dy, m.len, m.w, m.rgb, m.a);
-  // mây trôi
-  const ca = P.cloudA == null ? 1 : P.cloudA;
-  if (ca > 0) for (const c of L.clouds) {
-    const spr = CLOUD[P.cloudKind || "night"][c.k], w = W * c.s * 1.3, hh = w * spr.height / spr.width;
-    let xx = ((c.x * W + t * c.v) % (W * 1.4)); if (xx > W * 1.15) xx -= W * 1.4;
-    g.globalAlpha = c.a * ca; g.drawImage(spr, xx - w / 2 + mx * .5, c.y * H - hh * .6 + pan * .6 + my * .5, w, hh);
-  }
-  g.globalAlpha = 1;
-  // vì sao ước mơ
-  if (wishes) for (const w of wishes) { const yy = w.y + pan * .5 + my * .3; sparkle(g, w.x + mx * .25, yy, w.r, w.c, w.a); }
-  if (P.under) P.under(g, pan); // quả cầu lửa, cột khói phía sau núi
-  // núi
-  g.drawImage(L.mtn, mx * .8 - 10, pan + my, W + 20, H);
-  if (P.glow > 0) { const gr = g.createLinearGradient(0, L.hz - H * .25 + pan, 0, H + pan); gr.addColorStop(0, `rgba(255,120,50,0)`); gr.addColorStop(.5, `rgba(255,110,40,${.28 * P.glow})`); gr.addColorStop(1, `rgba(120,30,10,${.4 * P.glow})`); g.fillStyle = gr; g.fillRect(0, L.hz - H * .25 + pan, W, H); }
-  if (P.over) P.over(g, pan);
-  // đồi cỏ và cỏ lay
-  const off = pan * 1.2 + my * 1.4, hx = mx * 1.4, burn = P.burn || 0, wind = P.wind || 0;
-  g.save(); g.translate(hx, off);
-  g.beginPath(); g.moveTo(W * .3, H + 40); for (let i = 0; i <= 30; i++) { const xx = W * (.3 + .72 * i / 30); g.lineTo(xx, L.hill(xx)); } g.lineTo(W + 20, H + 40); g.closePath();
-  const hg = g.createLinearGradient(0, H * .86, 0, H); hg.addColorStop(0, burn ? `rgb(${lerp(10, 40, burn) | 0},${lerp(18, 10, burn) | 0},${lerp(44, 8, burn) | 0})` : "#0a1230"); hg.addColorStop(1, "#050a1c"); g.fillStyle = hg; g.fill();
-  const col = burn ? `rgb(${lerp(8, 24, burn) | 0},${lerp(16, 6, burn) | 0},${lerp(40, 4, burn) | 0})` : "#081028";
-  g.beginPath();
-  for (const b of L.blades) {
-    const by = b.x / W > .36 ? L.hill(b.x) + 2 : H + 2, hh = b.h * (1 - burn * .55);
-    const sw = Math.sin(t * b.v + b.p + b.x * .004) * .1 + Math.sin(t * .6 + b.x * .002) * .06 + b.lean + wind;
-    const tx = b.x + sw * hh, ty = by - hh * Math.cos(clamp(sw, -1.2, 1.2) * .6);
-    g.moveTo(b.x - b.w / 2, by); g.quadraticCurveTo(b.x + sw * hh * .35, by - hh * .55, tx, ty); g.quadraticCurveTo(b.x + sw * hh * .35 + b.w * .3, by - hh * .5, b.x + b.w / 2, by);
-  }
-  g.fillStyle = col; g.fill();
-  if (burn > .05) { g.globalCompositeOperation = "lighter"; for (const b of L.blades) { if (Math.sin(b.p * 7 + t * 3) < .2) continue; const by = b.x / W > .36 ? L.hill(b.x) : H, hh = b.h * (1 - burn * .55); bloom(g, b.x + (b.lean + wind) * hh, by - hh, 5, "orange", burn * (.4 + .3 * Math.sin(t * 9 + b.p))); } g.globalCompositeOperation = "source-over"; }
-  // đom đóm: sự sống nhỏ bé trên đồi
-  const life = P.life == null ? 1 : P.life;
-  if (life > 0) for (const f of L.flies) bloom(g, f.x + Math.sin(t * .5 + f.p) * 14, f.y + Math.cos(t * .7 + f.p) * 8, 7, "warm", life * Math.pow(.5 + .5 * Math.sin(t * 2.3 + f.p * 3), 3));
-  g.restore();
-  // phủ màu toàn cảnh
-  if (P.tint) { g.fillStyle = P.tint; g.fillRect(-20, -20, W + 40, H + 40); }
-  g.restore();
-}
-
-/* ---------- âm thanh tổng hợp nhẹ ---------- */
+/* ---------- âm thanh tổng hợp ---------- */
 let AC = null;
 function sfx(kind) {
   try {
     AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume();
-    const t = AC.currentTime, out = AC.createGain(); out.gain.value = .35; out.connect(AC.destination);
-    const noise = (dur, f0, f1, q, vol) => { const len = Math.floor(AC.sampleRate * dur), buf = AC.createBuffer(1, len, AC.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1; const s = AC.createBufferSource(); s.buffer = buf; const f = AC.createBiquadFilter(); f.type = "lowpass"; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur); const gg = AC.createGain(); gg.gain.setValueAtTime(0, t); gg.gain.linearRampToValueAtTime(vol, t + .05); gg.gain.exponentialRampToValueAtTime(.001, t + dur); s.connect(f).connect(gg).connect(out); s.start(t); s.stop(t + dur); };
-    if (kind === "whoosh") noise(1.6, 600, 3200, 2, .5);
-    if (kind === "fall") noise(2.4, 2600, 300, 3, .45);
-    if (kind === "boom") { noise(3.2, 900, 60, 1, 1); const o = AC.createOscillator(), gg = AC.createGain(); o.frequency.setValueAtTime(70, t); o.frequency.exponentialRampToValueAtTime(28, t + 2.5); gg.gain.setValueAtTime(.9, t); gg.gain.exponentialRampToValueAtTime(.001, t + 2.6); o.connect(gg).connect(out); o.start(t); o.stop(t + 2.7); }
-    if (kind === "shine") [660, 990, 1320, 1760].forEach((f, i) => { const o = AC.createOscillator(), gg = AC.createGain(); o.type = "sine"; o.frequency.value = f; gg.gain.setValueAtTime(0, t + i * .12); gg.gain.linearRampToValueAtTime(.16, t + i * .12 + .03); gg.gain.exponentialRampToValueAtTime(.001, t + i * .12 + 1.4); o.connect(gg).connect(out); o.start(t + i * .12); o.stop(t + i * .12 + 1.5); });
+    const t = AC.currentTime, out = AC.createGain(); out.gain.value = .34; out.connect(AC.destination);
+    const noise = (at, dur, f0, f1, q, vol, att, type) => { const len = Math.floor(AC.sampleRate * dur), buf = AC.createBuffer(1, len, AC.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1; const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = buf; f.type = type || "bandpass"; f.Q.value = q; f.frequency.setValueAtTime(f0, t + at); f.frequency.exponentialRampToValueAtTime(f1, t + at + dur); g.gain.setValueAtTime(.0001, t + at); g.gain.exponentialRampToValueAtTime(vol, t + at + att); g.gain.exponentialRampToValueAtTime(.0001, t + at + dur); s.connect(f).connect(g).connect(out); s.start(t + at); s.stop(t + at + dur + .05); };
+    const tone = (at, dur, f0, f1, vol, att, type) => { const o = AC.createOscillator(), g = AC.createGain(); o.type = type || "sine"; o.frequency.setValueAtTime(f0, t + at); o.frequency.exponentialRampToValueAtTime(f1, t + at + dur); g.gain.setValueAtTime(.0001, t + at); g.gain.exponentialRampToValueAtTime(vol, t + at + att); g.gain.exponentialRampToValueAtTime(.0001, t + at + dur); o.connect(g).connect(out); o.start(t + at); o.stop(t + at + dur + .05); };
+    if (kind === "nap") { tone(0, 1.6, 46, 190, .5, 1.35, "sawtooth"); noise(0, 1.55, 240, 3800, 3, .35, 1.45); tone(0, 1.55, 220, 1320, .1, 1.4); }
+    if (kind === "phong") { tone(0, 1.5, 120, 26, 1, .008); noise(0, 1.1, 5200, 110, .7, 1, .01, "lowpass"); noise(.05, 2.6, 900, 4200, 1.4, .5, .25); noise(.1, 2, 2400, 500, 6, .18, .1); }
+    if (kind === "shine") [660, 990, 1320, 1760, 2640].forEach((f, i) => tone(i * .09, 1.5, f, f * .999, .17, .02));
+    if (kind === "fall") { noise(0, 3.1, 3600, 260, 2.4, .5, 1.2); tone(0, 3.1, 900, 90, .1, .6, "sawtooth"); }
+    if (kind === "boom") { tone(0, 2.8, 78, 24, 1, .01); noise(0, 3.4, 1100, 50, .8, 1, .02, "lowpass"); }
+    if (kind === "whoosh") noise(0, 1.8, 500, 3400, 1.6, .5, .5);
   } catch (e) {}
 }
 
-/* ---------- bộ máy chính ---------- */
-B.skyScene = (host, api) => {
-  initArt();
-  const cv = document.createElement("canvas"); cv.className = "sky2d"; cv.setAttribute("role", "img"); cv.setAttribute("aria-label", "Bầu trời ước mơ");
-  host.prepend(cv);
+/* ================= CHƯƠNG TRÌNH ĐỒ HOẠ (GLSL) ================= */
+const HD = `#version 300 es
+precision highp float; precision highp int; precision highp sampler2D;
+#define TAU 6.2831853
+`;
+const G_SKY = `
+uniform mat3 uH; uniform mat3 uG; uniform float uTh; uniform sampler2D uMW; uniform float uMwA;
+uniform vec4 uGlow[3]; uniform vec3 uGlowC[3]; uniform float uVu; uniform sampler2D uN; uniform float uT; uniform float uLap;
+vec3 nganHa(vec3 d){
+  vec3 q=transpose(uH)*d; float c=cos(uTh),s=sin(uTh);
+  vec3 e=vec3(c*q.x-s*q.y, s*q.x+c*q.y, q.z); vec3 g=uG*e;
+  float l=atan(g.y,g.x), b=asin(clamp(g.z,-1.,1.));
+  vec2 uv=vec2(.5-l/TAU, .5-b/1.39626);
+  if(uv.y<.004||uv.y>.996) uv.y=clamp(uv.y,.004,.996);
+  vec3 m=mix(textureLod(uMW,uv,.0).rgb,textureLod(uMW,uv,1.7).rgb,.62); m=pow(m,vec3(2.35));
+  float edge=smoothstep(.0,.16,uv.y)*smoothstep(1.,.84,uv.y);
+  float band=exp(-b*b*7.);
+  m=max(m-vec3(.004),0.)*mix(.35,1.,edge);
+  // ngả xanh tím ở rìa, ấm ở lõi như ảnh phơi sáng dài
+  vec3 lanh=vec3(.62,.86,1.55), am=vec3(1.20,.97,.84); float loi=exp(-(l*l*1.6+b*b*22.));
+  m*=mix(lanh,am,clamp(loi*1.15,0.,1.));
+  m+=vec3(.0065,.009,.026)*band*(.55+.45*loi);
+  return m*uMwA;
+}
+vec3 bauTroi(vec3 d){
+  vec3 col=vec3(0.);
+  float h=max(d.y,0.);
+  float tat=mix(1.,smoothstep(-.015,.30,d.y)*.88+.12*smoothstep(-.02,.06,d.y),1.-uVu);
+  col+=nganHa(d)*1.18*tat;
+  if(uVu<.5){
+    // nền trời đêm: chàm trên đỉnh, xanh lơ của khí quyển phát sáng gần chân trời
+    col+=mix(vec3(.0062,.0105,.028),vec3(.0022,.0038,.012),smoothstep(0.,.85,h));
+    float n=texture(uN,vec2(atan(d.x,-d.z)*.35,h*1.6)+vec2(uT*.0006,0.)).r;
+    float ag=exp(-h*7.5);
+    col+=vec3(.010,.034,.038)*ag*(.55+.9*n)+vec3(.004,.020,.012)*exp(-pow((h-.20)*7.,2.))*n;
+    float az=atan(d.x,-d.z);
+    col+=vec3(.060,.030,.016)*exp(-h*15.)*exp(-pow((az-.50)*1.6,2.));
+    col+=vec3(.012,.018,.05)*uLap*(.4+.6*ag);
+  }
+  for(int i=0;i<3;i++){ float a=max(dot(d,uGlow[i].xyz),0.); float w=uGlow[i].w; if(w>0.) col+=uGlowC[i]*(pow(a,w)*.75+pow(a,w*.12+1.)*.10+pow(a,w*9.)*.9); }
+  return col;
+}`;
+const SH = {
+  man: [`layout(location=0) in vec2 q; out vec2 uv; void main(){ uv=q*.5+.5; gl_Position=vec4(q,0.,1.); }`, null],
+  troi: [`layout(location=0) in vec2 q; out vec2 n; void main(){ n=q; gl_Position=vec4(q,.99999,1.); }`,
+    `in vec2 n; out vec4 o; uniform mat3 uCam;` + G_SKY + `void main(){ vec3 d=normalize(uCam*vec3(n,1.)); if(uVu<.5&&d.y<-.03) d=normalize(vec3(d.x,-.03,d.z)); o=vec4(bauTroi(d),1.); }`],
+  // sao: mỗi sao là một chấm sáng; khi tua nhanh, dải nhiều đoạn nối vị trí cũ tới vị trí mới
+  sao: [`layout(location=0) in vec4 e; layout(location=1) in vec3 c; uniform mat3 uH; uniform float uTh,uT,uPx,uA,uVu,uCull; uniform mat4 uR; out vec3 vc; out float vs;
+    float hs(float x){ return fract(sin(x*91.17)*43758.5); }
+    void main(){ float a=cos(uTh),b=sin(uTh); vec3 d=uH*vec3(a*e.x+b*e.y,-b*e.x+a*e.y,e.z);
+      float f=pow(2.512,-(e.w-1.6)); float al=max(d.y,0.); float tat=mix(smoothstep(-.012,.02,d.y)*exp(-.055/(al+.05)),1.,uVu);
+      float id=float(gl_VertexID); float lung=mix(.10+.42*exp(-al*5.),0.,uVu);
+      float tw=1.+lung*(sin(uT*(5.+7.*hs(id))+id)*.6+sin(uT*(11.+9.*hs(id+3.))+id*1.7)*.4);
+      float I=f*tat*tw; float s=uPx*(1.05+1.55*pow(I,.34)); s=clamp(s,1.35*uPx,8.5*uPx);
+      vec3 mau=mix(c,c*vec3(1.+.35*sin(uT*9.+id),1.,1.+.35*cos(uT*8.+id)),lung);
+      vc=mau*min(pow(I,.70)*2.7,6.)*uA; vs=s; gl_PointSize=s*2.4; gl_Position=uR*vec4(d,0.); gl_Position.z=gl_Position.w*.9999;
+      if(I*uA<.0006) gl_Position=vec4(2.,2.,2.,1.); }`,
+    `in vec3 vc; in float vs; out vec4 o; void main(){ vec2 p=gl_PointCoord*2.-1.; float r=dot(p,p); if(r>1.) discard; o=vec4(vc*(exp(-r*9.)+.10*exp(-r*2.6)*(1.-r)),0.); }`],
+  vet: [`layout(location=0) in vec4 e; layout(location=1) in vec3 c; layout(location=2) in vec2 k; uniform mat3 uH; uniform float uTh,uD,uPx,uA; uniform mat4 uR; uniform vec2 uRes; out vec3 vc; out float vy;
+    vec4 P(float th){ float a=cos(th),b=sin(th); vec3 d=uH*vec3(a*e.x+b*e.y,-b*e.x+a*e.y,e.z); vec4 p=uR*vec4(d,0.); vy=d.y; return p; }
+    void main(){ float th=uTh-uD*k.x; vec4 p=P(th); float yy=vy; vec4 p2=P(th-max(uD*.06,.001)); vy=k.y;
+      float f=pow(2.512,-(e.w-1.6)); float tat=smoothstep(-.012,.03,yy)*exp(-.05/(max(yy,0.)+.05));
+      if(p.w<.02||p2.w<.02){ gl_Position=vec4(2.,2.,2.,1.); vc=vec3(0.); return; }
+      vec2 s=p.xy/p.w*uRes, s2=p2.xy/p2.w*uRes; vec2 t=normalize(s-s2+vec2(1e-5,0.)); vec2 n=vec2(-t.y,t.x);
+      float w=uPx*(.85+1.25*pow(f,.30))*(1.-.55*k.x); w=min(w,4.6*uPx);
+      vc=c*min(pow(f,.5)*1.25,3.2)*tat*pow(1.-k.x,1.35)*uA;
+      p.xy+=n*k.y*w*2./uRes*p.w; p.z=p.w*.9999; gl_Position=p; }`,
+    `in vec3 vc; in float vy; out vec4 o; void main(){ o=vec4(vc*exp(-vy*vy*3.2),0.); }`],
+  dat: [`layout(location=0) in vec3 p; layout(location=1) in vec3 n; uniform mat4 uVP; out vec3 w; out vec3 N; void main(){ w=p; N=n; gl_Position=uVP*vec4(p,1.); }`,
+    `in vec3 w; in vec3 N; out vec4 o; uniform sampler2D uN; uniform vec3 uEye; uniform vec4 uL[2]; uniform vec3 uLc[2]; uniform float uClip,uGan; uniform vec4 uRing; uniform vec3 uRingC; uniform vec3 uSk;
+    void main(){ if(uClip>.5&&w.y<-1.17) discard; vec3 n=normalize(N); float d=length(w-uEye);
+      mat2 xo=mat2(.8,.6,-.6,.8); vec2 q=uGan>.5?w.xz:vec2(w.x+w.y*.35,w.z-w.y*.6); float nz=texture(uN,q*(uGan>.5?.047:.00023)).r, n2=texture(uN,xo*q*(uGan>.5?.31:.00091)+.31).g*.6+texture(uN,q.yx*(uGan>.5?.53:.0023)).a*.4, n3=texture(uN,xo*xo*q*(uGan>.5?1.7:.0061)+w.y*.0007).b*.55+texture(uN,xo*q.yx*(uGan>.5?2.9:.0147)).r*.45;
+      vec3 a;
+      if(uGan>.5){ n=normalize(n+vec3(n2-.5,0.,n3-.5)*.9); a=mix(vec3(.018,.026,.016),vec3(.045,.050,.032),n2*n3*1.6); a=mix(a,vec3(.05,.047,.04),smoothstep(-.35,-.9,w.y)); }
+      else { n=normalize(n+vec3(n2-.5,0.,n3-.5)*.38);
+        float cao=w.y+(nz-.5)*220.+(n2-.5)*150.; float tuyet=smoothstep(.52,.80,N.y/length(N)*.75+n.y*.25+(n3-.5)*.30)*smoothstep(190.,420.,cao);
+        vec3 da=mix(vec3(.060,.062,.075),vec3(.13,.125,.135),n3); vec3 rung=vec3(.020,.032,.030)*(.7+.6*n3);
+        a=mix(mix(rung,da,smoothstep(70.,240.,cao)),vec3(.55,.62,.74),tuyet); }
+      vec3 c=a*(uSk*(.42+.58*n.y)+vec3(.11,.145,.22)*max(dot(n,normalize(vec3(.80,.42,.42))),0.));
+      for(int i=0;i<2;i++){ vec3 l=uL[i].xyz-w; float r2=dot(l,l); l/=sqrt(r2); c+=(a+.012)*uLc[i]*(max(dot(n,l),0.)*.9+.1)*uL[i].w/(1.+r2*(uGan>.5?.035:.0000035))*(uGan>.5?1.:.5); }
+      if(uGan>.5){ float r=length(w.xz-uRing.xy)-uRing.z; c+=uRingC*uRing.w*(exp(-r*r*3.)+.25*exp(-max(-r,0.)*.55)*step(r,0.))*(.35+n2); }
+      float f=1.-exp(-d*(uGan>.5?.0:.00013)); float su=uGan>.5?0.:.55*exp(-max(w.y,0.)*.026)*smoothstep(250.,1500.,d); vec3 hz=vec3(.0125,.033,.050)+uSk*.06; o=vec4(mix(mix(c,hz,f),hz*1.5+uLc[0]*uL[0].w*.00018,su),1.); }`],
+  nuoc: [`layout(location=0) in vec3 p; uniform mat4 uVP; out vec3 w; void main(){ w=p; gl_Position=uVP*vec4(p,1.); }`,
+    `in vec3 w; out vec4 o; uniform sampler2D uN,uRf; uniform vec3 uEye; uniform vec2 uRes; uniform float uT; uniform vec4 uRing; uniform vec3 uRingC; uniform vec4 uL[2]; uniform vec3 uLc[2];
+    void main(){ vec3 v=uEye-w; float d=length(v); v/=d; vec2 q=w.xz;
+      vec2 r=(texture(uN,q*.045+vec2(uT*.010,uT*.004)).rg-.5)+(texture(uN,q*.17-vec2(uT*.018,-uT*.011)).gb-.5)*.55+(texture(uN,q*.61+vec2(uT*.03,0.)).br-.5)*.25;
+      float g=length(q-uRing.xy)-uRing.z; float so=exp(-g*g*.45)*uRing.w; vec2 dir=normalize(q-uRing.xy+1e-3); r+=dir*sin(g*3.2)*so*1.6;
+      float k=.020/(1.+d*.004); vec2 uv=gl_FragCoord.xy/uRes+vec2(r.x*k,(r.y*1.6-.22*abs(r.x))*k);
+      vec3 rf=texture(uRf,clamp(uv,.002,.998)).rgb; float f=.04+.96*pow(1.-clamp(v.y+r.y*.02,0.,1.),4.2);
+      vec3 c=rf*f*.92+vec3(.0012,.0042,.0065);
+      vec3 n=normalize(vec3(r.x*.5,1.,r.y*.5)); for(int i=0;i<2;i++){ vec3 l=uL[i].xyz-w; float r2=dot(l,l); l/=sqrt(r2); float s=pow(max(dot(n,normalize(l+v)),0.),90.); c+=uLc[i]*uL[i].w*s*.9/(1.+r2*.0012); }
+      c+=uRingC*uRing.w*exp(-g*g*1.5)*.22; o=vec4(c,1.); }`],
+  co: [`layout(location=0) in vec2 q; layout(location=1) in vec4 a; layout(location=2) in vec3 b; uniform mat4 uVP; uniform float uT; uniform vec4 uGio; uniform vec3 uTam; out vec3 w; out float h; out float m; out vec3 T;
+    void main(){ float H=a.w; vec3 p=a.xyz; float g=sin(uT*1.25+p.x*.42+p.z*.31)*.5+sin(uT*2.3+p.x*1.1-p.z*.6+b.y*6.)*.28+sin(uT*.43+p.x*.12)*.45;
+      vec2 be=vec2(cos(b.x),sin(b.x))*(.18+.34*b.y)+vec2(.16,.05)*g*(.6+uGio.w);
+      vec2 r=p.xz-uTam.xz; float rl=length(r)+.05; vec2 rd=r/rl;
+      be+=rd*uGio.x*exp(-pow((rl-uGio.y)*.32,2.))*(1.+.5*sin(uT*34.+b.y*40.))-rd*uGio.z/(1.+rl*rl*.05);
+      float k=q.y; float L=length(be); vec2 bd=be/max(L,1e-3); L=min(L,1.35);
+      vec3 c=p+vec3(bd.x*L*k*k*H*.8,H*k*(1.-.34*L*L*k*.5),bd.y*L*k*k*H*.8);
+      vec2 sd=vec2(cos(b.x+1.57),sin(b.x+1.57)); c.xz+=sd*q.x*(.011+.007*b.z)*(1.-k*.92)*(1.+H*.35); w=c; h=k; m=b.z; T=normalize(vec3(bd.x*L*k*1.6,1.,bd.y*L*k*1.6)); gl_Position=uVP*vec4(c,1.); }`,
+    `in vec3 w; in float h; in float m; in vec3 T; out vec4 o; uniform vec4 uL[2]; uniform vec3 uLc[2]; uniform vec3 uSk; uniform vec4 uRing; uniform vec3 uRingC;
+    void main(){ vec3 a=mix(vec3(.020,.034,.014),mix(vec3(.10,.14,.05),vec3(.20,.17,.085),m),h*h); vec3 c=a*(uSk*(.20+1.5*h)+vec3(.07,.09,.12)*h);
+      for(int i=0;i<2;i++){ vec3 l=uL[i].xyz-w; float r2=dot(l,l); l/=sqrt(r2); float d=dot(T,l); c+=(a*1.15+.004)*uLc[i]*uL[i].w*(.35+.65*sqrt(max(1.-d*d,0.)))*(.18+.82*h)/(1.+r2*.04); }
+      float r=length(w.xz-uRing.xy)-uRing.z; c+=(a+.01)*uRingC*uRing.w*2.6*exp(-r*r*1.4)*h; o=vec4(c,1.); }`],
+  cay: [`layout(location=0) in vec2 q; layout(location=1) in vec4 a; layout(location=2) in vec3 b; uniform mat4 uVP; uniform vec3 uEye; uniform float uT; out vec2 uv; out vec3 w; out float ds; out vec2 rr;
+    void main(){ vec3 p=a.xyz; vec2 f=normalize(uEye.xz-p.xz+1e-4); vec2 r=vec2(-f.y,f.x); float H=a.w; float lac=sin(uT*.9+p.x)*.006*q.y*q.y*H;
+      p.xz+=r*(q.x*H*b.y+lac); p.y+=q.y*H; w=p; rr=r; uv=vec2((q.x+.5)*.25*(b.z>.5?1.:-1.)+(b.z>.5?0.:.25)+b.x*.25,q.y); ds=length(uEye-p); gl_Position=uVP*vec4(p,1.); }`,
+    `in vec2 uv; in vec3 w; in float ds; in vec2 rr; out vec4 o; uniform sampler2D uTx; uniform vec4 uL[2]; uniform vec3 uLc[2]; uniform vec3 uSk; uniform float uClip;
+    void main(){ if(uClip>.5&&w.y<-1.17) discard; float xa=smoothstep(200.,300.,ds); vec4 t=texture(uTx,uv,-.6-xa); if(t.a<mix(.42,.20,xa)) discard; vec3 a=mix(vec3(.012,.022,.018)*(.30+2.0*t.r),vec3(.016,.027,.026)*(.7+.6*t.r),xa); vec3 c=a*uSk*(.45+1.1*uv.y)+a*vec3(.10,.13,.19)*max(t.g*2.-1.,0.);
+      float x=t.g*2.-1.; for(int i=0;i<2;i++){ vec3 l=uL[i].xyz-w; float r2=dot(l,l); l/=sqrt(r2); float n=max(dot(l,normalize(vec3(rr.x*x,.35,rr.y*x)+vec3(rr.y,0.,-rr.x)*.0)),0.); c+=a*uLc[i]*uL[i].w*(ds>200.?.16:.10+n*.7)*.5/(1.+r2*(ds>200.?.0000035:.010)); }
+      float f=1.-exp(-ds*.00013); float su=.42*exp(-max(w.y,0.)*.05)*smoothstep(250.,1500.,ds); vec3 hz=vec3(.0125,.033,.050)+uSk*.06; o=vec4(mix(mix(c,hz,f),hz*1.5,su),1.); }`],
+  // sao điều ước, quầng sáng, vòng xung kích, lóa ống kính
+  hat: [`layout(location=0) in vec2 q; layout(location=1) in vec4 a; layout(location=2) in vec4 c; layout(location=3) in vec4 k; uniform mat4 uVP,uR; uniform float uAsp; out vec2 p; out vec4 vc; out vec3 vk;
+    void main(){ vec4 o=a.w>.5?uVP*vec4(a.xyz,1.):uR*vec4(a.xyz,0.); if(o.w<.02){ gl_Position=vec4(2.,2.,2.,1.); return; } if(a.w<.5) o.z=o.w*.9998; p=q; vc=c; vk=k.xyz; vec2 s=vec2(k.x*(k.y>1.5&&k.y<2.5?1.:1.),k.x*(k.y>1.5&&k.y<2.5?.05:1.)); o.xy+=q*s/vec2(uAsp,1.)*o.w; gl_Position=o; }`,
+    `in vec2 p; in vec4 vc; in vec3 vk; out vec4 o; uniform float uT;
+    float gai(vec2 q,float w,float L){ return exp(-abs(q.y)*w)*exp(-abs(q.x)*L)*(1.-smoothstep(.7,1.,abs(q.x))); }
+    void main(){ float r=length(p); float v=0.; vec3 c=vc.rgb; float e=max(1.-r,0.);
+      if(vk.y<.5){ float a=vk.z*.07; mat2 R=mat2(cos(a),-sin(a),sin(a),cos(a)); vec2 q=R*p; vec2 d=mat2(.7071,-.7071,.7071,.7071)*q;
+        float nh=exp(-r*r*900.)*7.+exp(-r*r*160.)*1.5; float qu=.055/(r*r*60.+.25)*e*e; float g=gai(q.xy,150.,5.5)+gai(q.yx,150.,5.5)+(gai(d.xy,190.,11.)+gai(d.yx,190.,11.))*.45;
+        c=mix(vc.rgb,vec3(1.),clamp(nh*.35,0.,.85))*(nh+g*1.25+qu)+vec3(.9,.35,.2)*.0; v=1.; }
+      else if(vk.y<1.5){ float w=vk.z; float d=(r-.86)/(r<.86?w*3.2:w*1.3); v=exp(-d*d)*.62+.12*smoothstep(.1,.86,r)*step(r,.86); c=vc.rgb*mix(vec3(.75,.9,1.25),vec3(1.25,.95,.7),smoothstep(.8,.92,r)); }
+      else if(vk.y<2.5){ v=exp(-abs(p.x)*4.5)*exp(-p.y*p.y*7.)*(1.-smoothstep(.75,1.,abs(p.x))); }
+      else { v=e*e*(.12/(r*r*9.+.12)); }
+      o=vec4(c*v*vc.a,0.); }`],
+  // vệt lửa theo đường bay
+  duoi: [`layout(location=0) in vec2 q; uniform mat4 uVP; uniform vec2 uRes; uniform vec3 uP0,uP1,uP2; uniform float uT,uT0,uDur,uPow,uLife,uW,uGrow,uTurb,uMin,uTan; out vec2 v; out float tb; out float gia;
+    vec3 path(float t){ float s=pow(clamp((t-uT0)/uDur,0.,1.),uPow); float a=1.-s; return a*a*uP0+2.*a*s*uP1+s*s*uP2; }
+    vec3 cuon(float t,float a){ return vec3(sin(t*11.+a*1.5)+.4*sin(t*27.),.5*sin(t*15.+a),cos(t*13.+a*1.3)+.4*cos(t*23.))*a*a*uTurb; }
+    void main(){ float g=pow(q.x,1.7)*uLife; float t=uT-g; tb=t; gia=q.x; vec3 p=path(t),p2=path(t-.006-g*.02); float ds=1.+length(p)*.0045; p+=cuon(t,g)*ds; p2+=cuon(t-.006-g*.02,g)*ds;
+      vec4 a=uVP*vec4(p,1.),b=uVP*vec4(p2,1.); if(a.w<.15||b.w<.15||t<uT0-.001&&q.x>0.&&distance(p,p2)<1e-5){ gl_Position=vec4(2.,2.,2.,1.); v=vec2(0.); return; }
+      vec2 A=a.xy/a.w*uRes,Bb=b.xy/b.w*uRes; vec2 d=A-Bb; vec2 n=length(d)<.01?vec2(1.,0.):normalize(vec2(-d.y,d.x));
+      float w=max(uW*(.35+uGrow*g)/a.w/uTan*uRes.y,uMin*(1.-.5*q.x)); v=vec2(q.x,q.y); a.xy+=n*q.y*w/uRes*a.w; gl_Position=a; }`,
+    `in vec2 v; in float tb; in float gia; out vec4 o; uniform sampler2D uN; uniform vec3 uC0,uC1,uC2; uniform float uA,uT;
+    void main(){ float y=v.y,g=gia; float n=texture(uN,vec2(tb*1.7,y*.22+.5)).r,n2=texture(uN,vec2(tb*5.3+.3,y*.6)).g; float x=y+(n-.5)*.8*g;
+      float loi=exp(-x*x*60.)*exp(-g*5.2), giua=exp(-x*x*9.)*exp(-g*3.)*(.45+1.1*n), ngoai=exp(-x*x*2.6)*(1.-y*y)*exp(-g*2.6)*(.15+1.35*n*n2*1.6);
+      vec3 c=uC0*loi*5.5+uC1*giua*1.7+uC2*ngoai*.62; o=vec4(c*uA*(1.-smoothstep(.75,1.,g)),0.); }`],
+  // tia lửa, mảnh vỡ, hạt hút vào, tàn lửa bay lên, sao vụt qua: vị trí tính theo thời gian
+  tia: [`layout(location=0) in vec2 q; layout(location=1) in vec4 a; layout(location=2) in vec4 b; uniform mat4 uVP; uniform vec2 uRes; uniform vec3 uP0,uP1,uP2,uEye,uF; uniform float uT,uT0,uDur,uPow,uTan,uMin,uSp,uK; uniform int uM; uniform vec3 uC0,uC1; uniform float uA; out vec3 vc; out vec2 v;
+    vec3 path(float t){ float s=pow(clamp((t-uT0)/uDur,0.,1.),uPow); float k=1.-s; return k*k*uP0+2.*k*s*uP1+s*s*uP2; }
+    vec3 cau(vec2 r){ float z=r.x*2.-1.,f=r.y*TAU,s=sqrt(1.-z*z); return vec3(s*cos(f),z,s*sin(f)); }
+    float al; float W;
+    vec3 P(float t){
+      if(uM==0){ float tb=uT0+pow(a.x,1.35)*uDur*.92; float g=t-tb,L=.45+a.y*1.5; al=g<0.?0.:pow(max(1.-g/L,0.),1.4); vec3 o=path(tb),d=normalize(path(tb+.012)-path(tb)+1e-5); float sc=(1.+length(o)*.028)*uSp; g=max(g,0.);
+        vec3 vv=-d*(2.+16.*a.z)*sc+cau(b.xy)*(2.+10.*b.z*b.z)*sc; W=(.012+.03*b.w)*sc; return o+vv*(1.-exp(-1.9*g))/1.9+vec3(0.,-3.6*g*g*sc*.6,0.); }
+      if(uM==1){ float g=max(t-uT0,0.),L=uDur*(.35+.65*a.y); al=t<uT0?0.:pow(max(1.-g/L,0.),1.3)*(.6+.4*sin(t*40.+a.x*90.)); W=uK*(.4+a.z); return uP0+cau(b.xy)*uSp*(.18+.82*pow(b.z,.6))*(1.-exp(-2.3*g))/2.3+vec3(0.,-.09*uSp*g*g,0.); }
+      if(uM==2){ float bd=a.x*.72*uDur,L=uDur*(.24+.2*a.y); float g=(t-uT0-bd)/L; al=(g<0.||g>1.)?0.:smoothstep(0.,.25,g); g=clamp(g,0.,1.); float R=(1.4+7.5*a.z)*(1.-g*g*g); float an=b.x*TAU+g*g*(3.+3.*b.y); W=.004+.008*b.w*b.w; return uP0+vec3(cos(an)*R,(pow(b.z,1.4)*6.5-.3)*(1.-g*g),sin(an)*R*.8); }
+      if(uM==3){ float tr=a.x*.42; float ts=uT0+uDur*(.22+.34*a.y); vec3 p=path(t-tr*smoothstep(ts,ts+1.1,t)); float g=max(t-ts,0.); al=(t<ts?0.:1.)*(1.-smoothstep(.72+.28*b.w,1.,(t-uT0)/uDur))*(.55+.45*sin(t*(30.+40.*b.x)+a.z*50.)); W=uK*(.25+.9*a.z*a.z);
+        vec3 d=normalize(path(t)-path(t-.03)+1e-5); vec3 s=normalize(cross(d,vec3(.13,1.,.21))),u=cross(d,s); return p+(s*(b.y-.5)*2.+u*(b.z-.5)*1.4)*uSp*g*(1.+.35*g); }
+      if(uM==4){ float L=2.8+3.4*a.y,g=t-uT0-a.x*2.2; al=g<0.?0.:smoothstep(0.,.3,g)*pow(max(1.-g/L,0.),.8)*(.55+.45*sin(t*(3.+6.*b.w)+a.z*60.)); g=max(g,0.); W=uK*(.35+.9*a.z*a.z); return uP0+vec3((b.x-.5)*uSp*1.7,0.,(b.y-.5)*uSp*.5)+vec3(sin(t*.8+b.w*9.)*.05,.16+.42*b.z,cos(t*.6+a.w*9.)*.04)*uSp*g; }
+      if(uM==5){ float R=uK*(.06+.94*sqrt(a.x)),an=a.y*TAU; vec3 s=normalize(cross(uF,vec3(.02,1.,.03))),u=cross(s,uF); float Lz=uSp; float z=fract(a.z-t*(.5+.5*b.x)*uP0.x)*Lz-Lz*.12; al=smoothstep(0.,.15,z/Lz)*(1.-smoothstep(.5,.88,z/Lz)); W=uK*.0018*(.4+b.y); return uEye+(s*cos(an)+u*sin(an))*R+uF*z; }
+      if(uM==6){ float ck=1.6+a.x*2.6; float tt=t+a.y*9.; float g=fract(tt/ck)*ck; float so=floor(tt/ck); vec2 h=fract(vec2(a.z,b.z)+so*vec2(.618,.414)); al=(1.-smoothstep(.25,.75,g))*smoothstep(0.,.05,g)*(.3+.7*b.w); W=.0; vec3 o=uP0+vec3((h.x-.5)*7800.,h.y*3400.,(b.x-.5)*900.); return o+uP1*g*(2600.+2600.*a.w); }
+      { float an=a.x*TAU; float g=max(t-uT0,0.),L=.5+a.y*1.1; al=t<uT0?0.:pow(max(1.-g/L,0.),1.5); vec3 d=vec3(cos(an),.10+.75*a.z*a.z,sin(an)); W=.012+.03*b.w; vec3 p=uP0+d*(6.+26.*b.z)*(1.-exp(-2.6*g))/2.6+vec3(0.,-4.9*g*g,0.); p.y=max(p.y,-1.1); return p; }
+    }
+    void main(){ float dl=uM==5?.05:uM==3?(.05+.16*b.w):uM==6?.05:uM==4?.03:.020; vec3 A=P(uT); float i=al,w=W; vec3 C=P(uT-dl); vec4 pa=uVP*vec4(A,1.),pc=uVP*vec4(C,1.);
+      if(i<=.003||pa.w<.06||pc.w<.06){ gl_Position=vec4(2.,2.,2.,1.); return; }
+      vec2 sa=pa.xy/pa.w*uRes,sc=pc.xy/pc.w*uRes; vec2 d=sa-sc; float L=length(d); vec2 t=L<.01?vec2(1.,0.):d/L; vec2 n=vec2(-t.y,t.x);
+      float px=max(min(w/pa.w/uTan*uRes.y,uMin*(uM==3||uM==4?60.:5.)),uMin*(.7+.6*b.w)); if(uM==2||uM==7) i*=smoothstep(.8,3.,pa.w); vec4 o=q.x>.5?pa:pc; vec2 s=(q.x>.5?sa+t*px:sc-t*px)+n*q.y*px; v=vec2(q.x,q.y); float nong=clamp(i*1.3,0.,1.);
+      vc=mix(uC1,uC0,nong)*i*uA*min(1.,3.*px/(px+L*.06)); o.xy=s/uRes*o.w; gl_Position=o; }`,
+    `in vec3 vc; in vec2 v; out vec4 o; void main(){ float h=v.x; o=vec4(vc*exp(-v.y*v.y*3.)*(1.-v.y*v.y)*(.04+h*h*h)*1.6,0.); }`],
+  // bụi và khói mềm được vì sao chiếu sáng
+  khoi: [`layout(location=0) in vec2 q; layout(location=1) in vec4 a; layout(location=2) in vec4 b; uniform mat4 uVP; uniform vec3 uP0,uP1,uP2; uniform float uT,uT0,uDur,uPow,uAsp,uTan,uA; uniform vec4 uL[2]; uniform vec3 uLc[2]; out vec2 p; out vec4 vc; out vec2 sd;
+    vec3 path(float t){ float s=pow(clamp((t-uT0)/uDur,0.,1.),uPow); float k=1.-s; return k*k*uP0+2.*k*s*uP1+s*s*uP2; }
+    void main(){ p=q; sd=b.zw; vec3 o; float S,A,g=max(uT-uT0,0.);
+      if(a.w<.62){ float an=a.x*TAU; float R=(3.+8.5*a.y)*(1.-exp(-2.7*g)); o=uP0+vec3(cos(an)*R,-.1+a.z*.7*(1.-exp(-1.6*g))+g*.12,sin(an)*R); S=.5+1.5*b.x+1.6*(1.-exp(-1.4*g)); A=smoothstep(0.,.10,g)*exp(-g*.85)*.42; }
+      else { float tb=uT0+pow(a.x,.8)*uDur*.34; g=uT-tb; o=path(tb); float sc=1.+length(o-uP0)*.035; o+=(b.xyz-.5)*vec3(1.6,1.,1.6)*sc*(.4+g); S=(.45+1.5*max(g,0.))*sc; A=g<0.?0.:smoothstep(0.,.08,g)*exp(-g*1.25)*.34; }
+      vec4 c=uVP*vec4(o,1.); if(c.w<.4||A<.004){ gl_Position=vec4(2.,2.,2.,1.); return; } vec3 l=vec3(.010,.016,.028); for(int i=0;i<2;i++){ vec3 d=uL[i].xyz-o; l+=uLc[i]*uL[i].w*.0048/(1.+dot(d,d)*.05); } vc=vec4(l,A*uA*smoothstep(.4,3.,c.w)); c.xy+=q*S/uTan/vec2(uAsp,1.); gl_Position=c; }`,
+    `in vec2 p; in vec4 vc; in vec2 sd; out vec4 o; uniform sampler2D uN; uniform float uT; void main(){ float r=length(p); if(r>1.) discard; float n=texture(uN,p*.16+sd+uT*.006).r*.65+texture(uN,p*.42+sd.yx-uT*.011).g*.45; float a=vc.a*smoothstep(1.,.15,r)*smoothstep(.22,.85,n+(1.-r)*.35); o=vec4(vc.rgb*a,a); }`],
+  noi: [`layout(location=0) in vec2 q; layout(location=1) in vec4 a; layout(location=2) in vec4 b; layout(location=3) in vec4 c; uniform mat4 uR; uniform vec2 uRes; uniform float uPx; out vec4 vc; out vec2 v; void main(){ vec4 A=uR*vec4(a.xyz,0.),Q=uR*vec4(b.xyz,0.); if(A.w<.02||Q.w<.02){ gl_Position=vec4(2.,2.,2.,1.); return; } vec2 s=A.xy/A.w*uRes,t=Q.xy/Q.w*uRes; vec2 d=normalize(t-s+1e-4),n=vec2(-d.y,d.x); vec4 o=q.x>.5?Q:A; vec2 p=mix(s,t,q.x)+n*q.y*uPx*1.6; v=q; vc=c; o=vec4(p/uRes,.9997,1.); gl_Position=o; }`,
+    `in vec4 vc; in vec2 v; out vec4 o; void main(){ float x=v.x; o=vec4(vc.rgb*vc.a*exp(-v.y*v.y*4.)*smoothstep(0.,.10,x)*smoothstep(1.,.90,x),0.); }`],
+  // Trái Đất, Mặt Trăng, Sao Thổ: dò tia thẳng vào khối cầu
+  htinh: [`layout(location=0) in vec2 q; out vec2 n; void main(){ n=q; gl_Position=vec4(q,0.,1.); }`,
+    `in vec2 n; out vec4 o; uniform mat3 uCam; uniform vec3 uEye,uSun; uniform int uK; uniform sampler2D uA1,uA2,uA3,uN; uniform vec4 uL[2]; uniform vec3 uLc[2]; uniform float uT;
+    vec2 cau(vec3 e,vec3 d,float r){ float b=dot(e,d),c=dot(e,e)-r*r,h=b*b-c; if(h<0.) return vec2(1e9,-1e9); h=sqrt(h); return vec2(-b-h,-b+h); }
+    vec3 den(vec3 p,vec3 n,float k){ vec3 c=vec3(0.); for(int i=0;i<2;i++){ vec3 l=uL[i].xyz-p; float r2=dot(l,l); c+=uLc[i]*uL[i].w*max(dot(n,normalize(l)),0.)/(1.+r2*k); } return c; }
+    void main(){ vec3 d=normalize(uCam*vec3(n,1.)),e=uEye; vec3 c=vec3(0.); float a=0.;
+      if(uK==0){ float R=6.371,Ra=6.371+.16; vec2 t=cau(e,d,R),ta=cau(e,d,Ra);
+        if(t.x>0.&&t.x<1e8){ vec3 p=e+d*t.x,N=p/R; float la=asin(clamp(N.y,-1.,1.))*57.29578,lo=atan(-N.z,N.x)*57.29578; if(lo<0.) lo+=360.; vec2 uv=vec2((lo-60.)/120.,(62.-la)/110.); float trong=smoothstep(0.,.03,uv.x)*smoothstep(1.,.97,uv.x)*smoothstep(0.,.03,uv.y)*smoothstep(1.,.97,uv.y); uv=clamp(uv,.002,.998);
+          vec3 dem=texture(uA1,uv).rgb; dem=pow(dem,vec3(1.6)); float hat=.55+.9*texture(uN,uv*46.).r; vec3 ngay=pow(texture(uA2,uv).rgb,vec3(2.2)); float may=texture(uA3,uv+vec2(uT*.0004,0.)).r*trong; may=smoothstep(.12,.95,may);
+          float s=dot(N,uSun),sg=smoothstep(-.06,.22,s); float sang=max(dem.r-.05,0.)*2.; vec3 dk=vec3(1.,.70,.36)*pow(max(dem.r*.9+dem.g*.35-.14,0.),1.35)*7.*hat*trong*(1.-may*.72);
+          c=ngay*(vec3(.006,.010,.020)+sg*vec3(1.,.86,.72)*.9)+dk*(1.-smoothstep(-.02,.12,s))+vec3(.0009,.0021,.0052);
+          c=mix(c,vec3(.020,.026,.038)+sg*vec3(1.,.80,.66)*.9+vec3(.9,.32,.10)*.5*exp(-pow((s-.03)*18.,2.)),may*.62);
+          c+=(ngay+.02+may*.3)*den(p,N,.9)*.8; float g=pow(1.-max(dot(N,-d),0.),3.4); c+=vec3(.05,.14,.34)*g*(.16+1.5*smoothstep(-.25,.18,s)); a=1.; }
+        if(ta.y>0.&&ta.x<1e8){ float dn=max(ta.x,0.),dx=(t.x>0.&&t.x<1e8)?t.x:ta.y; float L=max(dx-dn,0.); vec3 m=e+d*(dn+L*.5); float hh=(length(m)-R)/.16; vec3 N=normalize(m); float s=dot(N,uSun); float dd=exp(-max(hh,0.)*4.2)*(1.-exp(-L*.55)); if(a>.5) dd*=.22;
+          float rl=smoothstep(-.22,.12,s); vec3 kh=mix(vec3(1.,.36,.10),vec3(.22,.50,1.),smoothstep(-.10,.14,s))*rl*1.5+vec3(.010,.055,.034)*(.6+exp(-pow((hh-.55)*6.,2.))*2.2); float me=pow(max(dot(d,uSun),0.),18.); kh+=vec3(1.,.55,.25)*me*rl*3.; c+=kh*dd; a=max(a,clamp(dd*1.1,0.,1.)*.75); }
+        float sd=dot(d,uSun); if(t.x>1e8||t.x<0.){ float che=smoothstep(-.004,.004,0.*sd); c+=vec3(1.,.86,.66)*(smoothstep(.99993,.99997,sd)*30.+pow(max(sd,0.),9000.)*2.5+pow(max(sd,0.),700.)*.16+pow(max(sd,0.),40.)*.035); } }
+      else if(uK==1){ float R=1.737; vec2 t=cau(e,d,R); if(t.x>0.&&t.x<1e8){ vec3 p=e+d*t.x,N=p/R; vec2 uv=vec2(atan(N.x,N.z)/TAU+.5,.5-asin(clamp(N.y,-1.,1.))/3.14159265); vec2 px=vec2(1./1536.,1./768.);
+          float h=textureLod(uA1,uv,0.).r,hx=textureLod(uA1,uv+vec2(px.x*1.5,0.),0.).r-textureLod(uA1,uv-vec2(px.x*1.5,0.),0.).r,hy=textureLod(uA1,uv+vec2(0.,px.y*1.5),0.).r-textureLod(uA1,uv-vec2(0.,px.y*1.5),0.).r; vec3 T=normalize(vec3(N.z,0.,-N.x)+1e-5),Bt=cross(N,T);
+          vec3 M=normalize(N-(T*hx-Bt*hy)*1.25); float s=max(dot(M,uSun),0.)*smoothstep(-.03,.08,dot(N,uSun)); vec3 al=vec3(1.,.965,.92)*pow(h,1.75); c=al*(s*1.35+vec3(.010,.013,.02)+den(p,M,1.1)*1.5); a=1.; } }
+      else { float R=1.; float ng=.45; mat3 X=mat3(1.,0.,0., 0.,cos(ng),sin(ng), 0.,-sin(ng),cos(ng)); vec3 E=e*X,D=d*X,S=uSun*X; vec2 t=cau(E*vec3(1.,1.1,1.),normalize(D*vec3(1.,1.1,1.)),R); float kd=length(D*vec3(1.,1.1,1.)); float tp=1e9; if(t.x>0.&&t.x<1e8) tp=t.x/kd;
+        float tr=-E.y/D.y; vec3 q=E+D*tr; float r=length(q.xz); vec4 vr=vec4(0.); if(tr>0.&&r>1.24&&r<2.27){ float u=(r-1.24)/1.03; vec4 k=texture(uA2,vec2(u,.5)); float bong=smoothstep(.92,1.06,length(q-S*dot(q,S)*step(dot(q,S),0.))); if(dot(q,S)>0.) bong=1.; float xu=pow(max(dot(D,S),0.),3.)*.6; vec3 L=vec3(0.); for(int i=0;i<2;i++){ vec3 l=uL[i].xyz*X-q; L+=uLc[i]*uL[i].w/(1.+dot(l,l)*2.2); } vr=vec4(pow(k.rgb,vec3(1.5))*((.42+xu)*bong+.010+L*.55),k.a*.94); }
+        if(tp<1e8){ vec3 p=E+D*tp,N=normalize(p*vec3(1.,1.21,1.)); float v=.5-asin(clamp(p.y*1.1,-1.,1.))/3.14159265; vec3 k=pow(texture(uA1,vec2(atan(p.x,p.z)/TAU+.5,v)).rgb,vec3(3.2))*vec3(1.,.93,.82); float s=max(dot(N,S),0.); float bv=1.; float ts=-p.y/S.y; if(ts>0.){ float rr=length((p+S*ts).xz); if(rr>1.24&&rr<2.27) bv=1.-.72*texture(uA2,vec2((rr-1.24)/1.03,.5)).a; }
+          vec3 L=vec3(0.); for(int i=0;i<2;i++){ vec3 l=uL[i].xyz*X-p; float r2=dot(l,l); L+=uLc[i]*uL[i].w*max(dot(N,normalize(l)),0.)/(1.+r2*2.2); } c=k*(s*.92*bv+.006+L); c*=.35+.65*pow(max(dot(N,-D),0.),.45); a=1.; }
+        if(vr.a>0.&&tr<tp){ c=mix(c,vr.rgb,vr.a); a=max(a,vr.a); } else if(vr.a>0.&&tp>1e8){ c=vr.rgb*vr.a; a=vr.a; } }
+      o=vec4(c,a); }`],
+  loc: [null, `in vec2 uv; out vec4 o; uniform sampler2D uS; uniform vec2 uPx; uniform int uK; void main(){ if(uK==0){ vec3 c=vec3(0.); c+=texture(uS,uv+uPx*vec2(-.5,-.5)).rgb+texture(uS,uv+uPx*vec2(.5,-.5)).rgb+texture(uS,uv+uPx*vec2(-.5,.5)).rgb+texture(uS,uv+uPx*vec2(.5,.5)).rgb; c*=.25; c=min(c,vec3(24.)); float l=max(c.r,max(c.g,c.b)); o=vec4(c*max(l-.32,0.)/(l+.25),1.); }
+      else if(uK==1){ vec3 c=texture(uS,uv).rgb*4.; c+=texture(uS,uv+uPx*vec2(-1.,-1.)).rgb+texture(uS,uv+uPx*vec2(1.,-1.)).rgb+texture(uS,uv+uPx*vec2(-1.,1.)).rgb+texture(uS,uv+uPx*vec2(1.,1.)).rgb; o=vec4(c/8.,1.); }
+      else { vec3 c=vec3(0.); vec2 p=uPx*.5; c+=texture(uS,uv+p*vec2(-2.,0.)).rgb+texture(uS,uv+p*vec2(2.,0.)).rgb+texture(uS,uv+p*vec2(0.,2.)).rgb+texture(uS,uv+p*vec2(0.,-2.)).rgb; c+=2.*(texture(uS,uv+p*vec2(-1.,1.)).rgb+texture(uS,uv+p*vec2(1.,1.)).rgb+texture(uS,uv+p*vec2(-1.,-1.)).rgb+texture(uS,uv+p*vec2(1.,-1.)).rgb); o=vec4(c/12.,1.); } }`],
+  cuoi: [null, `in vec2 uv; out vec4 o; uniform sampler2D uS,uB,uN; uniform float uEx,uFl,uCa,uVi,uT,uMay,uBl; uniform vec3 uFc; uniform vec2 uRes;
+    vec3 aces(vec3 x){ return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.); }
+    float h(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
+    void main(){ vec2 c=uv-.5; vec3 s; if(uCa>.0003){ vec2 k=c*uCa; s=vec3(texture(uS,uv+k).r,texture(uS,uv).g,texture(uS,uv-k).b); } else s=texture(uS,uv).rgb;
+      s+=texture(uB,uv).rgb*uBl; if(uMay>.001){ float n=texture(uN,c*vec2(uRes.x/uRes.y,1.)*(.5+.4*fract(uT*.31))+uT*.23).r*.6+texture(uN,c*1.6-uT*.31).g*.4; s=mix(s,vec3(.20,.26,.38)*(.5+n),clamp(uMay*(.35+n*1.3),0.,1.)); }
+      s=s*uEx+uFc*uFl*(.12+1.6*exp(-dot(c,c)*7.)); s=aces(s); s=pow(s,vec3(1./2.2)); float l=dot(s,vec3(.3,.59,.11)); s=mix(vec3(l),s,1.14);
+      s*=1.-uVi*smoothstep(.28,.95,length(c*vec2(1.05,1.1))); float g=h(gl_FragCoord.xy+fract(uT)*61.); s+=(g-.5)*(.013+.012*(1.-l)); o=vec4(s,1.); }`]
+};
+
+/* ================= DỰNG HÌNH ================= */
+const hashI = (x, y) => { let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
+function nh(x, y) { const i = Math.floor(x), j = Math.floor(y); let u = x - i, v = y - j; u = u * u * u * (u * (u * 6 - 15) + 10); v = v * v * v * (v * (v * 6 - 15) + 10); return lerp(lerp(hashI(i, j), hashI(i + 1, j), u), lerp(hashI(i, j + 1), hashI(i + 1, j + 1), u), v); }
+const fbm = (x, y, o) => { let s = 0, a = .5, n = 0; for (let i = 0; i < o; i++) { s += a * nh(x, y); n += a; a *= .5; const t = x * 1.62 - y * 1.17 + 3.1; y = x * 1.17 + y * 1.62 + 7.7; x = t; } return s / n; };
+// sống núi sắc: nhiễu gấp nếp nhiều tầng
+const nui = (x, y) => { const wx = fbm(x * .7 + 4, y * .7, 3) - .5, wy = fbm(x * .7, y * .7 + 9, 3) - .5; x += wx * .9; y += wy * .9; let s = 0, a = .55, w = 1, n = 0; for (let i = 0; i < 6; i++) { let r = 1 - Math.abs(nh(x, y) * 2 - 1); r = r * r * w; w = clamp(r * 1.7, 0, 1); s += r * a; n += a; a *= .5; const t = x * 1.63 - y * 1.21 + 5.2; y = x * 1.21 + y * 1.63 + 1.3; x = t; } return s / n; };
+const boGan = a => 9.6 + 4.2 * fbm(a * 3 + 9, 2, 3) + 30 * ss(.42, .95, Math.abs(a)) + 4 * ss(.05, .5, Math.abs(a + .05));
+const boXa = a => 520 + 190 * fbm(a * 4, 5, 3) - 170 * ss(.5, 1.1, Math.abs(a));
+function caoGan(x, z) { const d = Math.hypot(x, z), a = Math.atan2(x, -z), b = boGan(a); return lerp((fbm(x * .16, z * .16, 3) - .5) * .45 + .05, -2.6, ss(b - 4.2, b + 4, d)); }
+// biên độ núi theo hướng nhìn: trái cao, giữa trũng cho Ngân Hà mọc lên, phải là dãy dài
+const bien = a => .30 + .85 * Math.exp(-Math.pow((a + .80) / .27, 2)) + .92 * Math.exp(-Math.pow((a - .28) / .30, 2)) + .55 * Math.exp(-Math.pow((a - .95) / .35, 2)) + .5 * ss(1.1, 1.7, Math.abs(a));
+function caoXa(x, z) {
+  const d = Math.hypot(x, z), a = Math.atan2(x, -z), b = boXa(a), k = ss(b - 30, b + 220, d);
+  const doi = (fbm(x / 260, z / 260, 4) * 46 - 8) * ss(b, b + 500, d), m = ss(900, 3300, d) * (1 - ss(6200, 9000, d) * .7);
+  return -2.5 + k * 5 + doi + m * bien(a) * (1230 * Math.pow(nui(x / 2500 + 1.7, z / 2500 + 3.9), 1.35) + 330 * nui(x / 780 + 8.1, z / 780 + 2.2) - 60);
+}
+async function luoi(na, nr, rj, amax, f, cz = 0) {
+  const P = new Float32Array((na + 1) * (nr + 1) * 3), N = new Float32Array(P.length), I = new Uint32Array(na * nr * 6), id = (i, j) => (j * (na + 1) + i) * 3;
+  for (let j = 0; j <= nr; j++) { if (j % 24 === 23) await nghiChut(); const r = rj(j / nr); for (let i = 0; i <= na; i++) { const a = lerp(-amax, amax, i / na), k = id(i, j), x = Math.sin(a) * r, z = cz - Math.cos(a) * r; P[k] = x; P[k + 1] = f(x, z); P[k + 2] = z; } }
+  for (let j = 0; j <= nr; j++) for (let i = 0; i <= na; i++) {
+    const a = id(Math.max(i - 1, 0), j), b = id(Math.min(i + 1, na), j), c = id(i, Math.max(j - 1, 0)), d = id(i, Math.min(j + 1, nr)), k = id(i, j);
+    let n = V.norm(V.cross([P[b] - P[a], P[b + 1] - P[a + 1], P[b + 2] - P[a + 2]], [P[d] - P[c], P[d + 1] - P[c + 1], P[d + 2] - P[c + 2]])); if (n[1] < 0) n = V.mul(n, -1); N[k] = n[0]; N[k + 1] = n[1]; N[k + 2] = n[2];
+  }
+  let q = 0; for (let j = 0; j < nr; j++) for (let i = 0; i < na; i++) { const a = j * (na + 1) + i, b = a + 1, c = a + na + 1, d = c + 1; I[q++] = a; I[q++] = c; I[q++] = b; I[q++] = b; I[q++] = c; I[q++] = d; }
+  return { P, N, I };
+}
+function nhieu() { // ảnh nhiễu mềm 256×256, ghép mép liền
+  const S = 256, d = new Uint8Array(S * S * 4), r = rng(77);
+  for (let c = 0; c < 4; c++) {
+    const o = [4, 8, 16, 32, 64].map(n => ({ n, g: Float32Array.from({ length: n * n }, () => r()) }));
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+      let s = 0, a = .5, t = 0; for (const { n, g } of o) { const u = x / S * n, v = y / S * n, i = u | 0, j = v | 0, fu = ss(0, 1, u - i), fv = ss(0, 1, v - j), i1 = (i + 1) % n, j1 = (j + 1) % n; s += a * lerp(lerp(g[j * n + i], g[j * n + i1], fu), lerp(g[j1 * n + i], g[j1 * n + i1], fu), fv); t += a; a *= .55; }
+      d[(y * S + x) * 4 + c] = clamp((s / t - .5) * 1.7 + .5, 0, 1) * 255;
+    }
+  }
+  return d;
+}
+function anhThong() { // bốn cây thông, vẽ từng cành: kênh đỏ = sáng tối, kênh lục = hướng mặt lá
+  const c = document.createElement("canvas"); c.width = 2048; c.height = 1024; const g = c.getContext("2d"), r = rng(31);
+  for (let k = 0; k < 4; k++) {
+    const cx = k * 512 + 256, H = 1000, by = 1022, W = [150, 118, 176, 134][k];
+    g.strokeStyle = "rgb(70,128,0)"; g.lineCap = "round"; for (let i = 0; i < 20; i++) { g.lineWidth = lerp(13, 1.5, i / 20); g.beginPath(); g.moveTo(cx + Math.sin(i * .4 + k) * 3, by - H * i / 20 * .985); g.lineTo(cx + Math.sin((i + 1) * .4 + k) * 3, by - H * (i + 1) / 20 * .985); g.stroke(); }
+    for (let i = 0; i < 74; i++) {
+      const t = .07 + .92 * Math.pow(i / 74, .93), y = by - H * t, w = W * Math.pow(1 - t, .78) * (1.04 + .3 * Math.sin(i * 2.4 + k)) + 5;
+      for (let s = 0; s < 5; s++) {
+        const dir = s < 2 ? -1 : s < 4 ? 1 : (r() - .5) * .9, L = w * (.62 + .48 * r()), ro = L * (.20 + .22 * r()) * (1 - t * .55), n = Math.max(5, L / 5 | 0);
+        for (let j = 0; j < n; j++) {
+          const u = (j + r()) / n, x = cx + dir * L * u, yy = y + ro * u * u * 1.5 - L * .10 * Math.sin(u * 3) + (r() - .5) * 5, le = (6 + 14 * (1 - u * .55)) * (1.05 - t * .5), sang = clamp(60 + 130 * u + (r() - .5) * 70, 25, 235) | 0, nx = clamp(128 + 127 * dir * (.25 + .75 * u), 0, 255) | 0;
+          g.strokeStyle = `rgb(${sang},${nx},0)`; g.lineWidth = 1.6 + r() * 1.5; g.beginPath(); g.moveTo(x, yy); g.lineTo(x + dir * le * .55 + (r() - .5) * 7, yy + le * (.45 + .5 * r())); g.moveTo(x, yy); g.lineTo(x + dir * le * .9, yy + (r() - .62) * le * .6); g.stroke();
+        }
+      }
+    }
+  }
+  return c;
+}
+const mauSao = bv => { const T = [[-.35, .56, .72, 1.25], [0, .70, .83, 1.18], [.35, .88, .94, 1.08], [.65, 1.05, .97, .88], [1, 1.16, .88, .64], [1.5, 1.25, .74, .44], [2, 1.3, .60, .32]]; for (let i = 1; i < T.length; i++) if (bv <= T[i][0]) { const a = T[i - 1], b = T[i], k = clamp((bv - a[0]) / (b[0] - a[0]), 0, 1); return [lerp(a[1], b[1], k), lerp(a[2], b[2], k), lerp(a[3], b[3], k)]; } return [1.3, .6, .32]; };
+const GAL = [-0.0548755604, -0.8734370902, -0.4838350155, 0.4941094279, -0.4448296300, 0.7469822445, -0.8676661490, -0.1980763734, 0.4559837762]; // hàng: xích đạo → Ngân Hà
+function dsSao(nMo) {
+  const s = atob(window.SBM_SAO || ""), n = s.length / 6 | 0, d = new Float32Array((n + nMo) * 7), by = i => s.charCodeAt(i);
+  for (let i = 0; i < n; i++) { const o = i * 6, ra = (by(o) | by(o + 1) << 8) / 65535 * TAU; let de = by(o + 2) | by(o + 3) << 8; if (de > 32767) de -= 65536; de = de / 32767 * Math.PI / 2; const c = mauSao(by(o + 5) / 255 * 2.4 - .4); d.set([Math.cos(de) * Math.cos(ra), Math.cos(de) * Math.sin(ra), Math.sin(de), by(o + 4) / 255 * 9 - 1.5, c[0], c[1], c[2]], i * 7); }
+  // sao mờ hơn ngưỡng danh mục: rải theo mật độ thật của dải Ngân Hà
+  const r = rng(5); for (let i = 0; i < nMo; i++) { const l = r() * TAU, b = r() < .62 ? (r() + r() + r() - 1.5) * .32 : Math.asin(r() * 2 - 1), x = Math.cos(b) * Math.cos(l), y = Math.cos(b) * Math.sin(l), z = Math.sin(b), c = mauSao(r() * 1.5 - .15); d.set([GAL[0] * x + GAL[3] * y + GAL[6] * z, GAL[1] * x + GAL[4] * y + GAL[7] * z, GAL[2] * x + GAL[5] * y + GAL[8] * z, 7.2 + 1.5 * Math.pow(r(), .6), c[0], c[1], c[2]], (n + i) * 7); }
+  return { d, n: n + nMo };
+}
+
+/* ================= BỘ DỰNG HÌNH ================= */
+const tai = n => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = GOC + "anh/troi/" + n + ".webp"; });
+const taiJs = f => new Promise((ok, no) => { const s = document.createElement("script"); s.src = GOC + f + QV; s.onload = ok; s.onerror = no; document.head.append(s); });
+const nghiChut = () => new Promise(r => setTimeout(r, 0));
+async function MayVe(cv, nhe) {
+  const gl = cv.getContext("webgl2", { alpha: false, antialias: false, depth: false, powerPreference: "high-performance" });
+  if (!gl) return null;
+  const nua = gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float"); gl.getExtension("OES_texture_float_linear");
+  const cp = {}, sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, HD + s); gl.compileShader(x); return x; };
+  for (const k in SH) { await nghiChut(); const p = gl.createProgram(), a = sh(gl.VERTEX_SHADER, SH[k][0] || SH.man[0]), b = SH[k][1] && sh(gl.FRAGMENT_SHADER, SH[k][1]); if (!b) continue; gl.attachShader(p, a); gl.attachShader(p, b); gl.linkProgram(p); cp[k] = { p, a, b, u: {} }; }
+  for (const k in cp) { const c = cp[k]; if (!gl.getProgramParameter(c.p, gl.LINK_STATUS)) { console.error("bau-troi", k, gl.getShaderInfoLog(c.a), gl.getShaderInfoLog(c.b), gl.getProgramInfoLog(c.p)); return null; } const n = gl.getProgramParameter(c.p, gl.ACTIVE_UNIFORMS); for (let i = 0; i < n; i++) { const f = gl.getActiveUniform(c.p, i); const nm = f.name.replace(/\[0\]$/, ""); c.u[nm] = { l: gl.getUniformLocation(c.p, f.name), t: f.type, n: f.size }; } }
+  await nghiChut();
+  let cur = null;
+  const dung = (k, U) => { cur = cp[k]; gl.useProgram(cur.p); for (const n in U) dat(n, U[n]); };
+  const dat = (n, v) => { const u = cur.u[n]; if (!u || v == null) return; switch (u.t) { case gl.FLOAT: gl.uniform1f(u.l, v); break; case gl.INT: case gl.SAMPLER_2D: gl.uniform1i(u.l, v); break; case gl.FLOAT_VEC2: gl.uniform2fv(u.l, v); break; case gl.FLOAT_VEC3: gl.uniform3fv(u.l, v); break; case gl.FLOAT_VEC4: gl.uniform4fv(u.l, v); break; case gl.FLOAT_MAT3: gl.uniformMatrix3fv(u.l, false, v); break; case gl.FLOAT_MAT4: gl.uniformMatrix4fv(u.l, false, v); break; } };
+  // bộ đệm
+  const buf = (d, dyn) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, d, dyn ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW); return b; };
+  const vao = (ds, idx) => { const v = gl.createVertexArray(); gl.bindVertexArray(v); for (const [b, l, n, st, of, div] of ds) { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, st * 4, of * 4); if (div) gl.vertexAttribDivisor(l, 1); } if (idx) { const i = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, i); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW); } gl.bindVertexArray(null); return v; };
+  const tx = (w, h, d, o) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, d); thamSo(o); return t; };
+  const thamSo = o => { const wr = o && o.lap ? gl.REPEAT : gl.CLAMP_TO_EDGE; gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, o && o.lapS ? gl.REPEAT : wr); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wr); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, o && o.mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); if (o && o.mip) gl.generateMipmap(gl.TEXTURE_2D); };
+  const anh = (im, o) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, !!(o && o.lat)); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); thamSo(o); return t; };
+  const den = tx(1, 1, new Uint8Array([0, 0, 0, 255]));
+  const T = { N: tx(256, 256, nhieu(), { lap: 1, mip: 1 }), thong: anh(anhThong(), { lat: 1, mip: 1 }), mw: den, demm: den, ngay: den, may: den, trang: den, tho: den, vanh: den };
+  await nghiChut();
+  // hình
+  const q2 = buf(new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1])), manV = vao([[q2, 0, 2, 2, 0]]);
+  const r = rng(9);
+  await nghiChut(); const gan = await luoi(180, 80, k => .4 * Math.pow(210, k), 1.9, caoGan, 7), xa = await luoi(nhe ? 560 : 860, nhe ? 170 : 250, k => k < .16 ? lerp(330, 1100, k / .16) : k < .92 ? lerp(1100, 5400, (k - .16) / .76) : lerp(5400, 9200, (k - .92) / .08), 1.75, caoXa);
+  const ganV = vao([[buf(gan.P), 0, 3, 3, 0], [buf(gan.N), 1, 3, 3, 0]], gan.I), xaV = vao([[buf(xa.P), 0, 3, 3, 0], [buf(xa.N), 1, 3, 3, 0]], xa.I);
+  const nuocV = (() => { const p = []; for (let i = 0; i < 48; i++) { const a = lerp(-2.2, 2.2, i / 48), b = lerp(-2.2, 2.2, (i + 1) / 48), R = 1100; p.push(0, NUOC, -2, Math.sin(a) * R, NUOC, -Math.cos(a) * R, Math.sin(b) * R, NUOC, -Math.cos(b) * R); } return { v: vao([[buf(new Float32Array(p)), 0, 3, 3, 0]]), n: p.length / 3 }; })();
+  await nghiChut();
+  // cỏ: lá cong 5 đốt
+  const la = []; for (let i = 0; i <= 5; i++) { la.push(-1, i / 5, 1, i / 5); }
+  const nCo = nhe ? 8500 : 17000, co = new Float32Array(nCo * 7); let nc = 0;
+  for (let k = 0; k < nCo * 2 && nc < nCo; k++) {
+    const sau = r() < .20, a = sau ? (r() * 2 - 1) * 3.1 : (r() * 2 - 1) * 1.62, b = Math.abs(a) > 1.62 ? 40 : boGan(a), d = sau ? 1.0 + 5 * r() : 1.35 * Math.pow((b - .2) / 1.35, Math.pow(r(), .66)), x = Math.sin(a) * d, z = -Math.cos(a) * d, dam = fbm(x * .5 + 3, z * .5, 3), g = 1 - .50 * Math.exp(-Math.pow(a / .34, 2));
+    if (dam < .16 + .14 * r()) continue; const H = (.24 + .95 * Math.pow(dam, 1.3) * (.45 + .75 * r())) * g * lerp(.62, 1.05, ss(1.2, 7, d)) * (1 - .55 * ss(b - 3.5, b, d));
+    co.set([x, caoGan(x, z) - .03, z, H, r() * TAU, r(), r()], nc++ * 7);
+  }
+  const lb = buf(new Float32Array(la)), cb = buf(co), coV = vao([[lb, 0, 2, 2, 0], [cb, 1, 4, 7, 0, 1], [cb, 2, 3, 7, 4, 1]]);
+  await nghiChut();
+  // rừng thông bờ xa và vài cây lớn gần
+  const nT = nhe ? 1300 : 2300, cy = []; for (let k = 0; k < nT; k++) { const a = (r() * 2 - 1) * 1.7, d = boXa(a) + 18 + 620 * Math.pow(r(), 1.7), x = Math.sin(a) * d, z = -Math.cos(a) * d; if (fbm(x / 120, z / 120, 3) < .36) continue; cy.push([d, x, caoXa(x, z) - 1, z, 13 + 15 * r(), r() * 4 | 0, .30 + .07 * r(), r() < .5 ? 1 : 0]); }
+  cy.sort((a, b) => b[0] - a[0]);
+  const xaC = new Float32Array(cy.length * 7); cy.forEach((c, i) => xaC.set(c.slice(1), i * 7));
+  const cq = buf(new Float32Array([-.5, 0, .5, 0, -.5, 1, .5, 1])), xaB = buf(xaC), ganC = buf(new Float32Array(7 * 8), true);
+  const cayXaV = vao([[cq, 0, 2, 2, 0], [xaB, 1, 4, 7, 0, 1], [xaB, 2, 3, 7, 4, 1]]), cayGanV = vao([[cq, 0, 2, 2, 0], [ganC, 1, 4, 7, 0, 1], [ganC, 2, 3, 7, 4, 1]]); let nGan = 0, phanCo = 1;
+  await nghiChut();
+  // sao
+  const S = dsSao(nhe ? 12000 : 26000), sb = buf(S.d), saoV = vao([[sb, 0, 4, 7, 0], [sb, 1, 3, 7, 4]]);
+  const K = 12, dv = []; for (let i = 0; i <= K; i++) dv.push(i / K, -1, i / K, 1);
+  const vetV = vao([[sb, 0, 4, 7, 0, 1], [sb, 1, 3, 7, 4, 1], [buf(new Float32Array(dv)), 2, 2, 2, 0]]), nVet = Math.min(S.n, nhe ? 5200 : 11000);
+  // hạt, đuôi, khói
+  const rd = new Float32Array(1600 * 8).map(() => r()), rb = buf(rd), tq = buf(new Float32Array([0, -1, 1, -1, 0, 1, 1, 1])), tiaV = vao([[tq, 0, 2, 2, 0], [rb, 1, 4, 8, 0, 1], [rb, 2, 4, 8, 4, 1]]), khoiV = vao([[q2, 0, 2, 2, 0], [rb, 1, 4, 8, 0, 1], [rb, 2, 4, 8, 4, 1]]);
+  const ND = 220, dd = []; for (let i = 0; i <= ND; i++) dd.push(i / ND, -1, i / ND, 1); const duoiV = vao([[buf(new Float32Array(dd)), 0, 2, 2, 0]]);
+  const hb = buf(new Float32Array(12 * 260), true), hatV = vao([[q2, 0, 2, 2, 0], [hb, 1, 4, 12, 0, 1], [hb, 2, 4, 12, 4, 1], [hb, 3, 4, 12, 8, 1]]);
+  const nb = buf(new Float32Array(12 * 220), true), noiV = vao([[tq, 0, 2, 2, 0], [nb, 1, 4, 12, 0, 1], [nb, 2, 4, 12, 4, 1], [nb, 3, 4, 12, 8, 1]]);
+  const G3 = [GAL[0], GAL[3], GAL[6], GAL[1], GAL[4], GAL[7], GAL[2], GAL[5], GAL[8]]; // theo cột
+
+  // khung đệm
+  let W = 0, H = 0, F = null;
+  const khung = (w, h, sau) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); if (nua) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); thamSo(); const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); let d = null; if (sau) { d = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, d); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, d); } return { t, f, d, w, h }; };
+  const khungMS = (w, h, n) => { const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); const c = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, c); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, n, nua ? gl.RGBA16F : gl.RGBA8, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, c); const d = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, d); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, n, gl.DEPTH_COMPONENT24, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, d); if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE || gl.getError()) { gl.deleteFramebuffer(f); gl.deleteRenderbuffer(c); gl.deleteRenderbuffer(d); return null; } return { f, c, d, w, h }; };
+  const bo = f => { if (!f) return; f.t && gl.deleteTexture(f.t); f.c && gl.deleteRenderbuffer(f.c); f.d && gl.deleteRenderbuffer(f.d); gl.deleteFramebuffer(f.f); };
+  function co_(w, h) {
+    if (w === W && h === H) return; W = w; H = h; cv.width = w; cv.height = h; if (F) { bo(F.ms); bo(F.a); bo(F.rf); F.b.forEach(bo); }
+    F = { ms: khungMS(w, h, nhe ? 2 : 4), a: null, rf: khung(Math.max(2, w >> 1), Math.max(2, h >> 1), true), b: [] }; F.a = khung(w, h, !F.ms);
+    let x = w, y = h; for (let i = 0; i < 6; i++) { x = Math.max(2, x >> 1); y = Math.max(2, y >> 1); F.b.push(khung(x, y)); }
+  }
+  // ma trận
+  const mul4 = (a, b) => { const o = new Float32Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) o[c * 4 + r] = a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3]; return o; };
+  function mayQuay(R, asp) {
+    const f = V.norm(R.f); let up = Math.abs(f[1]) > .995 ? [0, 0, f[1] > 0 ? 1 : -1] : R.up || [0, 1, 0]; let x = V.norm(V.cross(f, up)), y = V.cross(x, f); const c = Math.cos(R.roll || 0), s = Math.sin(R.roll || 0); const X = V.add(V.mul(x, c), V.mul(y, s)), Y = V.add(V.mul(y, c), V.mul(x, -s));
+    const tan = Math.tan(R.fov / 2), n = R.vu ? .02 : .12, fa = R.vu ? 4000 : 15000, P = new Float32Array([1 / (tan * asp), 0, 0, 0, 0, 1 / tan, 0, 0, 0, 0, (fa + n) / (n - fa), -1, 0, 0, 2 * fa * n / (n - fa), 0]);
+    const rot = new Float32Array([X[0], Y[0], -f[0], 0, X[1], Y[1], -f[1], 0, X[2], Y[2], -f[2], 0, 0, 0, 0, 1]), tr = new Float32Array(rot); tr[12] = -V.dot(X, R.eye); tr[13] = -V.dot(Y, R.eye); tr[14] = V.dot(f, R.eye);
+    return { X, Y, f, tan, asp, R: mul4(P, rot), VP: mul4(P, tr), cam: new Float32Array([X[0] * tan * asp, X[1] * tan * asp, X[2] * tan * asp, Y[0] * tan, Y[1] * tan, Y[2] * tan, f[0], f[1], f[2]]) };
+  }
+  const guong = m => { const k = new Float32Array([1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1, 0, 0, 2 * NUOC, 0, 1]); return mul4(m, k); }, guongR = m => mul4(m, new Float32Array([1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]));
+  const gan_ = (i, t) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); };
+  const cong = () => { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); };
+  function veHat(ds, C, asp, t) { if (!ds.length) return; const d = new Float32Array(ds.length * 12); ds.forEach((h, i) => d.set(h.slice(0, 12), i * 12)); gl.bindBuffer(gl.ARRAY_BUFFER, hb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, d.subarray(0, 12 * 260)); dung("hat", { uVP: C.VP, uR: C.R, uAsp: asp, uT: t }); gl.bindVertexArray(hatV); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, Math.min(ds.length, 260)); }
+  function canh(R, C, w, h, soi) {
+    const asp = w / h, px = h / 720 * (R.vu ? 1 : 1) * lerp(1, 1.15, nhe ? 1 : 0), res = [w / 2, h / 2], t = R.t;
+    gl.viewport(0, 0, w, h); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.depthMask(true); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.depthMask(false);
+    const cam = soi ? (() => { const c = new Float32Array(C.cam); c[1] *= -1; c[4] *= -1; c[7] *= -1; return c; })() : C.cam, CC = soi ? Object.assign({}, C, { VP: guong(C.VP), R: guongR(C.R) }) : C;
+    gan_(0, T.mw); gan_(1, T.N);
+    const gw = [], gc = []; for (let i = 0; i < 3; i++) { const g = R.qu[i]; gw.push(...(g ? [...V.norm(g.d), g.k] : [0, 1, 0, 0])); gc.push(...(g ? g.c : [0, 0, 0])); }
+    dung("troi", { uCam: cam, uH: MH, uG: G3, uTh: R.th, uMW: 0, uN: 1, uMwA: R.mwA * (R.mwM == null ? 1 : R.mwM), uVu: R.vu ? 1 : 0, uT: t, uGlow: gw, uGlowC: gc, uLap: R.lapS || 0 }); gl.bindVertexArray(manV); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    cong();
+    const lap = R.lap || 0, kSao = R.saoA == null ? 1 : R.saoA, lk = ss(.004, .05, lap);
+    if (lk < 1) { dung("sao", { uH: MH, uTh: R.th, uT: t, uPx: px, uA: .98 * kSao * (1 - lk * .85), uVu: R.vu ? 1 : 0, uR: CC.R }); gl.bindVertexArray(saoV); gl.drawArrays(gl.POINTS, 0, soi ? Math.min(S.n, 9000) : S.n); }
+    if (lk > 0) { dung("vet", { uH: MH, uTh: R.th, uD: lap, uPx: px, uA: .9 * kSao * lk, uR: CC.R, uRes: res }); gl.bindVertexArray(vetV); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 2 * (K + 1), soi ? 2500 : nVet); }
+    if (R.noi.length && !soi) { const d = new Float32Array(R.noi.length * 12); R.noi.forEach((n, i) => d.set(n, i * 12)); gl.bindBuffer(gl.ARRAY_BUFFER, nb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, d.subarray(0, 12 * 220)); dung("noi", { uR: CC.R, uRes: res, uPx: px }); gl.bindVertexArray(noiV); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, Math.min(R.noi.length, 220)); }
+    if (R.htinh && !soi) { gan_(2, R.htinh.k === 0 ? T.demm : R.htinh.k === 1 ? T.trang : T.tho); gan_(3, R.htinh.k === 0 ? T.ngay : T.vanh); gan_(4, T.may); dung("htinh", { uCam: C.cam, uEye: R.eye, uSun: V.norm(R.htinh.sun), uK: R.htinh.k, uA1: 2, uA2: 3, uA3: 4, uN: 1, uL: R.L.p, uLc: R.L.c, uT: t }); gl.bindVertexArray(manV); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+    veHat(R.hat.filter(x => x[12] === 0), CC, asp, t);
+    // sao băng xa nằm sau núi
+    for (const d of R.duoi) if (d.xa) duoi(d, CC, res, px);
+    for (const d of R.tia) if (d.xa) tia(d, CC, res, px, R);
+    if (!R.vu) {
+      gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true);
+      const Lu = { uL: R.L.p, uLc: R.L.c, uSk: R.sk, uRing: R.vong, uRingC: R.vongC, uEye: R.eye, uN: 1, uVP: CC.VP, uT: t, uClip: soi ? 1 : 0 };
+      dung("dat", Lu); dat("uGan", 0); gl.bindVertexArray(xaV); gl.drawElements(gl.TRIANGLES, xa.I.length, gl.UNSIGNED_INT, 0);
+      gan_(2, T.thong); dung("cay", Lu); dat("uTx", 2); gl.bindVertexArray(cayXaV); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, cy.length); if (nGan) { gl.bindVertexArray(cayGanV); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, nGan); }
+      if (!soi) {
+        gan_(3, F.rf.t); dung("nuoc", Lu); dat("uRf", 3); dat("uRes", [w, h]); gl.bindVertexArray(nuocV.v); gl.drawArrays(gl.TRIANGLES, 0, nuocV.n);
+        dung("dat", Lu); dat("uGan", 1); gl.bindVertexArray(ganV); gl.drawElements(gl.TRIANGLES, gan.I.length, gl.UNSIGNED_INT, 0);
+        dung("co", Lu); dat("uGio", R.gio); dat("uTam", R.tam); gl.bindVertexArray(coV); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 12, nc * phanCo | 0);
+      }
+      gl.depthMask(false); cong();
+    }
+    if (!R.vu) for (const k of R.khoi) { if (soi) break; dung("khoi", { uVP: CC.VP, uP0: k.P.p0, uP1: k.P.p1, uP2: k.P.p2, uT: R.T, uT0: k.P.t0, uDur: k.P.dur, uPow: k.P.pow, uAsp: asp, uTan: C.tan, uA: k.a, uL: R.L.p, uLc: R.L.c, uN: 1 }); gl.bindVertexArray(khoiV); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, nhe ? 90 : 170); }
+    for (const d of R.duoi) if (!d.xa) duoi(d, CC, res, px);
+    for (const d of R.tia) if (!d.xa) tia(d, CC, res, px, R);
+    veHat(R.hat.filter(x => x[12] === 2), CC, asp, t); gl.disable(gl.DEPTH_TEST); veHat(R.hat.filter(x => x[12] === 1), CC, asp, t);
+  }
+  const duoi = (d, C, res, px) => { const P = d.P; dung("duoi", { uVP: C.VP, uRes: res, uP0: P.p0, uP1: P.p1, uP2: P.p2, uT: d.T, uT0: P.t0, uDur: P.dur, uPow: P.pow, uLife: d.dai, uW: d.w, uGrow: d.no, uTurb: d.xoay, uMin: d.min * px, uTan: C.tan, uN: 1, uC0: d.c[0], uC1: d.c[1], uC2: d.c[2], uA: d.a }); gl.bindVertexArray(duoiV); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 2 * (ND + 1)); };
+  const tia = (d, C, res, px, R) => { const P = d.P; dung("tia", { uVP: C.VP, uRes: res, uP0: P.p0, uP1: P.p1 || P.p0, uP2: P.p2 || P.p0, uT: d.T, uT0: P.t0, uDur: P.dur, uPow: P.pow || 1, uTan: C.tan, uMin: d.min * px, uSp: d.sp || 1, uK: d.k || 1, uM: d.m, uC0: d.c[0], uC1: d.c[1], uA: d.a, uEye: R.eye, uF: C.f }); gl.bindVertexArray(tiaV); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, Math.min(1600, nhe ? Math.ceil(d.n * .6) : d.n)); };
+  function ve(R) {
+    const asp = W / H, C = mayQuay(R, asp); gl.bindFramebuffer(gl.FRAMEBUFFER, F.rf.f);
+    const thapNhat = Math.asin(clamp(C.f[1], -1, 1)) - R.fov / 2; if (!R.vu && thapNhat < -.004) canh(R, C, F.rf.w, F.rf.h, true);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, F.ms ? F.ms.f : F.a.f); canh(R, C, W, H, false);
+    if (F.ms) { gl.bindFramebuffer(gl.READ_FRAMEBUFFER, F.ms.f); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, F.a.f); gl.blitFramebuffer(0, 0, W, H, 0, 0, W, H, gl.COLOR_BUFFER_BIT, gl.NEAREST); }
+    gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.bindVertexArray(manV);
+    let s = F.a; F.b.forEach((b, i) => { gl.bindFramebuffer(gl.FRAMEBUFFER, b.f); gl.viewport(0, 0, b.w, b.h); gan_(0, s.t); dung("loc", { uS: 0, uPx: [1 / s.w, 1 / s.h], uK: i ? 1 : 0 }); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); s = b; });
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); for (let i = F.b.length - 1; i > 0; i--) { const a = F.b[i], b = F.b[i - 1]; gl.bindFramebuffer(gl.FRAMEBUFFER, b.f); gl.viewport(0, 0, b.w, b.h); gan_(0, a.t); dung("loc", { uS: 0, uPx: [1 / a.w, 1 / a.h], uK: 2 }); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+    gl.disable(gl.BLEND); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gan_(0, F.a.t); gan_(1, F.b[0].t); gan_(2, T.N);
+    dung("cuoi", { uS: 0, uB: 1, uN: 2, uEx: R.ex, uFl: R.fl, uFc: R.flc, uCa: R.ca, uVi: R.vi, uT: R.t % 100, uMay: R.may || 0, uBl: .26, uRes: [W, H] }); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    return C;
+  }
+  return {
+    gl, ve, co: co_, T, get w() { return W; }, get h() { return H; },
+    anh(n, im, o) { T[n] = anh(im, o); },
+    cayGan(hfov) { // hai bên khung có vài cây thông lớn, tính theo bề ngang khung nhìn
+      const h = clamp(hfov, .35, .95), ds = [[h * .80, 24, 12.5, 0], [h * .97, 21, 14.5, 2], [h * .66, 31, 9.5, 1], [-h * .97, 27, 11, 3], [-h * 1.12, 22, 15, 0], [h * 1.2, 25, 17, 1]].map(([a, d, H, k], i) => { const x = Math.sin(a) * d, z = -Math.cos(a) * d; return [x, Math.max(-.9, caoGan(x, z)) - .2, z, H, k, [.33, .30, .35, .32][k], i % 2]; });
+      gl.bindBuffer(gl.ARRAY_BUFFER, ganC); gl.bufferSubData(gl.ARRAY_BUFFER, 0, new Float32Array(ds.flat())); nGan = ds.length;
+    },
+    mayQuay, bot() { phanCo = Math.max(.35, phanCo * .8); }
+  };
+}
+
+/* ================= ĐẠO DIỄN: CẢNH CHÍNH VÀ CÁC ĐOẠN PHIM ================= */
+const LAM = [[1.5, 1.75, 2.1], [.38, .82, 1.7], [.32, .28, 1.05]], VANG = [[2.1, 1.85, 1.35], [1.7, .92, .26], [.85, .28, .22]], DO = [[2.2, 1.9, 1.4], [1.9, .74, .20], [.62, .16, .10]];
+const M_CHO = [.72, .98, 1.5], M_GAP = [1.6, .46, .24], M_THANH = [1.65, 1.12, .42];
+const rung = (t, k) => (Math.sin(t * 61 + k) + Math.sin(t * 97.3 + k * 2.1) * .7 + Math.sin(t * 143.7 + k * 3.7) * .45) / 2.15;
+
+function dungCanh(host, api, cv, may, nhe) {
   const tip = document.createElement("div"); tip.className = "tip"; host.append(tip);
-  let L = null, W = 0, H = 0, dpr = 1, running = false, raf = 0, t0 = performance.now(), mx = 0, my = 0, tmx = 0, tmy = 0, hover = null;
-  const meteors = [], rises = [], hold = new Set(), queue = [];
-  let playing = null, meteorT = 2;
-  function resize() {
-    dpr = Math.min(1.75, window.devicePixelRatio || 1); W = host.clientWidth; H = host.clientHeight; if (!W || !H) return;
-    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); L = layers(W, H);
+  let W = 0, H = 0, dpr = 1, running = false, raf = 0, last = 0, t = 40, mx = 0, my = 0, tmx = 0, tmy = 0, yawU = 0, vYaw = 0, keo = null, hover = null, chat = 1, cham = 0, nhanh = 0, mwA = 0, coMw = false;
+  let buoc = 0, phim = null, lapse = null, ov = null, nghi = false, trongKhung = true; const cho = [], giu = new Set(); let bang = null, bangT = 3.5, hostWs = [], C0 = null;
+  const nen = asp => asp < .75 ? { fov: 64 * RAD, p: 16 * RAD } : asp < 1.25 ? { fov: 60 * RAD, p: 14.6 * RAD } : { fov: 53 * RAD, p: 12.6 * RAD };
+  let N0 = nen(2), hf = .7;
+  tai("ngan-ha").then(i => { may.anh("mw", i, { lapS: 1, mip: 1 }); coMw = true; veTinh(); }).catch(() => {});
+  let hTinh = null; const taiHTinh = () => hTinh || (hTinh = Promise.all(["dat-dem", "dat-ngay", "dat-may", "trang", "tho", "vanh"].map(tai)).then(a => { ["demm", "ngay", "may", "trang", "tho", "vanh"].forEach((n, i) => may.anh(n, a[i], { lapS: n === "trang" || n === "tho" ? 1 : 0 })); return true; }).catch(() => { hTinh = null; return false; }));
+
+  function doCo() {
+    const p = !!ov, w = p ? innerWidth : host.clientWidth, h = p ? innerHeight : host.clientHeight; if (!w || !h) return false;
+    W = w; H = h; const tran = nhe ? 1.1e6 : 1.8e6; dpr = Math.min(nhe ? 1.7 : 1.75, devicePixelRatio || 1); const k = Math.min(1, Math.sqrt(tran / (w * h * dpr * dpr))) * chat;
+    cv.style.width = w + "px"; cv.style.height = h + "px"; may.co(Math.max(2, Math.round(w * dpr * k)), Math.max(2, Math.round(h * dpr * k)));
+    N0 = nen(w / h); const f = Math.atan(Math.tan(N0.fov / 2) * w / h); may.cayGan(f); if (!p) hf = f; return true;
   }
-  new ResizeObserver(() => { resize(); }).observe(host); resize();
-  const posOf = (w, LL) => { const p = api.pos(w); return { x: p.x * LL.W, y: LL.SH - LL.H + LL.H * (.04 + p.y * .95) }; };
-  function wishList(LL, t, skip) {
-    const out = [];
+  new ResizeObserver(() => { if (!ov && doCo()) veTinh(); }).observe(host); addEventListener("resize", () => { if (ov) doCo(); });
+  // hướng thật của mỗi vì sao trên trời, tính theo khung ở trang chính
+  const huongSao = w => { const p = api.pos(w), n = nen(host.clientWidth / Math.max(1, host.clientHeight)), tan = Math.tan(n.fov / 2), y = (1 - 2 * lerp(.07, .60, (p.y - .1) / .5)) * tan, x = (p.x * 2 - 1) * .92 * Math.tan(hf); const f = huong(0, n.p), u = [0, Math.cos(n.p), Math.sin(n.p)]; return V.norm([x + f[0], u[1] * y + f[1], u[2] * y + f[2]]); };
+  const mauCua = w => w.tt === "thanh" ? M_THANH : w.tt === "cho" && w.han - Date.now() < 864e5 ? M_GAP : M_CHO;
+
+  // trạng thái mặc định của một khung hình
+  function coSo(asp) {
+    const n = nen(asp);
+    return { t, T: 0, eye: [mx * .55, 1.72 + my * -.18, 0], f: huong(yawU + mx * .07, n.p - my * .045), roll: 0, fov: n.fov, th: LST + .10 * Math.sin(t / 95), lap: 0, lapS: 0, vu: false, mwA, ex: 1.32, fl: 0, flc: [1, 1, 1], ca: 0, vi: .34, may: 0, sk: [.115, .160, .270], qu: [], vong: [0, 0, 0, 0], vongC: [0, 0, 0], L: { p: [0, -50, 0, 0, 0, -50, 0, 0], c: [0, 0, 0, 0, 0, 0] }, gio: [0, 0, 0, .12 * Math.sin(t * .23)], tam: [0, 0, 0], hat: [], noi: [], duoi: [], tia: [], khoi: [], n };
+  }
+  const den = (R, i, p, c, k) => { for (let j = 0; j < 3; j++) { R.L.p[i * 4 + j] = p[j]; R.L.c[i * 3 + j] = c[j]; } R.L.p[i * 4 + 3] = k; };
+  const hat = (R, p, w, c, a, size, kind, par, lop) => R.hat.push([p[0], p[1], p[2], w, c[0], c[1], c[2], a, size, kind, par, 0, lop]);
+  function saoUoc(R, an, k = 1) {
+    hostWs = []; const th = [];
     for (const w of api.wishes()) {
-      if ((w.tt === "roi" && !hold.has(w.id)) || (skip && skip === w.id)) continue;
-      const p = posOf(w, LL), ph = (w.id.charCodeAt(0) * 7 + w.id.length) % 10, urgent = w.tt === "cho" && w.han - Date.now() < 864e5;
-      const rz = rises.find(r => r.id === w.id); if (rz) continue;
-      const pulse = 1 + .16 * Math.sin(t * 2.1 + ph);
-      out.push({ id: w.id, w, x: p.x, y: p.y - (LL.SH - LL.H), r: (w.tt === "thanh" ? 1.5 : 2.4) * pulse * (hover && hover.id === w.id ? 1.35 : 1), c: w.tt === "thanh" ? "gold" : urgent ? "red" : "cyan", a: 1 });
+      if (w.id === an || giu.has(w.id) && w.id !== an || (w.tt === "roi" && !giu.has(w.id))) continue;
+      const d = huongSao(w), ph = (w.id.charCodeAt(0) * 7 + w.id.length * 3) % 10, m = mauCua(w), xong = w.tt === "thanh", th_ = 1 + .10 * Math.sin(t * 1.7 + ph) + .05 * Math.sin(t * 4.3 + ph * 2);
+      hat(R, d, 0, m, (xong ? .92 : 1.05) * th_ * k, (xong ? .21 : .25) * (hover && hover.id === w.id ? 1.4 : 1), 0, ph + t * .02, 0); hostWs.push({ w, d }); if (xong) th.push([w.luc, d]);
     }
-    return out;
+    // những điều đã làm được nối với nhau thành chòm sao riêng
+    th.sort((a, b) => a[0] - b[0]); for (let i = 1; i < th.length; i++) if (V.dot(th[i][1], th[i - 1][1]) > .5) R.noi.push([...th[i - 1][1], 0, ...th[i][1], 0, 1.3, .95, .45, .10 * k]);
   }
-  function tickMeteors(arr, dt, rate, LL, dir) {
-    meteorT -= dt * rate;
-    if (meteorT <= 0) { meteorT = 2.5 + Math.random() * 4; const a = dir != null ? dir : .5 + Math.random() * .5; arr.push({ x: Math.random() * LL.W * 1.1, y: LL.SH - LL.H + Math.random() * LL.H * .45, dx: Math.cos(a), dy: Math.sin(a), sp: 700 + Math.random() * 700, len: 80 + Math.random() * 180, w: 1.2 + Math.random(), rgb: Math.random() < .7 ? "220,235,255" : "255,220,190", life: .9 + Math.random() * .5, t: 0, a: 1 }); }
-    for (const m of arr) { m.t += dt; m.x += m.dx * m.sp * dt; m.y += m.dy * m.sp * dt; m.a = bell(m.t, 0, .15, m.life); }
-    for (let i = arr.length - 1; i >= 0; i--) if (arr[i].t > arr[i].life) arr.splice(i, 1);
-  }
-  // khuất khỏi màn hình và không chiếu phim: tạm nghỉ để đỡ tốn pin
-  let onScreen = true, napping = false;
-  if ("IntersectionObserver" in window) new IntersectionObserver(es => { onScreen = es[es.length - 1].isIntersecting; if (onScreen && napping && running) { napping = false; frame.last = performance.now(); raf = requestAnimationFrame(frame); } }).observe(host);
-  function frame(now) {
-    raf = 0; if (!running) return;
-    if (!onScreen && !playing) { napping = true; return; }
-    const t = (now - t0) / 1000, dt = Math.min(.05, (now - (frame.last || now)) / 1000); frame.last = now;
-    mx += (tmx - mx) * Math.min(1, dt * 3); my += (tmy - my) * Math.min(1, dt * 3);
-    if (!L) resize();
-    if (L && !playing) {
-      const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
-      tickMeteors(meteors, dt, reduce ? 0 : 1, L);
-      const live = api.wishes().filter(w => w.tt !== "roi").length;
-      const ws = wishList(L, t);
-      drawGround(g, L, t, { mx, my, meteors, starA: .75 + Math.min(.25, live * .05) }, ws);
-      // thắp sao: đốm sáng bay lên từ thung lũng
-      for (const r of rises) {
-        r.t += dt; const w = api.wishes().find(x => x.id === r.id); if (!w) { r.done = true; continue; }
-        const p = posOf(w, L), ex = p.x, ey = p.y - (L.SH - L.H), sx = ex * .8 + W * .1, sy = L.hz + 6, k = ease(r.t / 1.8);
-        const x = lerp(sx, ex, k), y = lerp(sy, ey, k) - Math.sin(k * Math.PI) * 30;
-        r.pts = r.pts || []; r.pts.unshift([x, y]); if (r.pts.length > 18) r.pts.pop();
-        cometTrail(g, r.pts, 3, COMET_GOOD, .8); sparkle(g, x, y, 2.6 + 2 * Math.sin(k * Math.PI), "cyan", 1);
-        if (r.t > 1.8) { bloom(g, ex, ey, 60 * (1 - (r.t - 1.8) / .6), "cyan", 1 - (r.t - 1.8) / .6); }
-        if (r.t > 2.4) r.done = true;
-      }
-      for (let i = rises.length - 1; i >= 0; i--) if (rises[i].done) rises.splice(i, 1);
-      // gợi ý điều ước khi rê chuột
-      if (hover) { const it = ws.find(x => x.id === hover.id); if (it) { tip.textContent = hover.noiDung.length > 60 ? hover.noiDung.slice(0, 58) + "…" : hover.noiDung; tip.style.left = clamp(it.x, 90, W - 90) + "px"; tip.style.top = (it.y - 16) + "px"; tip.classList.add("show"); } else tip.classList.remove("show"); } else tip.classList.remove("show");
-      hostWs = ws;
-    }
-    if (!playing && queue.length) playNext();
-    raf = requestAnimationFrame(frame);
-  }
-  let hostWs = [];
-  cv.addEventListener("pointermove", e => {
-    const r = cv.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
-    tmx = px / r.width - .5; tmy = py / r.height - .5;
-    let best = null, bd = 24; for (const w of hostWs) { const d = Math.hypot(w.x - px, w.y - py); if (d < bd) { bd = d; best = w.w; } }
-    hover = best; cv.style.cursor = best ? "pointer" : "default";
-  });
-  cv.addEventListener("pointerleave", () => { tmx = tmy = 0; hover = null; });
-
-  /* ---------- đoạn phim ---------- */
-  function playNext() {
-    if (playing || !queue.length || !running || document.hidden) return;
-    const job = queue.shift();
-    if (reduce) { hold.delete(job.w.id); api.caption && api.caption(job.kind === "fail" ? pick(api.roi) : pick(api.thanh)); api.done && api.done(job.w, job.kind); return; }
-    playing = job; hold.add(job.w.id);
-    film(job).then(() => { hold.delete(job.w.id); playing = null; api.done && api.done(job.w, job.kind); });
-  }
-  const has = id => (playing && playing.w.id === id) || queue.some(j => j.w.id === id);
-  const pick = a => a && a.length ? a[Math.floor(Math.random() * a.length)] : "";
-  function film(job) {
-    return new Promise(done => {
-      const box = host.getBoundingClientRect();
-      const ov = document.createElement("div"); ov.className = "sky-cine";
-      ov.style.cssText = `top:${box.top}px;left:${box.left}px;width:${box.width}px;height:${box.height}px`;
-      const c = document.createElement("canvas"), top = document.createElement("i"), bot = document.createElement("i");
-      top.className = "bar top"; bot.className = "bar bot";
-      const cap = document.createElement("div"); cap.className = "cine-cap";
-      const skip = document.createElement("button"); skip.type = "button"; skip.className = "cine-skip"; skip.textContent = "Bỏ qua";
-      ov.append(c, top, bot, cap, skip); document.body.append(ov); document.documentElement.classList.add("cine-open");
-      const VW = innerWidth, VH = innerHeight, pr = Math.min(2, devicePixelRatio || 1);
-      c.width = Math.round(VW * pr); c.height = Math.round(VH * pr); c.style.width = VW + "px"; c.style.height = VH + "px";
-      const g = c.getContext("2d"), FL = layers(VW, VH);
-      // canvas đặt giữa khung đang mở rộng
-      const placeCanvas = () => { const r = ov.getBoundingClientRect(); c.style.transform = `translate(${-r.left}px,${-r.top}px)`; };
-      requestAnimationFrame(() => { ov.classList.add("full"); });
-      const S = job.kind === "fail" ? failShot(job, FL, VW, VH) : goodShot(job, FL, VW, VH);
-      let st = performance.now(), last = st, fin = false, capShown = "";
-      const end = () => {
-        if (fin) return; fin = true;
-        ov.classList.remove("full"); const r = host.getBoundingClientRect(); ov.style.cssText = `top:${r.top}px;left:${r.left}px;width:${r.width}px;height:${r.height}px`; ov.classList.add("out");
-        setTimeout(() => { ov.remove(); document.documentElement.classList.remove("cine-open"); done(); }, 650);
-      };
-      skip.onclick = () => { st -= Math.max(0, (S.total - 1.1) * 1000 - (performance.now() - st)); };
-      const onKey = e => { if (e.key === "Escape") skip.onclick(); };
-      document.addEventListener("keydown", onKey);
-      const loop = now => {
-        const T = (now - st) / 1000, dt = Math.min(.05, (now - last) / 1000); last = now;
-        placeCanvas(); g.setTransform(pr, 0, 0, pr, 0, 0);
-        S.draw(g, T, dt);
-        // khung chiếu
-        const lb = bell(T, 0, .9, S.total + .4) > 0 ? Math.min(1, T / .9) * (1 - seg(T, S.total - .8, S.total)) : 0;
-        top.style.transform = `scaleY(${lb})`; bot.style.transform = `scaleY(${lb})`;
-        // phụ đề
-        const cp = S.caption(T);
-        if (cp !== capShown) { capShown = cp; cap.classList.remove("show"); if (cp) { setTimeout(() => { cap.innerHTML = cp; cap.classList.add("show"); }, 180); } }
-        if (T >= S.total) { document.removeEventListener("keydown", onKey); end(); return; }
-        requestAnimationFrame(loop);
-      };
-      requestAnimationFrame(loop);
-    });
+  function saoBang(R, dt) {
+    bangT -= dt; if (bangT <= 0 && !bang) { const y = (Math.random() - .5) * 1.5 * hf, p = .35 + Math.random() * .4, a = Math.random() * TAU, r = (Math.random() < .5 ? -1 : 1); const p0 = V.mul(huong(y, p), 5000), v = [r * (1100 + 1400 * Math.random()), -(500 + 900 * Math.random()), 200]; const p2 = V.add(p0, v); bang = { t0: t, P: { p0, p1: V.mix(p0, p2, .5), p2, t0: 0, dur: .55 + Math.random() * .5, pow: .9 }, c: a < 2 ? [[1.4, 1.7, 1.6], [.35, 1.2, .75], [.6, .25, .7]] : [[1.7, 1.7, 1.8], [.5, .8, 1.4], [.4, .3, .8]], s: .5 + Math.random() * .6 }; }
+    if (bang) { const x = t - bang.t0, d = bang.P.dur; if (x > d + 1) { bang = null; bangT = 5 + Math.random() * 9; } else { const a = Math.sin(Math.PI * clamp(x / d, 0, 1)); R.duoi.push({ P: bang.P, T: x, dai: .55, w: 3, no: .6, xoay: 0, min: 1.7, c: bang.c, a: (.25 + a) * bang.s * (1 - ss(d, d + .7, x)), xa: true }); if (x < d) hat(R, V.norm(duong(bang.P, x)), 0, bang.c[0], a * .8 * bang.s, .12, 0, 0, 0); } }
   }
 
-  /* ----- thất bại: rơi, xuyên mây, va chạm, phát nổ ----- */
-  function failShot(job, FL, W, H) {
-    const w = job.w, p = posOf(w, FL), sx = p.x, sy = p.y - (FL.SH - FL.H);
-    const fx = { sparks: [], shower: [], embers: [], ash: [], puffs: [] };
-    const hitX = W * .3, hitY = FL.hz + H * .01;
-    const land = landLayer(W, H);
-    let boomed = false, fellSnd = false;
-    const tl = { focus: 1.3, descent: 4.3, dive: 5.7, fall: 6.3, hit: 6.3, total: 12.2 };
-    const quote = `“${escapeHtml(w.noiDung)}” chưa kịp thành hiện thực.<small>${escapeHtml(pick(api.roi))}</small>`;
+  /* ----- tua nhanh bầu trời: sao kéo thành vệt dài như ảnh phơi sáng ----- */
+  function tuaNhanh(R, x) { const k = ss(0, 1.6, x) * (1 - ss(7.2, 9.4, x)); R.lap = .60 * k * k; R.lapS = k; R.th += .92 * eIO(x / 6.4) - .92 * eIO((x - 6.6) / 3); R.gio[3] += .8 * k; R.ex *= 1 + .12 * k; }
+
+  /* ----- PHÓNG SAO: gom năng lượng, nổ bệ phóng, xé trời, cắm vào bầu trời ----- */
+  function phimPhong(w) {
+    const D = huongSao(w), gD = gocCua(D), nt = 1.75, dur = 2.25, ta = nt + dur, total = ta + 4.3, p0 = [.45 + gD[0] * 1.6, .25, -7.6], c = mauCua(w), bm = c === M_GAP ? DO : LAM;
+    const P = { p0, p1: V.add(p0, V.add(V.mul(D, 210), [0, 46, 0])), p2: V.mul(D, 3800), t0: nt, dur, pow: 2.25 }, sang = c === M_GAP ? [2.4, 1.05, .5] : [1.0, 1.55, 2.6];
     return {
-      total: tl.total,
-      caption: T => T > 9.6 ? quote : "",
-      draw(g, T, dt) {
-        g.clearRect(0, 0, W, H);
-        if (T < tl.focus) {
-          // 1. tập trung vào vì sao: phóng to, các vì sao khác mờ đi, sao chuyển đỏ
-          const k = easeIO(T / tl.focus);
-          drawGround(g, FL, T, { zoom: 1 + 1.3 * k, zx: sx, zy: sy, starA: 1 - .5 * k, cloudA: 1 - .3 * k }, [{ x: sx + Math.sin(T * 40) * k * 1.5, y: sy, r: 2.6 + 1.6 * k, c: k > .4 ? "red" : "cyan", a: 1 }]);
-          vignette(g, W, H, .35 + .4 * k);
-          if (!fellSnd && T > .9) { fellSnd = true; sfx("fall"); }
-          if (T > tl.focus - .25) { g.fillStyle = `rgba(225,235,255,${(T - tl.focus + .25) / .25})`; g.fillRect(0, 0, W, H); }
-        } else if (T < tl.dive) {
-          // 2. máy quay bám theo vì sao rơi qua mưa sao băng, chân trời hoàng hôn và biển mây hiện dần
-          const k = (T - tl.focus) / (tl.dive - tl.focus), k1 = clamp(k / .72, 0, 1);
-          const hY = lerp(H * 1.4, H * .58, ease(k1)) + (k > .72 ? -H * .9 * easeIn((k - .72) / .28) : 0);
-          duskSky(g, W, H, hY, T, FL);
-          // mưa sao băng chéo
-          const dir = 1.2;
-          if (Math.random() < dt * 22) fx.shower.push({ x: Math.random() * W * 1.2 - W * .1, y: -40 - Math.random() * H * .3, sp: 1100 + Math.random() * 900, len: 120 + Math.random() * 340, w: .8 + Math.random() * 1.3, t: 0 });
-          for (const m of fx.shower) { m.t += dt; m.x += Math.cos(dir) * m.sp * dt; m.y += Math.sin(dir) * m.sp * dt; streak(g, m.x, m.y, Math.cos(dir), Math.sin(dir), m.len, m.w, "215,232,255", .85); }
-          fx.shower = fx.shower.filter(m => m.y < H + 400);
-          seaOfClouds(g, W, H, hY, T, k);
-          // vì sao rơi: đuôi dài, toé tia lửa, vỡ thêm mảnh nhỏ
-          const P = { x: W * lerp(.36, .54, ease(k)), y: H * lerp(.16, .5, ease(k)) };
-          const tail = H * 1.15, d = { x: -Math.cos(dir), y: -Math.sin(dir) };
-          const pts = Array.from({ length: 24 }, (_, i) => [P.x + d.x * tail * i / 23, P.y + d.y * tail * i / 23 + Math.sin(i * .7 + T * 6) * i * .15]);
-          cometTrail(g, pts, 7, COMET_BAD, 1);
-          for (let j = 0; j < 2; j++) { const off = (j ? 1 : -1) * (12 + 30 * k); const q = pts.map(([x, y], i) => [x + off * (1 - i / 24) + j * 6, y + 8 * j]).slice(0, 14); if (k > .25) cometTrail(g, q, 2.2, COMET_BAD, .7); }
-          if (Math.random() < dt * 60) fx.sparks.push({ x: P.x, y: P.y, vx: (Math.random() - .3) * 160 - Math.cos(dir) * 120, vy: (Math.random() - .7) * 160 - Math.sin(dir) * 160, t: 0, life: .5 + Math.random() * .6 });
-          particles(g, fx.sparks, dt, "orange", 3.2, 0);
-          sparkle(g, P.x, P.y, 4.5, "warm", 1); bloom(g, P.x, P.y, 90, "orange", .55);
-          flare(g, P.x, P.y, W * .22, bell(k, .55, .74, .95) * 1.1);
-          vignette(g, W, H, .45);
-          if (k < .08) { g.fillStyle = `rgba(225,235,255,${1 - k / .08})`; g.fillRect(0, 0, W, H); }
-          if (k > .86) { g.fillStyle = `rgba(235,240,255,${easeIn((k - .86) / .14) * .9})`; g.fillRect(0, 0, W, H); }
-        } else if (T < tl.fall) {
-          // 3. xuyên qua mây: mây lao vụt lên, mở ra mặt đất về đêm
-          const k = (T - tl.dive) / (tl.fall - tl.dive);
-          g.drawImage(land, 0, 0, W, H);
-          const P = { x: W * lerp(.42, .55, ease(k)), y: H * lerp(.12, .62, easeIn(k * .9)) };
-          const pts = Array.from({ length: 18 }, (_, i) => [P.x - i * W * .02, P.y - i * H * .045]);
-          cometTrail(g, pts, 6 * (1 - k * .4), COMET_BAD, 1); sparkle(g, P.x, P.y, 4 * (1 - k * .3), "warm", 1); bloom(g, P.x, P.y, 120, "orange", .5 + k * .3);
-          for (let i = 0; i < 7; i++) { const spr = CLOUD.deep[i % 7], s = (1.6 + i * .45) * (1 + k * 2.2), ww = W * s * .7, hh = ww * spr.height / spr.width; g.globalAlpha = clamp(1.2 - k * 1.4 - i * .05, 0, 1); g.drawImage(spr, W * ((i * .37) % 1.2 - .25) - ww * .3, H * (1.1 - i * .12) - k * H * (1.6 + i * .2) - hh / 2, ww, hh); }
-          g.globalAlpha = 1;
-          g.fillStyle = `rgba(235,240,255,${clamp(.9 - k * 1.6, 0, 1)})`; g.fillRect(0, 0, W, H);
-          vignette(g, W, H, .5);
-          if (k > .8) { g.fillStyle = `rgba(255,240,220,${(k - .8) / .2})`; g.fillRect(0, 0, W, H); }
-        } else {
-          // 4. về lại đồi cỏ: va chạm sau dãy núi, cầu lửa, sóng xung kích, cỏ cháy, đom đóm tắt
-          const k = T - tl.hit;
-          if (!boomed) { boomed = true; sfx("boom"); }
-          const blast = clamp(k / 1.4, 0, 1), wave = k * W * .6, hitHill = clamp((wave - W * .45) / (W * .25), 0, 1);
-          const smoke = seg(k, .3, 4), red = clamp(k / 1.2, 0, 1) * (1 - seg(k, 4.5, 6) * .5);
-          if (Math.random() < dt * 40 * (1 - seg(k, 3, 5))) fx.embers.push({ x: W * (.35 + Math.random() * .65), y: H * (.85 + Math.random() * .15), vx: (Math.random() - .2) * 60, vy: -40 - Math.random() * 120, t: 0, life: 1.5 + Math.random() * 2 });
-          if (k > 2.5 && Math.random() < dt * 30) fx.ash.push({ x: Math.random() * W, y: -10, vx: 10 + Math.random() * 20, vy: 20 + Math.random() * 40, t: 0, life: 6 });
-          if (k > .2 && fx.puffs.length < 70 && Math.random() < dt * 40) { const up = Math.random(); fx.puffs.push({ x: hitX + (Math.random() - .5) * W * .06 * (1 + up), y: hitY - up * H * .05, vy: -(30 + Math.random() * 70), vx: (Math.random() - .5) * 26, r: H * (.05 + Math.random() * .07), t: 0 }); }
-          const S0 = Math.min(H, W * 1.1), capY = hitY - S0 * .42 * ease(k / 2.6), stemH = hitY - capY, capR = Math.min(W * .14, S0 * .2) * ease((k - .4) / 2.6);
-          if (k < .1 && !fx.chunks) fx.chunks = Array.from({ length: 26 }, () => { const a = Math.PI * (1.05 + Math.random() * .9); return { x: hitX, y: hitY, vx: Math.cos(a) * (150 + Math.random() * 380), vy: Math.sin(a) * (220 + Math.random() * 380), t: 0, life: 1.6 + Math.random() * 1.2, pts: [] }; });
-          drawGround(g, FL, T, {
-            shake: Math.max(0, 18 * (1 - k / 2.2)), starA: Math.max(.08, 1 - red), cloudA: 1 - clamp(k / .9, 0, 1) * .85, cloudKind: "night", life: 1 - hitHill,
-            burn: hitHill, wind: hitHill * (1.1 - .6 * seg(k, 1.6, 3.5)) + Math.sin(k * 9) * .08 * hitHill, glow: red,
-            tint: `rgba(${lerp(180, 60, smoke) | 0},${lerp(60, 40, smoke) | 0},${lerp(30, 40, smoke) | 0},${.38 * red})`,
-            under: gg => {
-              // cầu lửa: lõi trắng vàng, viền cam, toả sáng ra bầu trời
-              const R = W * .3 * ease(blast), fade = 1 - seg(k, 1.4, 3.6);
-              if (R > 1) {
-                gg.save(); gg.globalCompositeOperation = "lighter"; bloom(gg, hitX, hitY - R * .2, R * 3.2, "orange", .7 * fade); gg.restore();
-                const fb = gg.createRadialGradient(hitX, hitY, 0, hitX, hitY, R);
-                fb.addColorStop(0, `rgba(255,252,235,${fade})`); fb.addColorStop(.35, `rgba(255,226,140,${fade})`); fb.addColorStop(.7, `rgba(255,120,40,${.95 * fade})`); fb.addColorStop(1, `rgba(200,50,20,0)`);
-                gg.fillStyle = fb; gg.beginPath(); gg.ellipse(hitX, hitY, R, R * .92, 0, Math.PI, TAU); gg.fill();
-              }
-              // cột khói hình nấm: thân và mũ, mặt dưới hắt lửa cam
-              if (k > .25) {
-                const puff = (x, y, r, lit) => { gg.globalAlpha = .92; gg.drawImage(GLOW.smoke, x - r, y - r, r * 2, r * 2); if (lit > 0) { gg.globalCompositeOperation = "lighter"; gg.globalAlpha = lit; gg.drawImage(GLOW.orange, x - r * .8, y - r * .5, r * 1.6, r * 1.6); gg.globalCompositeOperation = "source-over"; } };
-                const n = 26;
-                for (let i = 0; i < n; i++) { const u = i / (n - 1), y = hitY - stemH * u, r = S0 * (.07 + .02 * Math.sin(i * 2.3)) * (1 + u * .5); puff(hitX + Math.sin(i * 1.7 + k * 1.3) * W * .014, y, r, (1 - u) * .6 * (1 - seg(k, 3, 6))); }
-                for (let ring = 0; ring < 2; ring++) for (let i = 0; i < 26; i++) { const a = i / 26 * TAU + ring * .12, wob = 1 + .14 * Math.sin(i * 3.1 + k + ring); puff(hitX + Math.cos(a) * capR * wob * (1 - ring * .35), capY + Math.sin(a) * capR * .3 - S0 * .02 - ring * S0 * .05, S0 * .09 * (1 + k * .06), Math.max(0, Math.sin(a)) * .55 * (1 - seg(k, 2.5, 6))); }
-                puff(hitX, capY - S0 * .07, S0 * .12, .3 * (1 - seg(k, 2.5, 6)));
-                gg.globalAlpha = 1;
-              }
-              // vòng xung kích trên bầu trời
-              if (k < 2.4) { gg.save(); gg.globalCompositeOperation = "lighter"; gg.strokeStyle = `rgba(255,235,200,${.7 * (1 - k / 2.4)})`; gg.lineWidth = 3; gg.beginPath(); gg.ellipse(hitX, hitY, wave * .95, wave * .6, 0, Math.PI, TAU); gg.stroke(); gg.restore(); }
-            },
-            over: gg => {
-              // bức tường bụi và sóng xung kích quét trên mặt đất
-              if (wave < W * 1.7) {
-                gg.save(); const dust = gg.createRadialGradient(hitX, hitY + H * .03, wave * .7, hitX, hitY + H * .03, wave); dust.addColorStop(0, "rgba(120,60,40,0)"); dust.addColorStop(.85, `rgba(160,80,50,${.5 * (1 - wave / (W * 1.7))})`); dust.addColorStop(1, "rgba(160,80,50,0)");
-                gg.fillStyle = dust; gg.beginPath(); gg.ellipse(hitX, hitY + H * .03, wave, wave * .12, 0, 0, TAU); gg.fill();
-                gg.globalCompositeOperation = "lighter"; gg.strokeStyle = `rgba(255,200,130,${.85 * (1 - wave / (W * 1.7))})`; gg.lineWidth = 4; gg.beginPath(); gg.ellipse(hitX, hitY + H * .03, wave, wave * .1, 0, 0, TAU); gg.stroke(); gg.restore();
-              }
-              // mảnh lửa văng ra
-              if (fx.chunks) for (const c of fx.chunks) { c.t += dt; c.vy += 260 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.pts.unshift([c.x, c.y]); if (c.pts.length > 10) c.pts.pop(); const a = 1 - c.t / c.life; if (a > 0) { cometTrail(gg, c.pts, 2.4, COMET_BAD, a); bloom(gg, c.x, c.y, 10, "orange", a); } }
-            }
-          }, null);
-          // vì sao lửa lao xuống trước khi chạm đất
-          if (T < tl.hit + .02) {}
-          particles(g, fx.embers, dt, "orange", 3, -10);
-          particles(g, fx.ash, dt, "ash", 2.2, 0);
-          // chớp trắng khi va chạm
-          const fl = 1 - seg(k, 0, .45); if (fl > 0) { g.fillStyle = `rgba(255,248,235,${fl})`; g.fillRect(0, 0, W, H); }
-          vignette(g, W, H, .4 + smoke * .3);
-          if (T > tl.total - 1) { g.fillStyle = `rgba(0,0,0,${seg(T, tl.total - 1, tl.total)})`; g.fillRect(0, 0, W, H); }
+      w, total, am: [[.1, "nap"], [nt, "phong"], [ta - .05, "shine"]], an: T => T < ta,
+      cap: T => T > .25 && T < nt + .1 ? `“${escapeHtml(w.noiDung)}”` : T > ta + .7 && T < total - .5 ? `Vì sao của bạn đã ở trên trời.<small>Nó sẽ sáng ở đó cho tới khi bạn làm được.</small>` : "",
+      ve(T, R) {
+        const n = R.n, x = T - nt, ch = seg(T, .12, nt), y = T - ta, pb = duong(P, T);
+        // máy quay: hạ thấp và lùi lại khi gom lực, giật mạnh rồi ngước đuổi theo
+        R.eye = [0, 1.3 - .38 * eIO(ch) + .5 * ss(0, 1.4, x), 1.6 * eIO(ch) + 1.6 * ss(0, .22, x) * Math.exp(-Math.max(x, 0) * 1.2)];
+        const g0 = gocCua(R.f), gA = gocCua(V.sub([p0[0], p0[1] + 1.15, p0[2]], R.eye)), gS = gocCua(V.sub(duong(P, T - .085), R.eye)), gC = [clamp(gD[0] * .55, -.5, .5), n.p + clamp(gD[1] - n.p, -.05, .5) * .25];
+        let ya, pi; const m1 = eIO(T / 1.15); ya = lerp(g0[0], gA[0], m1); pi = lerp(g0[1], gA[1], m1);
+        if (x > 0) { const k = ss(0, .30, x), pS = Math.min(gS[1], 1.22) - .05; ya = lerp(gA[0], gS[0], k); pi = lerp(gA[1], pS, k); }
+        if (y > .75) { const k = eIO((y - .75) / 2.3); ya = lerp(ya, gC[0], k); pi = lerp(pi, gC[1], k); }
+        const giat = .0022 * ch * ch * (x < 0 ? 1 : 0) + (x >= 0 ? .040 * Math.exp(-x * 2.4) + .004 * Math.exp(-Math.pow((x - 1.1) * 1.4, 2)) : 0) + (y >= 0 ? .010 * Math.exp(-y * 4) : 0);
+        R.f = huong(ya + rung(T, 0) * giat, pi + rung(T, 5) * giat); R.roll = rung(T, 9) * giat * .9 + .05 * ss(0, .5, x) * (1 - ss(.7, 2.2, x)) * Math.sign(gD[0] || 1);
+        const cu = ss(0, .20, x) * (1 - ss(.55, 2.3, x)); R.fov = n.fov * (lerp(1, .74, eIO(ch)) + (.26 * ss(0, .4, x)) + .36 * cu); R.fov = Math.min(R.fov, 100 * RAD);
+        // ánh sáng
+        const nhay = 1 + .22 * rung(T, 2);
+        if (x < 0) { den(R, 0, [p0[0], p0[1] + .5, p0[2]], sang, 2.6 * ch * ch * nhay); R.ex *= 1 - .12 * ch; }
+        else { den(R, 0, pb, sang, (30 * Math.exp(-x * .5) + 6) * nhay * (1 - ss(ta - nt, ta - nt + .8, x))); den(R, 1, [p0[0], 1.2, p0[2]], bm === LAM ? [1.1, 1.5, 2.3] : [2.4, 1.2, .6], 5 * Math.exp(-x * 2.6)); R.fl = 1.1 * Math.exp(-x * 15); R.flc = bm === LAM ? [.80, .92, 1.1] : [1.1, .9, .75]; R.ex *= 1 - .25 * ss(0, .1, x) * (1 - ss(.1, 1.2, x)); R.ca = .009 * Math.exp(-x * 4) + .003 * cu; }
+        const dS = V.sub(pb, R.eye), xa = V.len(dS);
+        if (x > 0 && y < .8) R.qu.push({ d: dS, k: 90, c: V.mul(sang, .16 * (1 - ss(0, .8, y)) * ss(0, .1, x)) });
+        // sao trời kéo vệt khi vì sao vụt qua
+        R.lap = .26 * ss(.35, 1.5, x) * (1 - ss(1.9, 4.6, x)); R.lapS = R.lap * 3.2; R.th += .34 * ss(.3, 2.3, x) - .34 * eIO((x - 2.2) / 3.2);
+        // cỏ rạp, sóng xung kích trên mặt đất và mặt hồ
+        R.tam = p0; const Rv = 34 * (1 - Math.exp(-Math.max(x, 0) * 1.5)); R.gio = [x > 0 ? 1.7 * Math.exp(-x * 1.15) : 0, Rv, .55 * ch * ch * (x < 0 ? 1 : 0), R.gio[3] + (x > 0 ? .9 * Math.exp(-x * .8) : .3 * ch)];
+        if (x > 0) { R.vong = [p0[0], p0[2], Rv, 1.5 * Math.exp(-x * 1.7)]; R.vongC = V.mul(sang, .55); }
+        // hạt hút vào lõi
+        if (T < nt + .1) { R.tia.push({ m: 2, P: { p0: [p0[0], p0[1] + .35, p0[2]], t0: 0, dur: nt + .15 }, T, n: 1300, min: .8, a: 2.4 * Math.max(.25, ch), c: [bm[0], bm[1]] }); }
+        const loi = x < 0 ? Math.pow(ch, 1.6) : 1, cs = clamp(10 / xa, .22, 1.5), dau = x < 0 ? [p0[0] + rung(T, 1) * .02 * ch, p0[1] + .35, p0[2]] : pb;
+        if (y < 0) { hat(R, dau, 1, bm[0], (x < 0 ? .85 * loi : 1.35) * nhay, x < 0 ? .18 + .55 * loi : cs, 0, T * 2, 1); hat(R, dau, 1, bm[1], x < 0 ? .5 * loi : .9, x < 0 ? .5 * loi : cs * 1.5, 3, 0, 1); hat(R, dau, 1, bm[0], x < 0 ? .35 * loi * loi : .8, x < 0 ? .7 * loi : Math.min(2.4, cs * 2.6), 2, 0, 1); }
+        if (x > 0) {
+          R.duoi.push({ P, T, dai: 2.6, w: .34, no: 2.3, xoay: .07, min: 3.6, c: bm, a: 1.25 * (1 - ss(ta - nt + .3, ta - nt + 2, x)) });
+          R.tia.push({ m: 0, P, T, n: 1500, min: 1.1, a: 2.6, c: [[2.2, 2.1, 2.0], bm === LAM ? [.4, .9, 1.9] : [1.9, .7, .2]] });
+          R.tia.push({ m: 7, P: { p0: [p0[0], p0[1] + .2, p0[2]], t0: nt, dur: 1 }, T, n: 800, min: 1.1, a: 2.8, c: [[2.3, 2.0, 1.5], [1.4, .62, .25]] });
+          R.khoi.push({ P, a: 1 });
+          // quả cầu xung kích và hai vòng hơi khi xé không khí
+          hat(R, [p0[0], p0[1] + .5, p0[2]], 1, bm[1], .85 * Math.exp(-x * 7.5), 2.3 * (1 - Math.exp(-x * 5)) + .05, 1, .022, 1);
+          for (const [a, s] of [[.42, 1], [.66, .8], [.98, .6]]) if (x > a) { const q = x - a, v = duong(P, nt + a); hat(R, v, 1, [.6, .8, 1.2], .42 * s * Math.exp(-q * 6), (.05 + .62 * (1 - Math.exp(-q * 4.4))) * s, 1, .06, 1); }
+        }
+        // chạm trời: chớp, hai vòng sáng, mảnh sao tung ra
+        if (y >= 0) {
+          R.fl += .55 * Math.exp(-y * 7); const v = 1 + 2.6 * Math.exp(-y * 3.4) - .5 * Math.exp(-y * 1.1) * Math.sin(y * 5);
+          hat(R, D, 0, c, 1.05 + 2.6 * Math.exp(-y * 2.6), .30 * v, 0, y * .5, 1); hat(R, D, 0, bm[0], 1.6 * Math.exp(-y * 1.9), 2.6 * Math.exp(-y * .7), 2, 0, 1);
+          hat(R, D, 0, bm[1], 1.2 * Math.exp(-y * 2.2), 1.7 * (1 - Math.exp(-y * 2.1)) + .02, 1, .028, 1); hat(R, D, 0, bm[2], 1.0 * Math.exp(-y * 1.6), 1.05 * (1 - Math.exp(-y * 1.5)) + .02, 1, .05, 1);
+          R.tia.push({ m: 1, P: { p0: P.p2, t0: ta, dur: 2.4 }, T, n: 420, min: 1.2, sp: 3000, k: 2, a: 2.6, c: [[2, 2, 2], bm[1]], xa: false }); R.qu.push({ d: D, k: 60, c: V.mul(sang, .30 * Math.exp(-y * 2)) });
         }
       }
     };
   }
 
-  /* ----- thành công: vụt lên, rời Trái Đất, ra khỏi Hệ Mặt Trời ----- */
-  function goodShot(job, FL, W, H) {
-    const w = job.w, p = posOf(w, FL), sx = p.x, sy = p.y - (FL.SH - FL.H);
-    const fx = { sparks: [], trail: [] };
-    const space = spaceLayer(W, H);
-    let launched = false;
-    const tl = { focus: 1.3, launch: 3.8, earth: 6.4, system: 9.6, total: 12.4 };
-    const quote = `Giấc mơ này sẽ đưa bạn đi thật xa, không chỉ ở nơi đây.<small>“${escapeHtml(w.noiDung)}” đã thành hiện thực. ${escapeHtml(pick(api.thanh))}</small>`;
-    const planets = [[.1, 2, "#b9b2a8"], [.15, 3, "#e9c37c"], [.21, 3.3, "#4fa3ff"], [.29, 2.6, "#e2643c"], [.43, 7, "#d9a36c"], [.58, 6, "#ead8a0", 1], [.72, 4.2, "#8fe3f0"], [.86, 4, "#4f7dff"]];
+  /* ----- SAO RƠI: chập chờn, lao xuống, vỡ thành nhiều mảnh, chạm đất sau dãy núi, tàn lửa bay ngược lên trời ----- */
+  function phimRoi(w) {
+    const D = huongSao(w), gD = gocCua(D), nt = 1.7, dur = 3.0, ta = nt + dur, total = ta + 7.6, yi = clamp(gD[0] > 0 ? gD[0] - .62 : gD[0] + .62, -.42, .42), I = V.mul(huong(yi, .012), 5200); I[1] = 130;
+    const s0 = V.mul(D, 5600), P = { p0: s0, p1: V.add(V.mix(s0, I, .5), [0, 420, 0]), p2: I, t0: nt, dur, pow: 1.55 }, loi = pick(api.roi);
     return {
-      total: tl.total,
-      caption: T => T > 9.2 ? quote : "",
-      draw(g, T, dt) {
-        g.clearRect(0, 0, W, H);
-        if (T < tl.launch) {
-          // 1. vì sao hoá vàng, vòng cầu vồng nở ra; 2. vụt lên như sao chổi, máy quay ngước theo
-          const k0 = easeIO(T / tl.focus), kL = seg(T, tl.focus, tl.launch);
-          const pan = H * 1.45 * easeIO(kL);
-          const zoom = 1 + .9 * k0 * (1 - easeIO(kL));
-          const head = { x: lerp(sx, W * .58, easeIO(kL)), y: lerp(sy, H * .3, easeIO(kL)) - H * .35 * Math.sin(kL * Math.PI) * .4 };
-          if (kL > 0 && !launched) { launched = true; sfx("whoosh"); sfx("shine"); }
-          drawGround(g, FL, T, { pan, zoom, zx: sx, zy: sy, starA: 1, cloudA: 1 - kL * .4 }, kL > 0 ? null : [{ x: sx, y: sy, r: 2.4 + 2.2 * k0, c: k0 > .3 ? "gold" : "cyan", a: 1 }]);
-          if (T < tl.focus) { flare(g, sx, sy, W * .12 * k0, k0); for (let i = 0; i < 2; i++) if (Math.random() < dt * 40) fx.sparks.push({ x: sx + (Math.random() - .5) * 30, y: sy + (Math.random() - .5) * 30, vx: (Math.random() - .5) * 90, vy: (Math.random() - .5) * 90, t: 0, life: .8 }); }
+      w, total, am: [[nt - .2, "fall"], [ta + .35, "boom"]], an: () => true,
+      cap: T => T > ta + 2.9 && T < total - .4 ? `“${escapeHtml(w.noiDung)}” chưa kịp thành hiện thực.<small>${escapeHtml(loi)}</small>` : "",
+      ve(T, R) {
+        const n = R.n, x = T - nt, y = T - ta, a0 = eIO(T / nt), g0 = gocCua(R.f), pb = duong(P, T);
+        let ya = lerp(g0[0], gD[0], a0), pi = lerp(g0[1], gD[1], a0); R.fov = n.fov * lerp(1, .50, a0);
+        if (x > 0) { const g = gocCua(duong(P, T - .14)), k = ss(0, .35, x), san = .02 + R.fov * .0; ya = lerp(gD[0], g[0], k); pi = lerp(gD[1], Math.max(g[1] - .03, .115), k); R.fov = n.fov * lerp(.50, .94, ss(0, 1.5, x)); }
+        if (y > 0) { const k = eIO((y - 1.8) / 4.6); ya = lerp(ya, yi * .4, k); pi = lerp(pi, n.p + .16, k); R.fov = n.fov * lerp(.98, 1, k); }
+        const tre = y - .32, giat = (x > 0 && y < 0 ? .0025 + .005 * ss(1.4, 3, x) : 0) + (tre > 0 ? .034 * Math.exp(-tre * 1.7) : 0); R.f = huong(ya + rung(T, 0) * giat, pi + rung(T, 4) * giat); R.roll = rung(T, 8) * giat + .05 * ss(0, 1, x) * (1 - ss(-.4, 1, y)) * -Math.sign(yi - gD[0] || 1);
+        R.saoA = 1 - .5 * ss(.1, .8, x) * (1 - ss(-.3, 2, y)); R.lap = .11 * ss(.1, 1.3, x) * (1 - ss(0, 2.6, y)); R.lapS = R.lap * 2; R.th += .22 * ss(0, 3, x) * (1 - eIO((y - .5) / 4)); R.mwM = 1 - .45 * ss(.4, 2, x) * (1 - ss(1.5, 5, y));
+        // các vì sao khác vẫn ở đó
+        const nhay = 1 + .3 * rung(T, 3);
+        if (x < 0) { const cc = V.mix(M_CHO, [1.9, .48, .22], ss(.35, 1.4, T)); hat(R, V.add(D, [rung(T, 1) * .0016 * a0, rung(T, 6) * .0016 * a0, 0]), 0, cc, (1.1 + .6 * a0) * (1 - .55 * ss(.55, 1.3, T) * (rung(T * .35, 2) > .1 ? 1 : 0)), .30 + .28 * a0, 0, T * .3, 1); if (T > nt - .16) R.fl = .35 * seg(T, nt - .16, nt); }
+        else if (y < 0) {
+          R.fl = .35 * Math.exp(-x * 7); const k = ss(0, 1.8, x), sz = lerp(.34, .62, k);
+          R.duoi.push({ P, T, dai: 1.5, w: 95, no: .9, xoay: .8, min: 5, c: DO, a: 2.6 }); R.duoi.push({ P, T, dai: 3.4, w: 80, no: 1.6, xoay: 2.4, min: 5, c: [[.0, .0, .0], [.35, .12, .06], [.30, .10, .09]], a: .8 });
+          R.tia.push({ m: 3, P, T, n: 150, min: 1.6, sp: 330, k: 20, a: 5, c: [[2.3, 2.0, 1.5], [2.0, .82, .25]] }); R.tia.push({ m: 0, P, T, n: 1500, min: 1.1, a: 2.0, c: [[2.2, 1.7, 1.1], [1.7, .5, .12]] });
+          hat(R, pb, 1, [2.3, 1.75, 1.1], 1.45 * nhay, sz, 0, 0, 2); hat(R, pb, 1, [1.8, .8, .3], .9, sz * 1.5, 3, 0, 2); hat(R, pb, 1, [2, 1.3, .7], .7, sz * 2, 2, 0, 2); hat(R, pb, 1, [.35, 1.1, .7], .30, sz * 1.1, 3, 0, 2);
+          den(R, 0, pb, [2.6, 1.35, .6], 15 * k * nhay); R.qu.push({ d: pb, k: 34, c: V.mul([1.5, .62, .24], .09 * k) }); R.ex *= 1 - .1 * k;
+        }
+        if (x > .2) R.tia.push({ m: 6, P: { p0: [I[0] * .4, 1500, -5200], p1: V.norm(V.sub(I, s0)), t0: 0, dur: 1 }, T, n: 70, min: 1.2, a: 1.5 * ss(.2, 1.4, x) * (1 - ss(-.2, 2.4, y)), c: [[1.7, 1.8, 2.1], [.7, .8, 1.5]], xa: true });
+        if (y >= 0) {
+          const c1 = Math.exp(-y * 3.2), c2 = Math.exp(-y * .75), dI = V.norm(I); R.fl = 1.0 * Math.exp(-y * 7.5); R.flc = [1.15, .92, .72]; R.ca = .010 * Math.exp(-Math.max(tre, 0) * 3) * (tre > 0 ? 1 : 0);
+          R.qu.push({ d: dI, k: 26, c: V.mul([2.4, 1.05, .40], .95 * c1 + .30 * c2) }); R.qu.push({ d: V.add(dI, [0, .06, 0]), k: 7, c: V.mul([1.6, .55, .22], .42 * c1 + .16 * c2) });
+          hat(R, dI, 0, [2.4, 1.5, .8], 2.4 * c1, 1.9, 3, 0, 0); hat(R, dI, 0, [2.2, 1.2, .6], 1.8 * c1 + .25 * c2, 2.6, 2, 0, 0); hat(R, dI, 0, [1.8, 1, .6], 1.0 * Math.exp(-y * 1.7), 1.9 * (1 - Math.exp(-y * 1.3)), 1, .035, 0);
+          den(R, 0, [I[0], 1500, I[2] + 900], [2.6, 1.2, .5], 34 * c1 + 7 * c2 * nhay); den(R, 1, [I[0] * .02, 9, -60], [2.4, 1.1, .5], 5 * c1);
+          R.tia.push({ m: 1, P: { p0: I, t0: ta, dur: 2.8 }, T, n: 700, min: 1.4, sp: 1500, k: 5, a: 3.0, c: [[2.4, 1.9, 1.2], [2.0, .7, .2]], xa: true });
+          // tàn lửa bay ngược lên và hoà vào các vì sao
+          R.tia.push({ m: 4, P: { p0: [I[0] * .010, -.6, -24], t0: ta + .7, dur: 1 }, T, n: 480, min: 1.3, sp: 16, k: .030, a: 2.0 * (1 - ss(5.6, 7.4, y)), c: [[2.4, 1.6, .8], [1.8, .55, .15]] });
+          if (tre > 0) { R.gio[3] += 1.6 * Math.exp(-tre * .9); R.vong = [I[0] * .05, -190, 170 * (1 - Math.exp(-tre * .9)), 1.1 * Math.exp(-tre * .8)]; R.vongC = [.9, .4, .16]; }
+        }
+      }
+    };
+  }
+
+  /* ----- THÀNH CÔNG: sao rực vàng, rời Trái Đất từ Việt Nam, qua Mặt Trăng, xuyên vành Sao Thổ, trở lại thành sao vàng ----- */
+  function phimThanh(w) {
+    const D = huongSao(w), gD = gocCua(D), a1 = 1.7, a2 = 3.7, b2 = 7.9, c2 = 10.6, d2 = 13.3, total = 18.6, loi = pick(api.thanh);
+    const vt = (la, lo, r) => { la *= RAD; lo *= RAD; return [Math.cos(la) * Math.cos(lo) * r, Math.sin(la) * r, -Math.cos(la) * Math.sin(lo) * r]; };
+    const VN = vt(16, 107.5, 6.38), PB = { p0: VN, p1: V.add(vt(17, 108, 8.6), [0, .1, 0]), p2: vt(30, 134, 25), t0: a2 - .2, dur: 4.5, pow: 2.1 };
+    const PC = { p0: [-9, -2.4, 7.5], p1: [-1.6, 1.0, 3.1], p2: [16, 6, -26], t0: b2 - .35, dur: 3.1, pow: 1.35 }, PD = { p0: [3.2, 1.9, 5.6], p1: [.9, .55, 1.5], p2: [-13, 3.4, -22], t0: c2 - .3, dur: 3.1, pow: 1.35 };
+    const PA = { p0: V.mul(D, 3600), p1: V.add(V.mul(D, 5200), [0, 600, 0]), p2: V.add(V.mul(D, 15000), [0, 4000, 0]), t0: a1, dur: 2.0, pow: 2.4 };
+    const sao = (R, p, s, a) => { hat(R, p, 1, [2.2, 1.7, .95], a, s, 0, R.T * .8, 1); hat(R, p, 1, VANG[1], a * .7, s * 1.5, 3, 0, 1); hat(R, p, 1, [2, 1.5, .8], a * .55, s * 2.1, 2, 0, 1); };
+    return {
+      w, total, am: [[.1, "shine"], [a1 - .1, "phong"], [a2, "whoosh"], [b2 - .2, "whoosh"], [c2 - .2, "whoosh"], [d2 + .55, "shine"]], an: T => T < d2 + .6, truoc: taiHTinh,
+      cap: T => T > .3 && T < a1 ? `“${escapeHtml(w.noiDung)}”` : T > d2 + 1.5 && T < total - .4 ? `Bạn đã làm được: “${escapeHtml(w.noiDung)}”<small>${escapeHtml(loi)}</small>` : "",
+      ve(T, R) {
+        const n = R.n, cat = [a2, b2, c2, d2]; let loe = 0; for (const c of cat) loe += .95 * Math.exp(-Math.abs(T - c) * (T < c ? 9 : 5)); R.fl = loe; R.flc = [1.05, .95, .80];
+        if (T < a2) {
+          const k = eIO(T / 1.4), x = T - a1, g0 = gocCua(R.f), pb = duong(PA, T); R.f = huong(lerp(g0[0], gD[0], k) + rung(T, 0) * .006 * ss(0, .3, x), lerp(g0[1], gD[1], k) + rung(T, 3) * .006 * ss(0, .3, x)); R.fov = n.fov * (lerp(1, .52, k) + .75 * ss(0, 1.5, x));
+          const v = .30 + .55 * k + .12 * Math.sin(T * 9) * k; R.ex *= 1 - .1 * k;
+          if (x < 0) { hat(R, D, 0, V.mix(mauCua({ tt: "cho", han: w.han }), M_THANH, k), 1.1 + 1.2 * k, v, 0, T * .7, 1); hat(R, D, 0, VANG[1], .8 * k, v * 2.2, 3, 0, 1); hat(R, D, 0, VANG[0], .6 * k, v * 2.4, 2, 0, 1); for (const q of [.35, 1.05]) if (T > q) { const u = T - q; hat(R, D, 0, M_THANH, .5 * Math.exp(-u * 3.4), 1.5 * (1 - Math.exp(-u * 2.2)), 1, .025, 1); } }
           else {
-            // đuôi sao chổi giữ trong toạ độ trời nên trôi xuống khi máy quay ngước lên
-            const dPan = pan - (fx.lastPan || pan); fx.lastPan = pan;
-            fx.trail.forEach(pt => { pt[1] += dPan * .5; }); fx.trail.unshift([head.x, head.y]); if (fx.trail.length > 46) fx.trail.pop();
-            cometTrail(g, fx.trail, 9, COMET_GOOD, 1);
-            sparkle(g, head.x, head.y, 5, "white", 1); bloom(g, head.x, head.y, 110, "cyan", .6);
-            if (Math.random() < dt * 50) fx.sparks.push({ x: head.x, y: head.y, vx: (Math.random() - .5) * 120, vy: 60 + Math.random() * 120, t: 0, life: 1 });
+            // máy quay bay lên theo, xuyên qua mây
+            const cao = 5200 * Math.pow(seg(T, a1, a2), 2.6); R.eye = V.add(R.eye, V.mul(V.norm(V.add(D, [0, .35, 0])), cao)); R.may = 1.25 * Math.exp(-Math.pow((T - a2 + .62) * 3.2, 2)); R.lap = .10 * ss(.2, 1.4, x); R.ca = .005 * ss(.4, 1.8, x);
+            R.duoi.push({ P: PA, T, dai: 1.6, w: 26, no: 1.5, xoay: 8, min: 3.2, c: VANG, a: 1.4 }); sao(R, pb, .75, 1.3); R.tia.push({ m: 5, P: { p0: [1.7, 0, 0], t0: 0, dur: 1 }, T, n: 420, min: 1.1, sp: 700, k: 90, a: 1.7 * ss(.3, 1.6, x), c: [[1.9, 1.8, 1.6], [1.2, .8, .5]] }); R.fl += 1.0 * Math.exp(-x * 8); den(R, 0, pb, [2.2, 1.5, .7], 12);
           }
-          particles(g, fx.sparks, dt, "gold", 3, 0);
-          vignette(g, W, H, .3);
-          if (kL > .85) { g.fillStyle = `rgba(230,240,255,${easeIn((kL - .85) / .15) * .85})`; g.fillRect(0, 0, W, H); }
-        } else if (T < tl.earth) {
-          // 3. rời Trái Đất, lướt qua Mặt Trăng
-          const k = seg(T, tl.launch, tl.earth);
-          g.drawImage(space, 0, 0, W, H);
-          sunGlow(g, -W * .05, H * .08, W * .6, 1);
-          const R = Math.max(W, H) * lerp(1.25, .9, ease(k)), ey = H + R * lerp(.62, .82, ease(k));
-          earth(g, W * .5, ey, R, T);
-          const mk2 = ease(k), MM = Math.min(W, H); moon(g, lerp(W * 1.05, W * .62, mk2) + Math.sin(k * 3) * 6, lerp(H * .28, H * .44, mk2), lerp(MM * .08, MM * .17, mk2));
-          const head = { x: lerp(W * .5, W * .82, ease(k)), y: lerp(H * .7, H * .12, ease(k)) };
-          fx.trail.unshift([head.x, head.y]); if (fx.trail.length > 40) fx.trail.pop();
-          for (const pt of fx.trail) { pt[1] += 80 * dt; }
-          cometTrail(g, fx.trail, lerp(8, 5, k), COMET_GOOD, 1);
-          sparkle(g, head.x, head.y, lerp(4.5, 3, k), "white", 1); bloom(g, head.x, head.y, 90, "cyan", .55);
-          vignette(g, W, H, .3);
-          if (k < .2) { g.fillStyle = `rgba(230,240,255,${.85 * (1 - k / .2)})`; g.fillRect(0, 0, W, H); }
-          if (k > .85) { g.fillStyle = `rgba(0,0,0,${(k - .85) / .15})`; g.fillRect(0, 0, W, H); }
-        } else {
-          // 4. toàn cảnh Hệ Mặt Trời thu nhỏ dần; vì sao bay xa vượt quỹ đạo ngoài cùng, nhỏ dần rồi lấp lánh tắt
-          const k = seg(T, tl.earth, tl.system), kf = seg(T, tl.system, tl.total);
-          g.drawImage(space, 0, 0, W, H);
-          const Z = lerp(1.5, .62, easeIO(k)) * Math.min(W, H * 1.6), cx = W * lerp(.42, .5, k), cy = H * .56, tilt = -.16;
-          sunGlow(g, cx, cy, Z * .18, 1); bloom(g, cx, cy, Z * .05, "white", 1);
-          g.save(); g.translate(cx, cy); g.rotate(tilt);
-          for (const [rr, sz, col, ring] of planets) {
-            const rx = rr * Z * .62, ry = rx * .34, ang = T * (.5 / Math.sqrt(rr * 10)) + rr * 20;
-            g.strokeStyle = "rgba(170,190,255,.16)"; g.lineWidth = 1; g.beginPath(); g.ellipse(0, 0, rx, ry, 0, 0, TAU); g.stroke();
-            const px = Math.cos(ang) * rx, py = Math.sin(ang) * ry, s = sz * Math.max(.45, Z / 900);
-            g.fillStyle = col; g.beginPath(); g.arc(px, py, s, 0, TAU); g.fill();
-            if (ring) { g.strokeStyle = "rgba(240,225,180,.7)"; g.lineWidth = Math.max(1, s * .3); g.beginPath(); g.ellipse(px, py, s * 2.2, s * .7, -.3, 0, TAU); g.stroke(); }
+          return;
+        }
+        if (T < d2) {
+          R.vu = true; R.vi = .42; R.sk = [0, 0, 0]; R.roll = 0; R.saoA = .8; R.th = LST; R.ex = 1.25;
+          if (T < b2) {
+            const x = T - a2, k = eIO(x / 4.5), pb = duong(PB, T), C = vt(lerp(-4, 0, k), lerp(98, 100, k), 6.371 + lerp(2.6, 9.5, k)), nh = V.mix(vt(17, 109, 6.5), V.mix(vt(26, 128, 9.0), pb, .16), eIO((x - .5) / 3.4));
+            R.eye = C; R.up = V.norm(V.add(V.norm(C), [-.12, .25, 0])); R.f = V.norm(V.sub(nh, C)); R.fov = lerp(50, 58, k) * RAD * (W < H ? 1.25 : 1);
+            R.htinh = { k: 0, sun: vt(lerp(12, 10, k), lerp(207, 190, k), 1) }; den(R, 0, pb, [2.2, 1.45, .65], 1.6 * (1 - ss(1.4, 3, x)));
+            R.duoi.push({ P: PB, T, dai: 4.8, w: .020, no: .35, xoay: .002, min: 2.4, c: VANG, a: 1.3 }); R.tia.push({ m: 1, P: { p0: VN, t0: a2 + .02, dur: 1.4 }, T, n: 260, min: 1.0, sp: .9, k: .003, a: 1.8, c: [VANG[0], VANG[1]] });
+            sao(R, pb, clamp(2.2 / V.len(V.sub(pb, C)), .16, .9), 1.15);
+          } else if (T < c2) {
+            const x = T - b2, k = x / (c2 - b2), pb = duong(PC, T), C = [lerp(-3.4, -2.2, k), lerp(-.35, .15, k), lerp(3.4, 3.0, k)]; R.eye = C; R.f = V.norm(V.sub(V.mix([-.35, .05, 0], pb, .16 * ss(.35, 1, k)), C)); R.roll = lerp(-.10, .04, k); R.fov = 50 * RAD * (W < H ? 1.35 : 1);
+            R.htinh = { k: 1, sun: [-.75, .42, -.18] }; den(R, 0, pb, [2.3, 1.5, .65], 4.2); R.duoi.push({ P: PC, T, dai: 1.7, w: .045, no: .7, xoay: .035, min: 2.4, c: VANG, a: 1.35 }); R.tia.push({ m: 0, P: PC, T, n: 1100, min: 1.0, sp: .09, a: 1.8, c: [VANG[0], VANG[1]] }); sao(R, pb, clamp(1.6 / V.len(V.sub(pb, C)), .14, 1.3), 1.25); R.ca = .0015;
+          } else {
+            const x = T - c2, k = x / (d2 - c2), pb = duong(PD, T), C = [lerp(2.7, 1.7, k), lerp(.62, .95, k), lerp(3.3, 2.7, k)]; R.eye = C; R.f = V.norm(V.sub(V.mix([.1, .06, 0], pb, .14 * ss(.35, 1, k)), C)); R.roll = lerp(.16, .02, k); R.fov = 48 * RAD * (W < H ? 1.4 : 1);
+            R.htinh = { k: 2, sun: [.72, .46, .30] }; den(R, 0, pb, [2.3, 1.5, .65], 2.2); R.duoi.push({ P: PD, T, dai: 1.7, w: .032, no: .6, xoay: .02, min: 2.4, c: VANG, a: 1.35 }); R.tia.push({ m: 0, P: PD, T, n: 1100, min: 1.0, sp: .06, a: 1.8, c: [VANG[0], VANG[1]] }); sao(R, pb, clamp(1.1 / V.len(V.sub(pb, C)), .14, 1.2), 1.25); R.ca = .0015;
+            const u = T - (d2 - 1.1); if (u > 0) R.tia.push({ m: 5, P: { p0: [2.2, 0, 0], t0: 0, dur: 1 }, T, n: 700, min: 1.2, sp: 60, k: 9, a: 2.2 * ss(0, .9, u), c: [[2, 1.9, 1.8], [.8, .9, 1.7]] });
           }
-          // đường bay của vì sao: từ quỹ đạo Trái Đất xoắn ra ngoài
-          const path = u => { const rr = lerp(.21, 1.35, easeIn(u) * .7 + u * .3), a = -1.1 + u * 1.9; return [Math.cos(a) * rr * Z * .62, Math.sin(a) * rr * Z * .62 * .34 - u * u * Z * .25]; };
-          const u = clamp(k * 1.05 + kf * .3, 0, 1.3);
-          const pts = Array.from({ length: 40 }, (_, i) => path(Math.max(0, u - i * .012)));
-          const fade = 1 - seg(kf, .55, 1), size = lerp(4.5, .9, clamp(u, 0, 1));
-          cometTrail(g, pts, size * 1.8, COMET_GOOD, fade);
-          const [hx, hy] = pts[0];
-          sparkle(g, hx, hy, size, "white", fade * (.75 + .25 * Math.sin(T * 12)));
-          const outR = .86 * Z * .62; if (Math.hypot(hx, hy / .34) > outR) { fx.cross = fx.cross || T; const q = T - fx.cross; g.strokeStyle = `rgba(150,220,255,${clamp(.6 - q * .3, 0, .6)})`; g.lineWidth = 2; g.beginPath(); g.ellipse(0, 0, outR * (1 + q * .25), outR * .34 * (1 + q * .25), 0, 0, TAU); g.stroke(); }
-          g.restore();
-          if (kf > .5) { const tw = Math.sin((kf - .5) * Math.PI * 2); const gx = cx + Math.cos(tilt) * hx - Math.sin(tilt) * hy, gy = cy + Math.sin(tilt) * hx + Math.cos(tilt) * hy; sparkle(g, gx, gy, 2.6 * Math.max(0, tw), "cyan", Math.max(0, tw)); }
-          vignette(g, W, H, .35);
-          if (k < .12) { g.fillStyle = `rgba(0,0,0,${1 - k / .12})`; g.fillRect(0, 0, W, H); }
-          if (T > tl.total - 1) { g.fillStyle = `rgba(0,0,0,${seg(T, tl.total - 1, tl.total)})`; g.fillRect(0, 0, W, H); }
+          return;
+        }
+        // về lại mặt đất: bầu trời quay chậm dần, vì sao cắm vào chỗ cũ, giờ màu vàng
+        const x = T - d2, y = x - .6, k = eIO((x - 1.6) / 3.2), g = [clamp(gD[0] * .5, -.5, .5), n.p + .02]; R.f = huong(lerp(gD[0], g[0], k), lerp(gD[1] - .02, g[1], k)); R.fov = n.fov * lerp(.92, 1, k); R.lap = .55 * (1 - ss(.2, 3.4, x)); R.lapS = R.lap * 1.4; R.th += -.6 * (1 - eOut(x / 3.6));
+        if (y < 0) { const p = V.mul(V.add(D, V.mul([-.5, .55, .2], 1 - eOut(x / .6))), 3800); hat(R, p, 1, VANG[0], 1.2, .5, 0, 0, 1); hat(R, p, 1, VANG[0], .8, 2.2, 2, 0, 1); }
+        else {
+          R.fl += .85 * Math.exp(-y * 6); const v = 1 + 3.2 * Math.exp(-y * 2.6); hat(R, D, 0, M_THANH, 1 + 3 * Math.exp(-y * 1.8), .27 * v, 0, y * .4, 1); hat(R, D, 0, VANG[0], 1.2 * Math.exp(-y * 1.9), 2.4 * Math.exp(-y * .6), 2, 0, 1);
+          for (const [q, s] of [[0, 1], [.18, .8], [.42, .6]]) if (y > q) { const u = y - q; hat(R, D, 0, VANG[1], 1.1 * s * Math.exp(-u * 2.8), 2.3 * s * (1 - Math.exp(-u * 1.7)) + .02, 1, .03, 1); }
+          R.tia.push({ m: 1, P: { p0: V.mul(D, 3800), t0: d2 + .6, dur: 3.4 }, T, n: 900, min: 1.3, sp: 3400, k: 3, a: 2.8, c: [[2.3, 2, 1.4], [1.8, .85, .22]] }); den(R, 0, V.mul(D, 260), [2.2, 1.5, .7], 5 * Math.exp(-y * .8) + .5); R.qu.push({ d: D, k: 40, c: V.mul([1.6, .95, .4], .42 * Math.exp(-y * 1.1) + .015) });
         }
       }
     };
   }
 
-  /* ----- các cảnh phụ dùng trong đoạn phim ----- */
-  function duskSky(g, W, H, hY, T, LL) {
-    const gr = g.createLinearGradient(0, hY - H * 1.2, 0, hY);
-    gr.addColorStop(0, "#071233"); gr.addColorStop(.55, "#1b3b8c"); gr.addColorStop(.86, "#5b6fbe"); gr.addColorStop(.95, "#d995a6"); gr.addColorStop(1, "#ffc98a");
-    g.fillStyle = "#071233"; g.fillRect(0, 0, W, H); g.fillStyle = gr; g.fillRect(0, hY - H * 1.2, W, H * 1.2 + 2);
-    const oy = (T * 60) % H; g.drawImage(LL.tile, 0, -oy); g.drawImage(LL.tile, 0, H - oy);
-    const band = g.createLinearGradient(0, hY - H * .1, 0, hY + H * .04); band.addColorStop(0, "rgba(255,170,120,0)"); band.addColorStop(.7, "rgba(255,190,130,.75)"); band.addColorStop(1, "rgba(255,240,200,.95)");
-    g.fillStyle = band; g.fillRect(0, hY - H * .1, W, H * .14);
-  }
-  function seaOfClouds(g, W, H, hY, T, k) {
-    if (hY > H + 10) return;
-    const gr = g.createLinearGradient(0, hY, 0, H * 1.3); gr.addColorStop(0, "#f1c2a6"); gr.addColorStop(.18, "#9a8cc0"); gr.addColorStop(1, "#30396f");
-    g.fillStyle = gr; g.fillRect(0, hY, W, H * 1.5);
-    for (let row = 0; row < 11; row++) {
-      const d = row / 10, y = hY + (H * 1.1) * Math.pow(d, 1.7) + 4, s = .1 + 1.6 * Math.pow(d, 1.5);
-      const spr0 = CLOUD.dusk, ww = W * .5 * s, step = ww * .5, rr = rng(row * 131 + 7);
-      const drift = (T * (5 + row * 5)) % step;
-      for (let i = -2; i < W / step + 2; i++) {
-        const j = rr(), sc = .75 + rr() * .6, spr = spr0[Math.floor(rr() * 7)], w2 = ww * sc, hh = w2 * spr.height / spr.width;
-        const xx = i * step + drift + (j - .5) * step * .8, yy = y + (rr() - .5) * hh * .25;
-        g.globalAlpha = .9 + rr() * .1; g.drawImage(spr, xx - w2 * .3, yy - hh * .55, w2, hh);
-      }
+  /* ----- khung hình ----- */
+  function khungHinh(dt) {
+    const asp = W / H, R = coSo(asp);
+    if (coMw) mwA = Math.min(1, mwA + dt * 1.1); R.mwA = mwA;
+    if (phim) { const T = phim.T; R.T = T; saoUoc(R, phim.an(T) ? phim.w.id : null, 1); if (!phim.an(T)) { R.hat = R.hat.filter(h => !(Math.abs(h[0] - phim.D[0]) < 1e-6 && Math.abs(h[1] - phim.D[1]) < 1e-6)); } phim.ve(T, R); }
+    else { if (lapse != null) { lapse += buoc; if (lapse > 9.6) { lapse = null; host.classList.remove("dang-tua"); } else tuaNhanh(R, lapse); } saoBang(R, dt); saoUoc(R, null, 1); }
+    if (!R.vu) for (let i = 0; i < 22; i++) {
+      const a = hashI(i, 1) * 2.2 - 1.1, d = 3.2 + 9 * hashI(i, 2), k = t * (.16 + .12 * hashI(i, 3)) + i * 7, x = Math.sin(a) * d + 1.3 * Math.sin(k * 1.3) + .5 * Math.sin(k * 3.1), z = -Math.cos(a) * d + 1.1 * Math.cos(k), y = .25 + .55 * hashI(i, 4) + .35 * Math.sin(k * 2.2), n = Math.pow(Math.max(0, Math.sin(t * (.7 + .5 * hashI(i, 5)) + i * 2.4)), 3) * (1 - .8 * (R.lapS || 0));
+      if (n > .02) hat(R, [x, y, z], 1, [1.05, 1.3, .42], 1.5 * n, .075 / Math.max(1.2, V.len(V.sub([x, y, z], R.eye))) * 2.6, 3, 0, 2);
     }
-    g.globalAlpha = 1;
-    const hz = g.createLinearGradient(0, hY - 4, 0, hY + H * .12); hz.addColorStop(0, "rgba(255,220,180,.85)"); hz.addColorStop(1, "rgba(255,190,170,0)"); g.fillStyle = hz; g.fillRect(0, hY - 4, W, H * .12);
+    if (phim) R.ex *= (1 - ss(phim.total - .5, phim.total - .04, phim.T));
+    if (R.vu) { R.hat = R.hat.filter(h => h[3] > .5 || h[12] === 1 && 0); R.noi = []; }
+    C0 = may.ve(R); return R;
   }
-  function landLayer(W, H) {
-    const c = mk(W, H), x = c.getContext("2d"), r = rng(31);
-    const gr = x.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, "#1c2d63"); gr.addColorStop(1, "#0b1436"); x.fillStyle = gr; x.fillRect(0, 0, W, H);
-    x.strokeStyle = "rgba(150,190,255,.45)"; x.lineWidth = 2; x.beginPath(); x.moveTo(-10, H * .3); x.bezierCurveTo(W * .3, H * .2, W * .2, H * .7, W * .6, H * .65); x.bezierCurveTo(W * .9, H * .6, W * .8, H * .95, W + 10, H); x.stroke();
-    x.globalCompositeOperation = "lighter";
-    for (let cl = 0; cl < 12; cl++) { const cx = r() * W, cy = H * (.25 + r() * .7), n = 30 + r() * 90; for (let i = 0; i < n; i++) { const a = r() * TAU, d = Math.pow(r(), 2) * W * .06; x.fillStyle = `rgba(255,${200 + r() * 40 | 0},${130 + r() * 60 | 0},${.4 + r() * .5})`; x.fillRect(cx + Math.cos(a) * d, cy + Math.sin(a) * d * .5, 1.4, 1.4); } }
-    x.globalCompositeOperation = "source-over";
-    for (let i = 0; i < 9; i++) { const spr = CLOUD.deep[i % 7], ww = W * (.3 + r() * .4), hh = ww * spr.height / spr.width; x.globalAlpha = .5; x.drawImage(spr, r() * W - ww / 2, r() * H - hh / 2, ww, hh); }
-    return c;
+  function veTinh() { if (!W && !doCo()) return; if (reduce || !running) khungHinh(1); }
+  function nhanSao() { // tên điều ước hiện khi rê hoặc chạm vào sao
+    if (hover && C0 && !phim) { const it = hostWs.find(x => x.w.id === hover.id); if (it) { const [X, Y, Z] = it.d, m = C0.R, w = m[3] * X + m[7] * Y + m[11] * Z, x = (m[0] * X + m[4] * Y + m[8] * Z) / w, y = (m[1] * X + m[5] * Y + m[9] * Z) / w; tip.textContent = hover.noiDung.length > 60 ? hover.noiDung.slice(0, 58) + "…" : hover.noiDung; tip.style.left = clamp((x * .5 + .5) * W, 90, W - 90) + "px"; tip.style.top = Math.max(44, (.5 - y * .5) * H - 16) + "px"; tip.classList.add("show"); return; } }
+    tip.classList.remove("show");
   }
-  function spaceLayer(W, H) {
-    const c = mk(W, H), x = c.getContext("2d"), r = rng(77);
-    const gr = x.createLinearGradient(0, 0, W, H); gr.addColorStop(0, "#03050f"); gr.addColorStop(.5, "#070c24"); gr.addColorStop(1, "#0b0920"); x.fillStyle = gr; x.fillRect(0, 0, W, H);
-    x.globalCompositeOperation = "lighter";
-    const M = Math.min(W, H);
-    for (let i = 0; i < 90; i++) { const t = r(), bx = W * t, by = H * (.2 + .5 * t) + (r() - .5) * M * .2, rr = M * (.06 + r() * .14), g2 = x.createRadialGradient(bx, by, 0, bx, by, rr), col = r() < .5 ? "150,120,255" : "110,170,255"; g2.addColorStop(0, `rgba(${col},.045)`); g2.addColorStop(1, `rgba(${col},0)`); x.fillStyle = g2; x.fillRect(bx - rr, by - rr, rr * 2, rr * 2); }
-    for (let i = 0; i < W * H / 260; i++) { x.fillStyle = `rgba(255,255,255,${.2 + r() * .7})`; const s = r() < .95 ? .7 : 1.6; x.fillRect(r() * W, r() * H, s, s); }
-    x.globalCompositeOperation = "source-over"; return c;
+  function vong(now) {
+    raf = 0; if (!running) return; if (!trongKhung && !ov && cho.length) choiTiep(); if (!trongKhung && !ov) { nghi = true; return; }
+    const yen = nhe && !phim && !keo && lapse == null && Math.abs(vYaw) < .02; if (yen && now - last < 23) { raf = requestAnimationFrame(vong); return; }
+    const that = (now - last) / 1000, dt = clamp(that, 0, .05); last = now; t += dt; mx += (tmx - mx) * Math.min(1, dt * 3); my += (tmy - my) * Math.min(1, dt * 3);
+    if (!keo) { yawU += vYaw * dt; vYaw *= Math.exp(-dt * 3); if (Math.abs(yawU) > .62) { yawU = clamp(yawU, -.62, .62); vYaw = 0; } }
+    if (!W && !doCo()) { raf = requestAnimationFrame(vong); return; }
+    buoc = Math.min(that, .25); if (phim && phim.san) phim.T += buoc; khungHinh(dt); nhanSao();
+    if (phim) theoPhim(); else if (cho.length) choiTiep();
+    // máy yếu: tự hạ độ phân giải, máy khoẻ giữ nguyên
+    if (that > .001 && that < 2) { if (that > (yen ? 1 / 24 : 1 / 34)) cham += that > 1 / 8 ? 9 : that > 1 / 16 ? 4 : that > 1 / 24 ? 2 : 1; else nhanh++; if (cham > 26) { cham = nhanh = 0; if (chat > .5) { chat = Math.max(.5, chat * .82); doCo(); } else may.bot(); } if (nhanh > 200) cham = nhanh = 0; }
+    raf = requestAnimationFrame(vong);
   }
-  function sunGlow(g, x, y, r, a) { bloom(g, x, y, r, "warm", a); bloom(g, x, y, r * .35, "white", a); }
-  function earth(g, cx, cy, R, T) {
-    g.save();
-    const at = g.createRadialGradient(cx, cy, R * .98, cx, cy, R * 1.08); at.addColorStop(0, "rgba(90,170,255,.9)"); at.addColorStop(.4, "rgba(70,140,255,.35)"); at.addColorStop(1, "rgba(40,80,255,0)");
-    g.fillStyle = at; g.beginPath(); g.arc(cx, cy, R * 1.08, 0, TAU); g.fill();
-    const sea = g.createRadialGradient(cx - R * .35, cy - R * .55, R * .1, cx, cy, R); sea.addColorStop(0, "#2f7fd6"); sea.addColorStop(.6, "#0f3c86"); sea.addColorStop(1, "#061a45");
-    g.fillStyle = sea; g.beginPath(); g.arc(cx, cy, R, 0, TAU); g.fill();
-    g.clip();
-    // lục địa và mây mềm, xoay chậm
-    const blob = (x, y, rx, ry, rgb, al) => { g.save(); g.translate(x, y); g.scale(1, ry / rx); const gg = g.createRadialGradient(0, 0, 0, 0, 0, rx); gg.addColorStop(0, `rgba(${rgb},${al})`); gg.addColorStop(.7, `rgba(${rgb},${al * .7})`); gg.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = gg; g.beginPath(); g.arc(0, 0, rx, 0, TAU); g.fill(); g.restore(); };
-    for (let i = 0; i < 7; i++) { const a = i * 1.9 + T * .015; blob(cx + Math.cos(a) * R * .62, cy - R * (.8 + .1 * Math.sin(i * 2.7)), R * (.1 + .05 * (i % 3)), R * .045, i % 2 ? "70,140,80" : "120,130,70", .75); }
-    for (let i = 0; i < 12; i++) { const a = i * 1.37 + T * .025; blob(cx + Math.cos(a) * R * .7, cy - R * (.86 + .08 * Math.sin(i * 1.9)), R * (.09 + .04 * (i % 4)), R * .014, "255,255,255", .55); }
-    const sh = g.createLinearGradient(cx - R, cy - R, cx + R, cy); sh.addColorStop(.45, "rgba(0,0,0,0)"); sh.addColorStop(1, "rgba(0,0,10,.75)"); g.fillStyle = sh; g.fillRect(cx - R, cy - R, R * 2, R * 2);
-    g.restore();
+
+  /* ----- rạp chiếu: phủ toàn màn hình, có khung đen, phụ đề và nút bỏ qua ----- */
+  function choiTiep() {
+    if (phim || !cho.length || !running || document.hidden) return; const j = cho.shift(), w = j.w;
+    if (reduce) { giu.delete(w.id); if (j.kind !== "rise") api.caption && api.caption(pick(j.kind === "fail" ? api.roi : api.thanh)); if (j.kind !== "rise") api.done && api.done(w, j.kind); veTinh(); return; }
+    lapse = null; host.classList.remove("dang-tua"); hover = null; tip.classList.remove("show"); giu.add(w.id);
+    const p = (j.kind === "rise" ? phimPhong : j.kind === "fail" ? phimRoi : phimThanh)(w); p.kind = j.kind; p.T = 0; p.D = huongSao(w); p.k = 0; p.capShown = ""; p.san = !p.truoc; if (p.truoc) p.truoc().then(() => { p.san = true; }); moRap(p); phim = p;
   }
-  function moon(g, x, y, r) {
-    g.save();
-    const gr = g.createRadialGradient(x - r * .4, y - r * .4, r * .1, x, y, r); gr.addColorStop(0, "#f2efe6"); gr.addColorStop(.7, "#b8b4ad"); gr.addColorStop(1, "#6d6a68");
-    g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); g.clip();
-    g.fillStyle = "rgba(90,88,92,.35)"; [[-.3, -.2, .22], [.25, .1, .16], [-.05, .35, .12], [.35, -.35, .1], [-.45, .3, .08]].forEach(([a, b, c]) => { g.beginPath(); g.arc(x + a * r, y + b * r, c * r, 0, TAU); g.fill(); });
-    const sh = g.createLinearGradient(x - r, y, x + r, y); sh.addColorStop(.5, "rgba(0,0,0,0)"); sh.addColorStop(1, "rgba(0,0,0,.65)"); g.fillStyle = sh; g.fillRect(x - r, y - r, r * 2, r * 2);
-    g.restore(); bloom(g, x, y, r * 2.2, "white", .18);
+  function moRap(p) {
+    const r = host.getBoundingClientRect(); ov = document.createElement("div"); ov.className = "sky-cine"; ov.style.cssText = `top:${r.top}px;left:${r.left}px;width:${r.width}px;height:${r.height}px`;
+    const top = document.createElement("i"), bot = document.createElement("i"), cap = document.createElement("div"), skip = document.createElement("button"); top.className = "bar top"; bot.className = "bar bot"; cap.className = "cine-cap"; cap.setAttribute("role", "status"); skip.type = "button"; skip.className = "cine-skip"; skip.textContent = "Bỏ qua";
+    ov.append(cv, top, bot, cap, skip); document.body.append(ov); document.documentElement.classList.add("cine-open"); ov._ = { top, bot, cap }; yawU *= .0; vYaw = 0; mx = my = tmx = tmy = 0; doCo();
+    skip.onclick = () => { if (phim) phim.T = Math.max(phim.T, phim.total - .8); }; ov.key = e => { if (e.key === "Escape") skip.onclick(); }; document.addEventListener("keydown", ov.key); const o = ov; o.offsetWidth; o.classList.add("full"); skip.focus({ preventScroll: true });
   }
-  function vignette(g, W, H, a) { const gr = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .35, W / 2, H / 2, Math.max(W, H) * .75); gr.addColorStop(0, "rgba(0,0,0,0)"); gr.addColorStop(1, `rgba(0,0,8,${a})`); g.fillStyle = gr; g.fillRect(0, 0, W, H); }
-  function particles(g, arr, dt, col, size, grav) {
-    for (const p of arr) { p.t += dt; p.vy += grav * dt; p.x += p.vx * dt; p.y += p.vy * dt; const a = 1 - p.t / p.life; if (a > 0) bloom(g, p.x, p.y, size * (1 + a), col, a); }
-    for (let i = arr.length - 1; i >= 0; i--) if (arr[i].t > arr[i].life) arr.splice(i, 1);
+  function theoPhim() {
+    const T = phim.T, { top, bot, cap } = ov._, r = ov.getBoundingClientRect(); cv.style.transform = `translate(${-r.left}px,${-r.top}px)`;
+    const lb = Math.min(1, T / .8) * (1 - seg(T, phim.total - .8, phim.total)); top.style.transform = bot.style.transform = `scaleY(${lb})`;
+    while (phim.k < phim.am.length && T >= phim.am[phim.k][0]) { if (T - phim.am[phim.k][0] < .4) sfx(phim.am[phim.k][1]); phim.k++; }
+    const c = phim.cap(T); if (c !== phim.capShown) { phim.capShown = c; cap.classList.remove("show"); const o = cap; if (c) setTimeout(() => { if (o.isConnected) { o.innerHTML = c; o.classList.add("show"); } }, 160); }
+    if (T >= phim.total) dongRap();
   }
-  const escapeHtml = s => String(s || "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  function dongRap() {
+    const p = phim, o = ov; phim = null; giu.delete(p.w.id); document.removeEventListener("keydown", o.key); const r = host.getBoundingClientRect(); ov = null; host.prepend(cv); cv.style.transform = ""; doCo(); khungHinh(0);
+    // khung phim mờ dần để lộ cảnh chính ở đúng chỗ cũ
+    const s = document.createElement("div"); s.className = "cine-tat"; o.append(s); o.classList.add("out"); setTimeout(() => { o.remove(); if (!ov) document.documentElement.classList.remove("cine-open"); }, 620);
+    if (p.kind !== "rise") api.done && api.done(p.w, p.kind); if (r.bottom < 0 || r.top > innerHeight) host.scrollIntoView({ block: "center", behavior: "smooth" });
+  }
+
+  /* ----- chạm, rê, kéo để nhìn quanh ----- */
+  const timSao = e => { if (!C0) return; const r = cv.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top; let b = null, bd = e.pointerType === "touch" ? 34 : 24; for (const { w, d } of hostWs) { const m = C0.R, q = m[3] * d[0] + m[7] * d[1] + m[11] * d[2]; if (q <= 0) continue; const x = ((m[0] * d[0] + m[4] * d[1] + m[8] * d[2]) / q * .5 + .5) * r.width, y = (.5 - (m[1] * d[0] + m[5] * d[1] + m[9] * d[2]) / q * .5) * r.height, k = Math.hypot(x - px, y - py); if (k < bd) { bd = k; b = w; } } hover = b; };
+  cv.addEventListener("pointerdown", e => { if (ov) return; keo = { x: e.clientX, y0: yawU, l: e.clientX, t: performance.now() }; vYaw = 0; timSao(e); try { cv.setPointerCapture(e.pointerId); } catch (x) {} });
+  cv.addEventListener("pointermove", e => { if (ov) return; const r = cv.getBoundingClientRect(); if (keo) { const k = 2 * hf / r.width, n = performance.now(); yawU = clamp(keo.y0 - (e.clientX - keo.x) * k, -.62, .62); vYaw = clamp(-(e.clientX - keo.l) * k / Math.max(.008, (n - keo.t) / 1000), -1.6, 1.6); keo.l = e.clientX; keo.t = n; if (Math.abs(e.clientX - keo.x) > 8) hover = null; return; } if (e.pointerType === "touch") return; tmx = (e.clientX - r.left) / r.width - .5; tmy = (e.clientY - r.top) / r.height - .5; timSao(e); cv.style.cursor = hover ? "pointer" : "grab"; if (reduce) veTinh(); });
+  const tha = () => { keo = null; }; cv.addEventListener("pointerup", tha); cv.addEventListener("pointercancel", () => { keo = null; vYaw = 0; }); cv.addEventListener("pointerleave", () => { if (!keo) { tmx = tmy = 0; hover = null; } });
+  if ("IntersectionObserver" in window) new IntersectionObserver(es => { trongKhung = es[es.length - 1].isIntersecting; if (trongKhung && nghi && running) { nghi = false; last = performance.now(); raf = requestAnimationFrame(vong); } }).observe(host);
+  const danhThuc = () => { if (running && nghi) { nghi = false; last = performance.now(); raf = requestAnimationFrame(vong); } };
+  const co = id => phim && phim.w.id === id || cho.some(j => j.w.id === id);
 
   const ctrl = {
-    start() { if (!running) { running = true; frame.last = performance.now(); raf = requestAnimationFrame(frame); } },
+    start() { if (running) return; running = true; if (reduce) { doCo(); setTimeout(veTinh, 60); choLenh(); return; } last = performance.now(); raf = requestAnimationFrame(vong); },
     stop() { running = false; cancelAnimationFrame(raf); raf = 0; tip.classList.remove("show"); },
-    sync() {},
-    rise(id) { rises.push({ id, t: 0 }); sfx("shine"); },
-    succeed(w) { if (!has(w.id)) queue.push({ kind: "good", w }); },
-    fail(w) { if (has(w.id)) return; hold.add(w.id); queue.push({ kind: "fail", w }); },
-    get busy() { return !!playing; }
+    sync() { if (reduce) veTinh(); },
+    rise(id) { const w = api.wishes().find(x => x.id === id); if (!w || co(id)) return; giu.add(id); cho.push({ kind: "rise", w }); danhThuc(); choLenh(); if (phim || cho.length) { nghi && danhThuc(); if (!trongKhung && running && !ov && !reduce) choiTiep(), raf || (last = performance.now(), raf = requestAnimationFrame(vong)); } },
+    succeed(w) { if (!co(w.id)) { cho.push({ kind: "good", w }); giu.add(w.id); taiHTinh(); } goi(); },
+    fail(w) { if (!co(w.id)) { giu.add(w.id); cho.push({ kind: "fail", w }); } goi(); },
+    lapse() { if (phim || reduce) return false; lapse = 0; host.classList.add("dang-tua"); sfx("whoosh"); danhThuc(); return true; },
+    get busy() { return !!phim; },
+    // dành cho kiểm thử: vẽ đúng một khung ở giây T của một đoạn phim
+    _xem(kind, w, T, tt) { ctrl.stop(); if (tt != null) t = tt; if (coMw) mwA = 1; if (kind === "nen") { phim = null; khungHinh(0); return C0; } if (kind === "tua") { phim = null; lapse = T; khungHinh(0); lapse = null; return; } const p = (kind === "rise" ? phimPhong : kind === "fail" ? phimRoi : phimThanh)(w); p.T = T; p.D = huongSao(w); giu.add(w.id); phim = p; khungHinh(0); phim = null; giu.delete(w.id); }, _sanSang: () => coMw, _hTinh: taiHTinh, get _chat() { return chat; }
   };
+  const choLenh = () => { if (reduce) while (cho.length) choiTiep(); };
+  const goi = () => { if (reduce) return choLenh(); if (!running || document.hidden) return; danhThuc(); if (!phim && !trongKhung) { choiTiep(); if (!raf) { last = performance.now(); raf = requestAnimationFrame(vong); } } };
   document.addEventListener("visibilitychange", () => { if (document.hidden && running) { ctrl.stop(); ctrl._p = true; } else if (!document.hidden && ctrl._p) { ctrl._p = false; ctrl.start(); } });
   return ctrl;
+}
+
+/* ================= CỬA VÀO: dựng 3D, nếu máy không hỗ trợ thì dùng bản 2D ================= */
+B.skyScene = (host, api) => {
+  const cv = document.createElement("canvas"); cv.className = "sky3d"; cv.setAttribute("role", "img"); cv.setAttribute("aria-label", "Bầu trời sao 3D: dải Ngân Hà mọc sau dãy núi, soi xuống mặt hồ. Mỗi điều ước là một vì sao."); host.prepend(cv); host.classList.add("dang-tai");
+  let may3 = null; const hang = []; const goi = (k, a) => { if (may3) return may3[k](...a); hang.push([k, a]); };
+  const nhe = matchMedia("(pointer: coarse)").matches || (navigator.hardwareConcurrency || 8) <= 4;
+  const xong = c => { may3 = c; host.classList.remove("dang-tai"); hang.splice(0).forEach(([k, a]) => c[k](...a)); };
+  const du = () => { cv.remove(); host.classList.add("ban-2d"); taiJs("bau-troi-2d.js").then(() => xong(Object.assign(B.skyScene(host, api), { lapse: () => false }))).catch(() => host.classList.remove("dang-tai")); };
+  const thu = document.createElement("canvas").getContext("webgl2");
+  if (!thu) du(); else taiJs("bau-troi-sao.js").catch(() => {}).then(() => new Promise(r => setTimeout(r, 30))).then(async () => { let m = null; try { m = await MayVe(cv, nhe); } catch (e) { console.error(e); } if (!m) return du(); xong(dungCanh(host, api, cv, m, nhe)); cv.addEventListener("webglcontextlost", e => { e.preventDefault(); const c = may3; if (c) c.stop(); du(); }); });
+  return { start: () => goi("start", []), stop: () => goi("stop", []), sync: () => goi("sync", []), rise: i => goi("rise", [i]), succeed: w => goi("succeed", [w]), fail: w => goi("fail", [w]), lapse: () => may3 ? may3.lapse() : false, get busy() { return !!(may3 && may3.busy); }, get _() { return may3; } };
 };
 })();
