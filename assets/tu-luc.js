@@ -271,7 +271,7 @@ function skyInit(root) {
   const u = {}; root.querySelectorAll("[data-u]").forEach(e => { u[e.dataset.u] = e; });
   sky = { u, anims: [] };
   // bầu trời vẽ tay chuyển động và các đoạn phim khi sao thành công hoặc rơi
-  sky.eng = B.skyScene(u.sky, { wishes: () => B.data.uocMo.ds, pos: starPos, caption: showCap, roi: ND.uocMo.roi, thanh: ND.uocMo.thanh,
+  sky.eng = B.skyScene(u.sky, { wishes: () => B.data.uocMo.ds, pos: starPos, caption: showCap, roi: ND.uocMo.roi, thanh: ND.uocMo.thanh, tan: ND.uocMo.tan,
     done: w => { const x = B.data.uocMo.ds.find(y => y.id === w.id); if (x && !x.xem) { x.xem = true; B.save("uocMo"); } } });
   u.tua.onclick = () => { sky.eng.lapse && sky.eng.lapse(); };
   const toLocal = d => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + "T" + pad(d.getHours()) + ":" + pad(d.getMinutes());
@@ -303,7 +303,7 @@ function skyList() {
     const when = w.tt === "cho" ? (left > 864e5 ? "Còn " + Math.ceil(left / 864e5) + " ngày" : "Còn " + mmss(left / 1000)) + " · hạn " + hhmm(d) + " " + pad(d.getDate()) + "/" + pad(d.getMonth() + 1) : w.tt === "thanh" ? "Đã thành hiện thực" : "Đã rơi khi quá hạn";
     const acts = h("div", { class: "acts" });
     if (w.tt === "cho") acts.append(h("button", { class: "btn sm", type: "button", text: "Đã làm được", onclick: () => { w.tt = "thanh"; w.luc = Date.now(); B.save("uocMo"); skyAnim({ type: "burst", id: w.id, t: 0 }); skyList(); kick(); } }));
-    acts.append(armed("Xoá", "Xoá điều ước", () => { B.data.uocMo.ds = B.data.uocMo.ds.filter(x => x.id !== w.id); B.save("uocMo"); skyList(); kick(); }));
+    acts.append(armed("Xoá", "Xoá điều ước", () => { B.data.uocMo.ds = B.data.uocMo.ds.filter(x => x.id !== w.id); B.save("uocMo"); if (w.tt === "cho" && sky.eng) sky.eng.shatter(w); skyList(); kick(); }));
     u.list.append(h("div", { class: "wish" }, h("span", { class: "st" }, B.icon(w.tt === "thanh" ? "check" : w.tt === "roi" ? "x" : "sparkle")), h("div", null, h("p", { text: w.noiDung }), h("small", { text: when })), acts));
   }
 }

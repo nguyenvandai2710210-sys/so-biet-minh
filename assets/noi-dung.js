@@ -1,7 +1,7 @@
 /* Nội dung mặc định của Sổ Biết Mình.
    Quản trị viên có thể ghi đè từng danh sách trong trang Quản trị (khi đã kết nối Firebase). */
 window.ND = {
-  phienBan: "5.2",
+  phienBan: "5.3",
   email: "nguyenvandai2710210@gmail.com",
   trangChu: {
     dong1: "Bạn giỏi thật,",
@@ -244,6 +244,12 @@ window.ND = {
       "Không sao cả. Ngã xuống để biết mình cần bay cao hơn bằng cách nào.",
       "Một lần lỡ hẹn không định nghĩa con người bạn. Bắt đầu lại, nhỏ hơn và chắc hơn.",
       "Hãy chia mục tiêu thành những bước nhỏ hơn. Vì sao tiếp theo sẽ bền hơn."
+    ],
+    tan: [
+      "Có những điều mình đã mong rất nhiều mà vẫn phải buông.",
+      "Nó đã từng sáng thật. Điều đó không mất đi.",
+      "Tiếc cũng được. Bầu trời sẽ chờ bạn.",
+      "Không phải điều ước nào cũng ở lại."
     ]
   },
 

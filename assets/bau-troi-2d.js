@@ -208,7 +208,7 @@ function drawGround(g, L, t, P, wishes) {
 /* ---------- âm thanh tổng hợp nhẹ ---------- */
 let AC = null;
 function sfx(kind) {
-  const m = window.sbmAm, k = { boom: "va", shine: "toi", whoosh: "phong", fall: "roi" }[kind]; if (m) { m.tai(); if (m.co(k)) return m.phat(k); }
+  const m = window.sbmAm, k = { boom: "va", shine: "toi", whoosh: "phong", fall: "roi" }[kind] || kind; if (m) { m.tai(); if (m.co(k)) return m.phat(k); }
   try {
     AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume();
     const t = AC.currentTime, out = AC.createGain(); out.gain.value = .35; out.connect(AC.destination);
@@ -257,7 +257,7 @@ B.skyScene = (host, api) => {
   if ("IntersectionObserver" in window) new IntersectionObserver(es => { onScreen = es[es.length - 1].isIntersecting; if (onScreen && napping && running) { napping = false; frame.last = performance.now(); raf = requestAnimationFrame(frame); } }).observe(host);
   function frame(now) {
     raf = 0; if (!running) return;
-    if (!onScreen && !playing) { napping = true; return; }
+    if (!onScreen && !playing && !queue.length) { napping = true; return; }
     const t = (now - t0) / 1000, dt = Math.min(.05, (now - (frame.last || now)) / 1000); frame.last = now;
     mx += (tmx - mx) * Math.min(1, dt * 3); my += (tmy - my) * Math.min(1, dt * 3);
     if (!L) resize();
@@ -298,10 +298,11 @@ B.skyScene = (host, api) => {
   function playNext() {
     if (playing || !queue.length || !running || document.hidden) return;
     const job = queue.shift();
-    if (reduce) { hold.delete(job.w.id); api.caption && api.caption(job.kind === "fail" ? pick(api.roi) : pick(api.thanh)); api.done && api.done(job.w, job.kind); return; }
+    if (reduce) { hold.delete(job.w.id); api.caption && api.caption(pick(job.kind === "fail" ? api.roi : job.kind === "tan" ? api.tan : api.thanh)); api.done && api.done(job.w, job.kind); return; }
     playing = job; hold.add(job.w.id);
     film(job).then(() => { hold.delete(job.w.id); playing = null; api.done && api.done(job.w, job.kind); });
   }
+  const danhThuc = () => { if (napping && running) { napping = false; frame.last = performance.now(); raf = requestAnimationFrame(frame); } };
   const has = id => (playing && playing.w.id === id) || queue.some(j => j.w.id === id);
   const pick = a => a && a.length ? a[Math.floor(Math.random() * a.length)] : "";
   function film(job) {
@@ -320,12 +321,12 @@ B.skyScene = (host, api) => {
       // canvas đặt giữa khung đang mở rộng
       const placeCanvas = () => { const r = ov.getBoundingClientRect(); c.style.transform = `translate(${-r.left}px,${-r.top}px)`; };
       requestAnimationFrame(() => { ov.classList.add("full"); });
-      const S = job.kind === "fail" ? failShot(job, FL, VW, VH) : goodShot(job, FL, VW, VH);
+      const S = job.kind === "tan" ? tanShot(job, FL, VW, VH) : job.kind === "fail" ? failShot(job, FL, VW, VH) : goodShot(job, FL, VW, VH);
       let st = performance.now(), last = st, fin = false, capShown = "";
       const end = () => {
         if (fin) return; fin = true;
         ov.classList.remove("full"); const r = host.getBoundingClientRect(); ov.style.cssText = `top:${r.top}px;left:${r.left}px;width:${r.width}px;height:${r.height}px`; ov.classList.add("out");
-        setTimeout(() => { ov.remove(); document.documentElement.classList.remove("cine-open"); done(); }, 650);
+        setTimeout(() => { ov.remove(); document.documentElement.classList.remove("cine-open"); if (r.bottom < 0 || r.top > innerHeight) host.scrollIntoView({ block: "center", behavior: "smooth" }); done(); }, 650);
       };
       skip.onclick = () => { st -= Math.max(0, (S.total - 1.1) * 1000 - (performance.now() - st)); };
       const onKey = e => { if (e.key === "Escape") skip.onclick(); };
@@ -345,6 +346,31 @@ B.skyScene = (host, api) => {
       };
       requestAnimationFrame(loop);
     });
+  }
+
+  /* ----- điều ước vỡ tan: trời tắt sao, vì sao cuối cùng nổ như pháo hoa ----- */
+  function tanShot(job, FL, W, H) {
+    const w = job.w, p = posOf(w, FL), sx = p.x, sy = p.y - (FL.SH - FL.H), cx = lerp(sx, W / 2, .6), cy = H * .34, tv = 6.5, total = 16.5, R = Math.min(W * .46, H * .34), K = 1.45, tat = [];
+    const canh = Array.from({ length: 150 }, (_, i) => { const z = 1 - 2 * (i + .5) / 150, f = i * 2.399963, r = Math.sqrt(1 - z * z), v = i % 3 ? .9 + Math.random() * .14 : .55; return { x: r * Math.cos(f) * v, y: -z * v, life: (i % 3 ? 5.2 : 3) * (.7 + .3 * Math.random()), s: i % 3 ? 0 : 1, p: Math.random() * 9 }; });
+    const vt = (m, g) => { const e = 1 - Math.exp(-K * g); return [cx + m.x * R * e, cy + m.y * R * e + R * .085 * (g - e / K)]; };
+    const quote = `“${escapeHtml(w.noiDung)}” đã vỡ tan giữa trời.<small>${escapeHtml(pick(api.tan))}</small>`;
+    return {
+      total, caption: T => T > tv + 3.3 && T < total - .7 ? quote : "",
+      draw(g, T) {
+        const x = T - tv, toi = seg(T, .9, 4.6) * (1 - seg(T, 13.2, 15.8)); if (!tat[0] && T > .75) { tat[0] = 1; sfx("tat"); } if (!tat[1] && x > .1) { tat[1] = 1; sfx("vo"); }
+        g.clearRect(0, 0, W, H); drawGround(g, FL, T, { starA: 1 - toi, cloudA: 1 - toi, life: 1 - toi, shake: x > .1 ? 10 * Math.exp(-(x - .1) * 2.4) : 0 }, wishList(FL, T, w.id).map(o => ({ ...o, a: 1 - toi })));
+        g.fillStyle = `rgba(1,2,6,${.96 * toi})`; g.fillRect(0, 0, W, H);
+        if (x < 0) { const m = ease((T - 2.6) / 3.3), nhip = Math.exp(-Math.pow((T - 4.95) * 6, 2)) + .75 * Math.exp(-Math.pow((T - 5.75) * 7, 2)), kiet = 1 - .6 * seg(T, 4.2, 6.1), co = seg(T, tv - .34, tv - .03); sparkle(g, lerp(sx, cx, m), lerp(sy, cy, m), (2.8 + 2.4 * nhip) * (1 - .8 * co), "cyan", kiet + co); bloom(g, lerp(sx, cx, m), lerp(sy, cy, m), 34 + 60 * nhip, "cyan", .5 * kiet); }
+        else {
+          bloom(g, cx, cy, R * 2.2, "orange", .75 * Math.exp(-x * 1.1)); bloom(g, cx, cy, R * 1.2, "white", Math.exp(-x * 5));
+          g.save(); g.globalCompositeOperation = "lighter"; g.lineCap = "round";
+          for (const m of canh) { const dai = Math.min(m.s ? .8 : 1.6, x); for (let j = 0; j < 9; j++) { const g1 = x - dai * j / 9, g2 = x - dai * (j + 1) / 9; if (g1 > m.life) continue; const a = (1 - j / 9) * (1 - seg(g1, m.life * .7, m.life)); if (a <= .02) continue; const A = vt(m, g1), B_ = vt(m, g2), n = clamp(g1 / m.life + j * .05, 0, 1); g.strokeStyle = m.s ? `rgba(${lerp(225, 60, n) | 0},${lerp(242, 110, n) | 0},255,${a})` : `rgba(255,${lerp(238, 70, n) | 0},${lerp(215, 20, n) | 0},${a})`; g.lineWidth = lerp(2.1, .6, j / 9); g.beginPath(); g.moveTo(A[0], A[1]); g.lineTo(B_[0], B_[1]); g.stroke(); }
+            if (x < m.life * 1.1 && x > .4) { const A = vt(m, x * .86), l = Math.max(0, Math.sin(T * 23 + m.p * 40)); g.globalAlpha = l * (1 - x / (m.life * 1.1)); g.drawImage(GLOW.gold, A[0] - 4, A[1] + x * 7 - 4, 8, 8); g.globalAlpha = 1; } }
+          g.restore(); const fl = 1 - seg(x, 0, .4); if (fl > 0) { g.fillStyle = `rgba(240,245,255,${fl * .85})`; g.fillRect(0, 0, W, H); }
+        }
+        vignette(g, W, H, .4);
+      }
+    };
   }
 
   /* ----- thất bại: rơi, xuyên mây, va chạm, phát nổ ----- */
@@ -627,8 +653,9 @@ B.skyScene = (host, api) => {
     stop() { running = false; cancelAnimationFrame(raf); raf = 0; tip.classList.remove("show"); },
     sync() {},
     rise(id) { rises.push({ id, t: 0 }); sfx("shine"); },
-    succeed(w) { if (!has(w.id)) queue.push({ kind: "good", w }); },
-    fail(w) { if (has(w.id)) return; hold.add(w.id); queue.push({ kind: "fail", w }); },
+    succeed(w) { if (!has(w.id)) queue.push({ kind: "good", w }); danhThuc(); },
+    shatter(w) { if (has(w.id)) return; hold.add(w.id); queue.push({ kind: "tan", w }); danhThuc(); },
+    fail(w) { if (has(w.id)) return; hold.add(w.id); queue.push({ kind: "fail", w }); danhThuc(); },
     get busy() { return !!playing; }
   };
   document.addEventListener("visibilitychange", () => { if (document.hidden && running) { ctrl.stop(); ctrl._p = true; } else if (!document.hidden && ctrl._p) { ctrl._p = false; ctrl.start(); } });

@@ -1,4 +1,4 @@
-# Hướng dẫn cài đặt Sổ Biết Mình 5.2
+# Hướng dẫn cài đặt Sổ Biết Mình 5.3
 
 Bộ file gồm:
 
@@ -130,6 +130,11 @@ Một số nhà văn chưa có ảnh chân dung được phép dùng tự do tr�
 - Gói miễn phí của Firebase Hosting cho tải 10 GB mỗi tháng. Vượt mức thì địa chỉ chính tạm tắt đến đầu tháng sau, khi đó dùng địa chỉ dự phòng. Xem mức đã dùng ở Firebase → Hosting → Usage.
 - `firebase/cap-quyen.sh` đã chạy một lần trong Cloud Shell để cho phép kho này đăng trang; không cần chạy lại.
 - Dữ liệu gắn với tài khoản nên dùng chung ở cả hai địa chỉ.
+
+## Có gì mới ở 5.3
+
+- **Bầu trời ước mơ, khi xoá một điều ước đang chờ**: các vì sao quanh trời tắt dần cho tới khi trời đen hẳn, vì sao của điều ước ngoi lên lần cuối rồi nổ như pháo hoa, tàn lửa rơi soi xuống mặt hồ. Sau đó sao mới dần sáng lại. Phim dài khoảng 17 giây, có nút Bỏ qua. Xoá vì sao đã thành hoặc đã rơi thì không chiếu phim.
+- Hai âm thanh mới `tat.mp3` và `vo.mp3` trong `assets/am/`. Bốn câu phụ đề nằm ở `uocMo.tan` trong `assets/noi-dung.js`, sửa được.
 
 ## Có gì mới ở 5.2
 
