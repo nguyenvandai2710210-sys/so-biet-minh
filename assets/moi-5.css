@@ -286,9 +286,9 @@ html.dang-cm,html.dang-phim{overflow:hidden}
 .phim #nguon{position:absolute;left:0;right:0;bottom:1.6vh;margin:0;padding:0 12px;text-align:center;color:#5a1f14;font-weight:600;font-size:clamp(12px,1.1vw,17px);line-height:1.35}
 .p-vach{position:absolute;left:0;right:0;bottom:0;height:5px;background:#ffd23f;transform-origin:0 50%;transform:scaleX(0)}
 @media (max-height:480px){.phim #do{min-height:44px;font-size:17px;bottom:24px;padding:.5em 1.2em .4em}.phim #nguon{font-size:11px;bottom:3px}}
-@media (min-aspect-ratio:1/1) and (max-aspect-ratio:155/100){.p-video{object-fit:contain}.co-video~#cuoi #nguon{color:#c9d6f5}}
+@media (min-aspect-ratio:1/1) and (max-aspect-ratio:155/100){.p-video{object-fit:contain}.co-video~#loi{bottom:calc((100vh - 56.25vw)/2 + 3.5%)}.co-video~#cuoi #nguon{color:#c9d6f5}}
 @media (max-aspect-ratio:1/1){.p-hinh,.co-video .p-video{height:66%}.p-cho{top:32%}.phim #loi{bottom:auto;top:71%;font-size:26px;background:none;max-width:92%}.phim #do{bottom:auto;top:82%;font-size:21px}.phim #nguon{color:#c9d6f5;bottom:2.5%;font-size:12.5px;text-wrap:balance}}
-@media (max-aspect-ratio:1/1) and (min-width:640px){.co-video .p-video{height:76%}.co-video~#loi{top:79%}.co-video~#cuoi #do{top:87%}}
+@media (max-aspect-ratio:1/1) and (min-width:640px){.co-video .p-video{height:76%;object-position:50% 88%}.co-video~#loi{top:79%}.co-video~#cuoi #do{top:87%}}
 @media (max-aspect-ratio:1/1) and (max-height:740px){.phim #loi{top:69%;font-size:23px}.phim #do{top:83%;font-size:19px}}
 
 /* ================= HƯỚNG DẪN NGƯỜI MỚI: năm chặng ================= */
