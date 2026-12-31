@@ -390,25 +390,24 @@ function ddDraw(body) {
     tile("Xu chờ đối chiếu", String(kq.cho), "tự ghi sau 7 ngày nếu không bị rút mẫu"),
     tile("Độ lệch 4 bài gần nhất", last4.length ? num(mean(last4.map(x => x.d1))) : "–", "điểm, tính trung bình"),
     tile("Số lần đoán cao", done.length ? done.filter(x => x.b1 > NGUONG).length + "/" + done.length : "–", "T1 cao hơn điểm thật quá 0,5"));
-  body.append(tiles);
+  const viec = h("div", { class: "stack" }), ben = h("div", { class: "stack ben" }); body.append(h("div", { class: "ban-lam" }, viec, ben));
+  ben.append(tiles, h("p", { class: "hint", text: "Lớp " + ME.lop + (ME.khoi ? " · khối " + ME.khoi : "") + " · mã " + ME.ma }));
   const last3 = done.slice(-3);
-  if (last3.length === 3 && last3.every(x => x.b1 > NGUONG)) body.append(h("div", { class: "card xu-nudge" }, h("h3", { text: "Ba bài gần nhất bạn đều đoán cao hơn điểm thật" }),
+  if (last3.length === 3 && last3.every(x => x.b1 > NGUONG)) ben.prepend(h("div", { class: "card xu-nudge" }, h("h3", { text: "Ba bài gần nhất bạn đều đoán cao hơn điểm thật" }),
     h("p", { text: "Trung bình bạn đoán cao hơn " + num(mean(last3.map(x => x.b1))) + " điểm. Lần tới, trước khi chốt T1, hãy tự làm lại một câu khó trong đề cũ mà không xem lời giải, rồi trừ bớt 0,5 đến 1 điểm so với cảm giác đầu tiên. Đó không phải là nghĩ xấu về mình, mà là bù cho xu hướng mà số liệu của chính bạn đang cho thấy." })));
-  body.append(h("p", { class: "hint", text: "Lớp " + ME.lop + (ME.khoi ? " · khối " + ME.khoi : "") + " · mã " + ME.ma }));
-
   /* Sắp kiểm tra */
   const sap = ME.lich.filter(l => ms(l.batDau) > now).sort((a, b) => ms(a.batDau) - ms(b.batDau));
   const c1 = h("div", { class: "card stack" }, h("div", { class: "card-head", style: "margin:0" }, h("h3", { text: "Sắp kiểm tra · dự đoán T1" }), h("span", { class: "hint", text: sap.length + " bài" })));
   if (!sap.length) c1.append(h("p", { class: "hint", text: "Lớp bạn chưa có bài kiểm tra nào sắp tới trong lịch. Khi thầy cô hoặc cán sự lập lịch, bài sẽ hiện ở đây." }));
   for (const l of sap.slice(0, 12)) c1.append(baiSap(l, R.get(l.id)));
-  body.append(c1);
+  viec.append(c1);
 
   /* Đã làm, chờ điểm */
   const choDiem = ME.lich.filter(l => ms(l.batDau) <= now && !(R.get(l.id) && R.get(l.id).thuc) && now - ms(l.batDau) < 45 * 864e5).sort((a, b) => ms(b.batDau) - ms(a.batDau));
   if (choDiem.length) {
     const c2 = h("div", { class: "card stack" }, h("div", { class: "card-head", style: "margin:0" }, h("h3", { text: "Đã làm xong · ước lượng T2 và nhập điểm thật" }), h("span", { class: "hint", text: choDiem.length + " bài" })));
     for (const l of choDiem) c2.append(baiDaLam(l, R.get(l.id)));
-    body.append(c2);
+    viec.append(c2);
   }
 
   /* Biểu đồ và kết quả */
@@ -558,9 +557,9 @@ function viShow(root) {
 function viDraw(body) {
   const kq = ME.kq || tinh(ME.recs, ME.doi, ME.lich);
   body.replaceChildren();
-  body.append(h("div", { class: "card", style: "margin-bottom:16px" }, h("div", { class: "wallet-hero" }, h("span", { class: "coin" }, B.icon("coin")), h("div", null, h("div", { class: "v", text: String(kq.soDu) }), h("span", { class: "hint", text: "xu dùng được" }))),
+  body.append(h("div", { class: "card vi-the" }, h("div", { class: "wallet-hero" }, h("span", { class: "coin" }, B.icon("coin")), h("div", null, h("div", { class: "v", text: String(kq.soDu) }), h("span", { class: "hint", text: "xu dùng được" }))),
     kq.cho ? h("p", { class: "hint", style: "margin-top:10px", text: "Còn " + kq.cho + " xu đang chờ thầy cô xác nhận." }) : null));
-  body.append(h("div", { style: "margin-bottom:16px" }, doiThuongCard(kq)));
+  body.append(doiThuongCard(kq));
   const left = h("div", { class: "stack" }), right = h("div", { class: "stack" });
   body.append(h("div", { class: "two" }, left, right));
   left.append(cachTinh());

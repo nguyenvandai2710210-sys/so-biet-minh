@@ -259,9 +259,10 @@ function kyInit(root) {
 function kyShow() {
   const E = eRoot.E, list = B.data.kythi.ds.slice().sort((a, b) => a.tu.localeCompare(b.tu));
   E.list.replaceChildren();
+  eRoot.classList.toggle("co-thi", !!list.length);
   if (!list.length) { E.list.append(h("div", { class: "card", style: "grid-column:1/-1" }, h("p", { class: "empty", text: "Chưa có kỳ thi nào. Thêm kỳ thi đầu tiên để bắt đầu đếm ngược." }))); return; }
   list.forEach((x, i) => {
-    const card = h("div", { class: "exam", "data-tu": x.tu, "data-den": x.den });
+    const card = h("div", { class: "exam" + (i ? "" : " gan"), "data-tu": x.tu, "data-den": x.den });
     card.append(h("h3", { text: x.ten || "Kỳ thi" }), h("span", { class: "meta", text: dmy(x.tu) + (x.den !== x.tu ? " – " + dmy(x.den) : "") }), h("span", { class: "st" }), h("div", { class: "d" }), h("span", { class: "clock" }));
     card.append(armed("Xoá", "Xoá kỳ thi " + x.ten, () => { B.data.kythi.ds = B.data.kythi.ds.filter(y => y.id !== x.id); B.save("kythi"); }, "del"));
     E.list.append(card);
@@ -466,15 +467,13 @@ function chShow(root, arg) {
     else if (CH.the === "nha-van") CH.the = "tat-ca";
   }
   const w = h("div", { class: "in" }); root.replaceChildren(h("section", { class: "band" }, w));
-  w.append(head("Cảm hứng học tập", "Những người đã tự đi hết con đường của mình.", null));
-  w.append(h("div", { class: "slogan" }, h("p", { class: "big", text: "Tương lai của bạn rộng mở biết bao." }), h("p", { class: "sm", html: "Đừng để vài phút dựa dẫm vào máy lấy đi cả chặng đường phía trước. Hãy dấn thân để trải nghiệm và học hỏi. <b>Trí tuệ nhân tạo không sống thay bạn, cũng không thể tận hưởng thành quả thay bạn.</b>" })));
+  const nhaVan = CH.the === "nha-van", tong = Object.values(ND.nhaVan || {}).reduce((n, x) => n + (Array.isArray(x) ? x.length : 0), 0);
+  w.append(nhaVan ? head("Nhà văn", "Gặp người viết đằng sau tác phẩm.", tong + " tác giả trung đại, hiện đại và thế giới, kèm tiểu sử ngắn và những tác phẩm nên đọc.") : head("Cảm hứng học tập", "Những người đã tự đi hết con đường của mình.", null));
   // thanh mục: bốn nhóm tấm gương và mục Nhà văn có danh sách con
   const bar = h("div", { class: "chtabs", role: "tablist" });
   const go = k => { CH.the = k; chSetHash(); chShow(root, B.state.arg); };
   for (const [k, t] of CH_TABS) bar.append(h("button", { type: "button", role: "tab", "aria-selected": String(CH.the === k), class: CH.the === k ? "on" : "", onclick: () => go(k), text: t }));
-  const nv = h("button", { type: "button", role: "tab", class: "nv" + (CH.the === "nha-van" ? " on open" : ""), "aria-selected": String(CH.the === "nha-van"), "aria-expanded": String(CH.the === "nha-van") }, h("span", { text: "Nhà văn" }), h("i", { class: "chev", text: "›" }));
-  nv.onclick = () => { if (CH.the === "nha-van") return; go("nha-van"); };
-  bar.append(nv); w.append(bar);
+  if (!nhaVan) w.append(bar);
   if (CH.the === "nha-van") {
     const sub = h("div", { class: "subtabs" });
     ND.nhaVanKy.forEach(([k, t], i) => sub.append(h("button", { type: "button", style: "--i:" + i, class: CH.ky === k ? "on" : "", onclick: () => { CH.ky = k; chSetHash(); chShow(root, B.state.arg); } }, h("span", { text: t }), h("small", { text: String(ND.nhaVan[k].length) }))));
@@ -492,6 +491,7 @@ function chShow(root, arg) {
     grid.append(h("article", { class: "card story spot lift up cascade", style: "--i:" + Math.min(i, 12) }, ph, h("div", { class: "body" }, h("h3", { text: x.ten }), h("p", { text: x.noiDung }), h("p", { class: "lesson", text: x.baiHoc }))));
   });
   w.append(grid);
+  w.append(h("div", { class: "slogan" }, h("p", { class: "big", text: "Tương lai của bạn rộng mở biết bao." }), h("p", { class: "sm", html: "Đừng để vài phút dựa dẫm vào máy lấy đi cả chặng đường phía trước. Hãy dấn thân để trải nghiệm và học hỏi. <b>Trí tuệ nhân tạo không sống thay bạn, cũng không thể tận hưởng thành quả thay bạn.</b>" })));
 }
 const initials = t => t.split(/\s+/).filter(Boolean).slice(-2).map(x => x[0]).join("").toUpperCase();
 function writerPhoto(x, big) {

@@ -25,10 +25,11 @@ sbmTheme(); matchMedia("(prefers-color-scheme: dark)").addEventListener("change"
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@400;500;600;700;800&family=Patrick+Hand&display=swap">
-<link rel="stylesheet" href="assets/app.css?v=6.0.2">
-<link rel="stylesheet" href="assets/theme-ghibli.css?v=6.0.2">
-<link rel="stylesheet" href="assets/moi-5.css?v=6.0.2">
-<link rel="stylesheet" href="assets/so-giay.css?v=6.0.2">
+<link rel="stylesheet" href="assets/app.css?v=6.1.0">
+<link rel="stylesheet" href="assets/theme-ghibli.css?v=6.1.0">
+<link rel="stylesheet" href="assets/moi-5.css?v=6.1.0">
+<link rel="stylesheet" href="assets/so-giay.css?v=6.1.0">
+<link rel="stylesheet" href="assets/giao-dien.css?v=6.1.0">
 </head>
 <body>
 
@@ -132,14 +133,6 @@ sbmTheme(); matchMedia("(prefers-color-scheme: dark)").addEventListener("change"
         <h2>Bạn đang tự đánh giá mình thế nào?</h2>
         <p class="lede">Các con số chỉ tính từ những bài đã có điểm thật.</p>
       </header>
-      <form class="card profile" id="fProfile" novalidate>
-        <label>Mã tham gia<input id="pMa" type="text" maxlength="20" placeholder="Ví dụ: HS07" autocomplete="off"></label>
-        <label>Lớp<input id="pLop" type="text" maxlength="20" placeholder="Ví dụ: 11 Toán" autocomplete="off"></label>
-        <div class="grow">
-          <button class="btn sm" type="submit" style="align-self:flex-start">Lưu hồ sơ nghiên cứu</button>
-          <p class="msg" id="pMsg" role="status">Dùng mã do nhóm nghiên cứu cấp, không dùng tên thật.</p>
-        </div>
-      </form>
       <div class="tiles4">
         <div class="tile spot lift"><span class="t">Độ lệch trung bình</span><span class="v" id="tGap">–</span><span class="s" id="tGapSub">Chưa có bài nào có điểm thật</span></div>
         <div class="tile spot lift"><span class="t">Sai số tự đánh giá</span><span class="v" id="tAbs">–</span><span class="s">Càng gần 0 càng tốt</span></div>
@@ -158,6 +151,14 @@ sbmTheme(); matchMedia("(prefers-color-scheme: dark)").addEventListener("change"
           <div id="myDonut"></div>
         </div>
       </div>
+      <form class="card profile" id="fProfile" novalidate>
+        <label>Mã tham gia<input id="pMa" type="text" maxlength="20" placeholder="Ví dụ: HS07" autocomplete="off"></label>
+        <label>Lớp<input id="pLop" type="text" maxlength="20" placeholder="Ví dụ: 11 Toán" autocomplete="off"></label>
+        <div class="grow">
+          <button class="btn sm" type="submit" style="align-self:flex-start">Lưu hồ sơ nghiên cứu</button>
+          <p class="msg" id="pMsg" role="status">Dùng mã do nhóm nghiên cứu cấp, không dùng tên thật.</p>
+        </div>
+      </form>
     </div>
   </section>
 </section>
@@ -315,27 +316,27 @@ sbmTheme(); matchMedia("(prefers-color-scheme: dark)").addEventListener("change"
 <div id="modalRoot"></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="assets/firebase-config.js?v=6.0.2"></script>
-<script src="assets/noi-dung.js?v=6.0.2"></script>
-<script src="assets/nha-van.js?v=6.0.2"></script>
-<script src="assets/bieu-tuong.js?v=6.0.2"></script>
-<script src="assets/core.js?v=6.0.2"></script>
-<script src="assets/cong.js?v=6.0.2"></script>
-<script src="assets/chao.js?v=6.0.2"></script>
-<script src="assets/bau-troi.js?v=6.0.2"></script>
-<script src="assets/kinh-long.js?v=6.0.2"></script>
-<script src="assets/nen-ve.js?v=6.0.2"></script>
-<script src="assets/nen.js?v=6.0.2"></script>
-<script src="assets/nghien-cuu.js?v=6.0.2"></script>
-<script src="assets/tu-luc.js?v=6.0.2"></script>
-<script src="assets/hoc-tap.js?v=6.0.2"></script>
-<script src="assets/khoanh-khac.js?v=6.0.2"></script>
-<script src="assets/cong-dong.js?v=6.0.2"></script>
-<script src="assets/tin-nhan.js?v=6.0.2"></script>
-<script src="assets/xu.js?v=6.0.2"></script>
-<script src="assets/doc-trang.js?v=6.0.2"></script>
-<script src="assets/so-giay.js?v=6.0.2"></script>
-<script src="assets/tai-khoan.js?v=6.0.2"></script>
+<script src="assets/firebase-config.js?v=6.1.0"></script>
+<script src="assets/noi-dung.js?v=6.1.0"></script>
+<script src="assets/nha-van.js?v=6.1.0"></script>
+<script src="assets/bieu-tuong.js?v=6.1.0"></script>
+<script src="assets/core.js?v=6.1.0"></script>
+<script src="assets/cong.js?v=6.1.0"></script>
+<script src="assets/chao.js?v=6.1.0"></script>
+<script src="assets/bau-troi.js?v=6.1.0"></script>
+<script src="assets/kinh-long.js?v=6.1.0"></script>
+<script src="assets/nen-ve.js?v=6.1.0"></script>
+<script src="assets/nen.js?v=6.1.0"></script>
+<script src="assets/nghien-cuu.js?v=6.1.0"></script>
+<script src="assets/tu-luc.js?v=6.1.0"></script>
+<script src="assets/hoc-tap.js?v=6.1.0"></script>
+<script src="assets/khoanh-khac.js?v=6.1.0"></script>
+<script src="assets/cong-dong.js?v=6.1.0"></script>
+<script src="assets/tin-nhan.js?v=6.1.0"></script>
+<script src="assets/xu.js?v=6.1.0"></script>
+<script src="assets/doc-trang.js?v=6.1.0"></script>
+<script src="assets/so-giay.js?v=6.1.0"></script>
+<script src="assets/tai-khoan.js?v=6.1.0"></script>
 <script>SBM.start();</script>
 </body>
 </html>

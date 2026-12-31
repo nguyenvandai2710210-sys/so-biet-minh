@@ -87,9 +87,9 @@ function petInit(root) {
   root.append(frag(`<section class="band"><div class="in">
     <header class="sec-head reveal"><p class="kicker g">Thú cưng tập trung</p><h2>Ấp một quả trứng. Nuôi nó bằng thời gian tự học.</h2>
     <p class="lede">Chọn một bạn nhỏ và thời gian học. Bạn càng tập trung, bé càng lớn. Nếu bạn rời trang quá <b>5 phút</b>, bé sẽ không qua khỏi.</p></header>
-    <div class="card pet-mirror" data-r="mirror"></div>
     <div class="two even">
       <div class="card stack" data-r="setup">
+        <div class="pet-xem" data-r="xem" aria-hidden="true"></div>
         <h3>Chọn bạn đồng hành</h3>
         <div class="species" data-r="species"></div>
         <label>Đặt tên<input type="text" data-r="name" maxlength="24" placeholder="Ví dụ: Bông"></label>
@@ -112,16 +112,19 @@ function petInit(root) {
         <div class="pomo-btns" data-r="runBtns"><button class="btn-soft" type="button" data-r="quit">Bỏ cuộc</button></div>
         <div class="pomo-btns" data-r="doneBtns" hidden><button class="btn" type="button" data-r="again">Ấp quả trứng mới</button></div>
       </div>
+      <div class="stack pet-ben"><div class="card pet-mirror" data-r="mirror"></div>
       <div class="card stack">
         <div class="card-head" style="margin:0"><h3>Gia đình thú cưng</h3><span class="hint" data-r="famSum"></span></div>
         <div class="family" data-r="family"></div>
         <div><h3 style="font-size:17px;margin-bottom:8px">Phụ kiện</h3><div class="acc-row" data-r="accs"></div><p class="hint" style="margin-top:8px">Phụ kiện chỉ để trang trí nên bạn chọn tự do, không tốn xu.</p></div>
-      </div>
+      </div></div>
     </div></div></section>`));
   ui = {}; root.querySelectorAll("[data-r]").forEach(e => { ui[e.dataset.r] = e; });
+  const xemBe = () => ui.xem.replaceChildren(B.petSVG(pick.loai, "happy", B.data.vi.deo));
+  xemBe();
   for (const k in SPECIES) {
     const b = h("button", { type: "button", "aria-pressed": String(k === pick.loai), "data-k": k }, B.petSVG(k, "happy"), h("span", { text: SPECIES[k].ten }));
-    b.onclick = () => { pick.loai = k; ui.species.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.k === k))); };
+    b.onclick = () => { pick.loai = k; ui.species.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.k === k))); xemBe(); };
     ui.species.append(b);
   }
   const upd = () => { const m = +ui.min.value; ui.minV.textContent = m + " phút"; ui.coinHint.textContent = "Không sinh xu"; };
@@ -256,19 +259,20 @@ let sky = null;
 const hash = sv => { let x = 2166136261; for (const ch of sv) { x ^= ch.charCodeAt(0); x = Math.imul(x, 16777619); } x ^= x >>> 16; x = Math.imul(x, 0x85ebca6b); x ^= x >>> 13; x = Math.imul(x, 0xc2b2ae35); x ^= x >>> 16; return (x >>> 0) / 4294967295; };
 const starPos = w => ({ x: .08 + .84 * hash(w.id + "x"), y: .1 + .5 * hash(w.id + "y") });
 function skyInit(root) {
-  root.append(frag(`<section class="band"><div class="in">
-    <header class="sec-head reveal"><p class="kicker p">Bầu trời ước mơ</p><h2>Thắp một vì sao cho mỗi điều bạn muốn làm được.</h2>
-    <p class="lede">Viết điều ước, đặt <b>hạn chót</b> rồi phóng nó lên trời. Làm được, sao hoá vàng và bay một vòng ra tận Sao Thổ. Quá hạn, sao rơi, và bạn có thể phóng lại.</p></header>
-    <div class="sky" data-u="sky"><span class="meta" data-u="meta"></span><div class="cap" data-u="cap"></div><button type="button" class="tua" data-u="tua">Tua nhanh đêm</button></div>
-    <p class="sky-nguon">Kéo ngang để nhìn quanh. Bầu trời này có thật: 19.000 ngôi sao lấy từ danh mục thiên văn, đúng vị trí và màu sắc khi nhìn từ Việt Nam. Dáng núi là núi Shuksan (Mỹ), dựng lại từ số liệu đo độ cao của <a href="https://www.usgs.gov/3d-elevation-program" target="_blank" rel="noopener">USGS</a> và màu mặt đất từ ảnh vệ tinh (chứa dữ liệu Copernicus Sentinel 2022 đã chỉnh sửa). Ảnh Ngân Hà: <a href="https://www.eso.org/public/images/eso0932a/" target="_blank" rel="noopener">ESO/S. Brunier</a>. Ảnh Trái Đất, Mặt Trăng, Sao Thổ: <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noopener">Solar System Scope</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.vi" target="_blank" rel="noopener">CC BY 4.0</a>).</p>
-    <div class="two" style="margin-top:16px">
+  root.append(frag(`<div class="troi-mo"><div class="sky" data-u="sky"><span class="meta" data-u="meta"></span><div class="cap" data-u="cap"></div><button type="button" class="tua" data-u="tua">Tua nhanh đêm</button></div>
+    <div class="in"><header class="sec-head"><p class="kicker p">Bầu trời ước mơ</p><h2>Thắp một vì sao cho mỗi điều bạn muốn làm được.</h2>
+    <p class="lede">Viết điều ước, đặt <b>hạn chót</b> rồi phóng nó lên trời. Làm được, sao hoá vàng và bay một vòng ra tận Sao Thổ. Quá hạn, sao rơi, và bạn có thể phóng lại.</p></header></div></div>
+  <section class="band"><div class="in">
+    <div class="two">
       <form class="card" data-u="form" novalidate><h3>Phóng một vì sao</h3>
         <label>Điều bạn muốn hiện thực hoá<textarea data-u="txt" maxlength="200" placeholder="Ví dụ: Tự giải hết đề cương Hoá chương 3 mà không nhờ máy"></textarea></label>
         <label>Hạn chót<input type="datetime-local" data-u="han"></label>
         <div class="chips"><button type="button" data-d="1">Ngày mai</button><button type="button" data-d="7">1 tuần</button><button type="button" data-d="30">1 tháng</button></div>
         <button class="btn" type="submit">Phóng sao lên trời</button><p class="msg" data-u="msg"></p></form>
       <div class="card"><div class="card-head"><h3>Các vì sao của bạn</h3><span class="hint" data-u="sum"></span></div><div data-u="list"></div></div>
-    </div></div></section>`));
+    </div>
+    <p class="sky-nguon">Kéo ngang để nhìn quanh. Bầu trời này có thật: 19.000 ngôi sao lấy từ danh mục thiên văn, đúng vị trí và màu sắc khi nhìn từ Việt Nam. Dáng núi là núi Shuksan (Mỹ), dựng lại từ số liệu đo độ cao của <a href="https://www.usgs.gov/3d-elevation-program" target="_blank" rel="noopener">USGS</a> và màu mặt đất từ ảnh vệ tinh (chứa dữ liệu Copernicus Sentinel 2022 đã chỉnh sửa). Ảnh Ngân Hà: <a href="https://www.eso.org/public/images/eso0932a/" target="_blank" rel="noopener">ESO/S. Brunier</a>. Ảnh Trái Đất, Mặt Trăng, Sao Thổ: <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noopener">Solar System Scope</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.vi" target="_blank" rel="noopener">CC BY 4.0</a>).</p>
+    </div></section>`));
   const u = {}; root.querySelectorAll("[data-u]").forEach(e => { u[e.dataset.u] = e; });
   sky = { u, anims: [] };
   // bầu trời vẽ tay chuyển động và các đoạn phim khi sao thành công hoặc rơi

@@ -1,4 +1,4 @@
-# Hướng dẫn cài đặt Sổ Biết Mình 6.0
+# Hướng dẫn cài đặt Sổ Biết Mình 6.1
 
 Bộ file gồm:
 
@@ -7,6 +7,7 @@ Bộ file gồm:
 - `assets/bieu-tuong.js` – bộ biểu tượng nhiều màu
 - `assets/anh/ve/` – tranh sáp màu của cảnh mở đầu và đầu mỗi phần. Khi tải trang lên nơi khác, nhớ tải cả thư mục này
 - `assets/theme-ghibli.css` – **toàn bộ màu, gradient, bóng và ánh sáng** của trang, nạp ngay sau `app.css`. Muốn đổi màu chỉ sửa tệp này
+- `assets/giao-dien.css` – **bố cục của các trang chính**, nạp sau cùng: ba kiểu trang, hàng mục con, khoảng thở và phản hồi khi chạm
 - `assets/nha-van.js` – tiểu sử 49 nhà văn; `assets/anh/` – ảnh chân dung thật lấy từ Wikimedia Commons (nguồn và giấy phép ghi trong từng hồ sơ nhà văn)
 - `assets/bau-troi.js` – Bầu trời ước mơ 3D (WebGL) cùng các đoạn phim: phóng sao, thành công, sao rơi, tua nhanh đêm. `bau-troi-sao.js` là dữ liệu 19.000 ngôi sao, `bau-troi-2d.js` là bản dự phòng cho máy không chạy được 3D. Ảnh nằm trong `assets/anh/troi/`
 - `assets/anh/thu/` – tranh thú cưng: thân, đuôi, dáng ăn, trứng, phụ kiện và đồ chơi
@@ -130,6 +131,13 @@ Một số nhà văn chưa có ảnh chân dung được phép dùng tự do tr�
 - Gói miễn phí của Firebase Hosting cho tải 10 GB mỗi tháng. Vượt mức thì địa chỉ chính tạm tắt đến đầu tháng sau, khi đó dùng địa chỉ dự phòng. Xem mức đã dùng ở Firebase → Hosting → Usage.
 - `firebase/cap-quyen.sh` đã chạy một lần trong Cloud Shell để cho phép kho này đăng trang; không cần chạy lại.
 - Dữ liệu gắn với tài khoản nên dùng chung ở cả hai địa chỉ.
+
+## Có gì mới ở 6.1
+
+- **Ba kiểu trang** thay cho một khuôn chung: *bàn làm việc* (Dự đoán, Bảng kết quả, Sổ giấy, Thẻ ghi nhớ, Kỳ thi, Bảng tin), *sân khấu* (Thú cưng, Bầu trời ước mơ, Ví xu, Khoảnh khắc) và *trang đọc* (Văn học, Tư liệu, Cảm hứng, Cách dùng). Kiểu của từng trang khai ở biến `KIEU` trong `core.js`.
+- **Nghiên cứu còn 4 mục** thay vì 8. Mỗi mục có một công tắc hai bên: Dự đoán điểm (Có tính xu, Tự ghi), Bảng kết quả (Của bạn, Cả nhóm), Sổ giấy (Chọn sổ, Quét trang), Cách dùng (Bốn bước, Hỏi ngược). Mọi đường dẫn cũ vẫn dùng được.
+- Tranh đầu trang gọn lại để công cụ chính nằm ngay màn hình đầu. Mỗi nhóm có một sắc nền riêng.
+- Bầu trời ước mơ lấy chính cảnh trời 3D làm đầu trang. Kỳ thi gần nhất hiện thật to. Bé thú đang chọn đứng trên bãi cỏ.
 
 ## Có gì mới ở 6.0
 

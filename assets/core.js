@@ -148,7 +148,7 @@ B.emit = (ev, d) => { (bus[ev] || []).forEach(f => { try { f(d); } catch (e) { c
 const LANG = {
   en: {
     "Nghiên cứu": "Research", "Tự lực": "Self-reliance", "Học tập": "Study", "Cộng đồng": "Community", "Cảm hứng": "Inspiration",
-    "Cách dùng": "How it works", "Bảng của bạn": "Your dashboard", "Bài kiểm tra": "Tests", "Tổng quan": "Overview",
+    "Cách dùng": "How it works", "Bảng của bạn": "Your dashboard", "Bảng kết quả": "Results", "Kết quả": "Results", "Sổ giấy": "Notebook", "Có tính xu": "For coins", "Tự ghi": "My own log", "Của bạn": "Yours", "Cả nhóm": "Everyone", "Chọn sổ": "Choose", "Quét trang": "Scan", "Bốn bước": "Four steps", "Dự đoán": "Predict", "Thú cưng": "Pets", "Bầu trời": "Sky", "Ví xu": "Wallet", "Thẻ nhớ": "Cards", "Tư liệu": "Sources", "Bài kiểm tra": "Tests", "Tổng quan": "Overview",
     "Thú cưng tập trung": "Focus pet", "Bầu trời ước mơ": "Wish sky", "Ví xu và quà": "Coins & gifts",
     "Thẻ ghi nhớ": "Flashcards", "Kỳ thi": "Exams", "Văn học": "Literature", "Dùng quá mức thì sao?": "What if we overuse it?",
     "Khoảnh khắc": "Moments", "Bảng tin": "Feed", "Tin nhắn": "Messages", "Tấm gương": "Role models",
@@ -163,7 +163,10 @@ B.setLang = l => { B.lang = l === "en" ? "en" : "vi"; try { localStorage.setItem
 /* ---------- nhóm và trang ---------- */
 const GROUPS = [
   { id: "g-nghien-cuu", ten: "Nghiên cứu", mo: "Đo khoảng cách giữa điều bạn nghĩ và điều bạn làm được.", icon: "flask",
-    views: [["du-doan", "Dự đoán điểm", "Đoán trước giờ làm bài, nhận xu theo độ khớp"], ["quet-so", "Quét trang sổ", "Chụp trang sổ giấy, máy đọc các ô đã tô"], ["so-giay", "Sổ của bạn", "Chọn bìa sổ giấy, xem khi nào nhận"], ["bang-cua-ban", "Bảng của bạn", "Độ lệch, sai số và biểu đồ"], ["cach-dung", "Cách dùng", "Bốn bước, ba lần tự kiểm tra"], ["hoi-nguoc", "Hỏi ngược", "Câu lệnh để công cụ hỏi lại bạn"], ["bai-kiem-tra", "Bài tự ghi", "Tự theo dõi, không sinh xu"], ["tong-quan", "Tổng quan", "Tương quan của cả nhóm tham gia"]] },
+    views: [["du-doan", "Dự đoán điểm", "Đoán trước giờ làm bài, nhận xu theo độ khớp", [["du-doan", "Có tính xu"], ["bai-kiem-tra", "Tự ghi"]]],
+      ["bang-cua-ban", "Bảng kết quả", "Độ lệch và biểu đồ của bạn, của cả nhóm", [["bang-cua-ban", "Của bạn"], ["tong-quan", "Cả nhóm"]]],
+      ["so-giay", "Sổ giấy", "Chọn bìa sổ, chụp trang đã tô", [["so-giay", "Chọn sổ"], ["quet-so", "Quét trang"]]],
+      ["cach-dung", "Cách dùng", "Bốn bước và câu lệnh để máy hỏi ngược bạn", [["cach-dung", "Bốn bước"], ["hoi-nguoc", "Hỏi ngược"]]]] },
   { id: "g-tu-luc", ten: "Tự lực", mo: "Giảm phụ thuộc vào máy, từng ngày một.", icon: "flame",
     views: [["thu-cung", "Thú cưng tập trung", "Học tập trung, bé phản ánh độ tự biết mình"], ["uoc-mo", "Bầu trời ước mơ", "Đặt mục tiêu có hạn chót"], ["vi-xu", "Ví xu và thưởng", "Xu từ độ khớp, đổi tài nguyên học tập"]] },
   { id: "g-hoc-tap", ten: "Học tập", mo: "Học để nhớ, kiểm tra để biết mình thật sự ở đâu.", icon: "book",
@@ -178,7 +181,13 @@ const GROUPS = [
 const EXTRA = { "trang-chu": "Trang chủ", "ho-so": "Hồ sơ", "cai-dat": "Cài đặt", "quan-tri": "Quản trị", "lich-kiem-tra": "Lịch kiểm tra", "doi-chieu": "Đối chiếu điểm" };
 /* trang cũ đã gộp hoặc bỏ: đường dẫn và thông báo cũ vẫn dẫn tới đúng chỗ */
 const DOI = { "chuoi-ngay": "thu-cung", "ca-chua": "thu-cung", "nhat-ky": "khoanh-khac", "cam-xuc": "khoanh-khac", "dien-dan": "tin-nhan", "ban-be": "tin-nhan" };
-const groupOf = v => GROUPS.find(g => g.views.some(x => x[0] === v));
+/* mục nào có hai trang con thì phần tử thứ tư liệt kê chúng; hàng mục con hiện thêm một công tắc hai bên */
+const mucCua = v => { for (const g of GROUPS) for (const x of g.views) if (x[0] === v || (x[3] && x[3].some(c => c[0] === v))) return { g, x }; return null; };
+const groupOf = v => { const m = mucCua(v); return m ? m.g : undefined; };
+/* ba kiểu trang: bàn làm việc (công cụ lên trước), sân khấu (tranh hoặc cảnh lớn), trang đọc (chữ ở giữa) */
+const KIEU = { "thu-cung": "san", "uoc-mo": "san", "vi-xu": "san", "khoanh-khac": "san", "van-hoc": "doc", "tu-lieu": "doc", "cam-hung": "doc", "cach-dung": "doc", "hoi-nguoc": "doc" };
+/* tên ngắn cho hàng mục con trên điện thoại, để cả hàng nằm vừa một màn hình */
+const NGAN = { "du-doan": "Dự đoán", "bang-cua-ban": "Kết quả", "thu-cung": "Thú cưng", "uoc-mo": "Bầu trời", "vi-xu": "Ví xu", "the-ghi-nho": "Thẻ nhớ", "tu-lieu": "Tư liệu" };
 B.GROUPS = GROUPS;
 
 /* ---------- trạng thái và dữ liệu ---------- */
@@ -473,9 +482,10 @@ function openSheet() {
 
 /* ---------- tìm kiếm nhanh (kính lúp, phím / hoặc Ctrl+K) ---------- */
 const fold = x => String(x || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d");
+const TEN_CON = { "bai-kiem-tra": "Bài tự ghi", "tong-quan": "Tổng quan cả nhóm", "quet-so": "Quét trang sổ", "hoi-nguoc": "Hỏi ngược" };
 function searchIndex() {
   const out = [], add = (nhom, ten, mo, run, icn) => out.push({ nhom, ten, mo: mo || "", run, icn, k: fold(ten + " " + (mo || "")) });
-  for (const g of GROUPS) g.views.forEach(([v, t, d]) => add("Trang", B.t(t), B.t(g.ten) + " · " + d, () => B.go(v), v));
+  for (const g of GROUPS) g.views.forEach(([v, t, d, con]) => { add("Trang", B.t(t), B.t(g.ten) + " · " + d, () => B.go(v), v); (con || []).slice(1).forEach(([c, ct]) => add("Trang", B.t(TEN_CON[c] || ct), B.t(g.ten) + " · " + B.t(t), () => B.go(c), c)); });
   [["ho-so", "Hồ sơ", "user"], ["cai-dat", "Cài đặt", "gear"], ["phan-hoi", "Phản hồi", "chat"]].concat(S.isAdmin ? [["quan-tri", "Quản trị", "flag"]] : []).forEach(([v, t, ic]) => add("Trang", t, "Tài khoản và cài đặt", () => B.go(v), v));
   if (ND.nhaVan) for (const [k, t] of ND.nhaVanKy || []) (ND.nhaVan[k] || []).forEach(x => add("Nhà văn", x.ten, t + " · " + (x.nam || "") + " · " + (x.tacPham || []).slice(0, 3).join(", "), () => B.openWriter && B.openWriter(k, x.id), "pen"));
   (B.content("camHung") || []).forEach(x => add("Tấm gương", x.ten, x.baiHoc || "", () => B.go("cam-hung"), "star"));
@@ -601,7 +611,7 @@ function buildTabbar() {
   }, { passive: true });
 }
 /* tranh sáp màu ở đầu mỗi phần: theo trang nếu có tranh riêng, không thì theo nhóm */
-const TRANH = { "thu-cung": "thu-cung", "uoc-mo": "uoc-mo", "vi-xu": "vi-xu" };
+const TRANH = { "thu-cung": "thu-cung", "uoc-mo": "uoc-mo", "vi-xu": "vi-xu", "bang-cua-ban": "cam-xuc", "tong-quan": "cam-xuc", "so-giay": "khac", "quet-so": "khac" };
 const tranhTen = (g, v) => TRANH[v] || (g ? g.slice(2) : "khac");
 const tranhUrl = (g, v) => "url(assets/anh/ve/" + tranhTen(g, v) + ".webp)";
 let tranhEl = null;
@@ -613,13 +623,19 @@ function veTranh(v, g) {
 function buildLnav(v) {
   const g = groupOf(v); const ln = $("lnav");
   if (g) lastIn[g.id] = S.arg && /^nha-van/.test(S.arg) ? S.arg : v;
-  buildTabbar();
+  buildTabbar(); document.body.dataset.con = g && mucCua(v).x[3] ? "1" : ""; document.body.dataset.ln = g && g.views.length > 1 ? "1" : "";
   if (!g || g.views.length < 2) { ln.hidden = true; return; }
   ln.hidden = false; $("lnavTitle").textContent = B.t(g.ten);
-  const cur = S.arg && /^nha-van/.test(S.arg) ? "nha-van" : v;
+  const cur = S.arg && /^nha-van/.test(S.arg) ? "nha-van" : mucCua(v).x[0], con = mucCua(v).x[3];
   const tabs = $("lnavTabs"); tabs.replaceChildren();
-  for (const [id, t] of g.views) tabs.append(h("a", { href: "#" + id, class: id === cur ? "on" : "" }, hinh(id), h("span", { text: B.t(t) })));
+  for (const [id, t] of g.views) tabs.append(h("a", { href: "#" + id, class: id === cur ? "on" : "" }, hinh(id), NGAN[id] ? h("span", null, h("span", { class: "dai", text: B.t(t) }), h("span", { class: "gon", text: B.t(NGAN[id]) })) : h("span", { text: B.t(t) })));
   const on = tabs.querySelector(".on"); if (on) tabs.scrollLeft = on.offsetLeft - 40;
+  /* công tắc giữ nguyên phần tử khi đổi bên, nhờ vậy miếng trượt chạy được */
+  let ct = $("lnavCon"); if (!ct) { ct = h("nav", { class: "l-con", id: "lnavCon", "aria-label": "Hai phần của mục này" }); tabs.after(ct); }
+  ct.hidden = !con; if (!con) { ct.dataset.k = ""; return; }
+  if (ct.dataset.k !== cur + B.lang) { ct.dataset.k = cur + B.lang; ct.replaceChildren(h("i", { "aria-hidden": "true" }), ...con.map(([id, t]) => h("a", { href: "#" + id, "data-c": id, text: B.t(t) }))); }
+  const o = con.findIndex(c => c[0] === v); ct.style.setProperty("--o", Math.max(0, o));
+  ct.querySelectorAll("a").forEach(a => { if (a.dataset.c === v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
 }
 function route(force) {
   if (!S.trong) return;
@@ -636,7 +652,7 @@ function route(force) {
   document.querySelectorAll(".view.on").forEach(x => x.classList.remove("on"));
   const el = $("v-" + v); el.classList.add("on");
   S.view = v; S.arg = arg;
-  const gr = groupOf(v); document.body.dataset.g = gr ? gr.id : ""; document.body.dataset.v = v; veTranh(v, gr && gr.id);
+  const gr = groupOf(v); document.body.dataset.g = gr ? gr.id : ""; document.body.dataset.v = v; document.body.dataset.l = v === "trang-chu" ? "nha" : KIEU[v] || "ban"; veTranh(v, gr && gr.id);
   B.emit("route", { v, g: gr ? gr.id : "" });
   document.querySelectorAll("#groups button").forEach(b => b.classList.toggle("on", !!groupOf(v) && b.dataset.g === groupOf(v).id));
   buildLnav(v);
@@ -644,7 +660,10 @@ function route(force) {
   if (def) { const mount = el.querySelector(".mount") || el; if (!def.inited) { def.inited = true; def.init && def.init(mount); } def.show && def.show(mount, arg); }
   if (!force) window.scrollTo({ top: 0, behavior: "instant" in window ? "instant" : "auto" });
   observeReveal(el);
+  /* trang mới nhẹ nhàng nổi lên một lần; vẽ lại do dữ liệu đổi thì không */
+  if (!force && !B.reduced) { document.body.classList.remove("vao-trang"); void el.offsetWidth; document.body.classList.add("vao-trang"); clearTimeout(vaoT); vaoT = setTimeout(() => document.body.classList.remove("vao-trang"), 900); }
 }
+let vaoT = 0;
 B.refreshLnav = () => { if (S.trong) buildLnav(S.view); };
 B.go = v => { if (location.hash === "#" + v) route(true); else location.hash = v; };
 B.rerender = () => { if (!S.trong) return; const d = VIEWS[S.view]; if (d && d.show) d.show($("v-" + S.view).querySelector(".mount") || $("v-" + S.view), S.arg); };

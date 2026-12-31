@@ -11,7 +11,7 @@ const liveOK = () => !window.claude && window.isSecureContext && navigator.media
 let K;
 function kkInit(root) {
   root.append(frag(`<section class="band"><div class="in">
-    <header class="sec-head"><p class="kicker">Khoảnh khắc học tập</p><h2>Một khung hình mỗi ngày. Cả hành trình trong một cuốn album.</h2><p class="lede">Chụp góc học tập, trang vở vừa giải xong hay buổi học nhóm, thêm một dòng ghi chú ngay trên ảnh. Album <b>chỉ mình bạn xem được</b>.</p></header>
+    <header class="sec-head"><p class="kicker">Khoảnh khắc học tập</p><h2>Mỗi ngày một khung hình.</h2><p class="lede">Chụp góc học tập, trang vở vừa giải xong hay buổi học nhóm, thêm một dòng ghi chú ngay trên ảnh. Album <b>chỉ mình bạn xem được</b>.</p></header>
     <div class="two even"><div class="cam">
       <div class="viewfinder"><div class="ph" data-k="ph"><b>Sẵn sàng chụp</b><span data-k="hint"></span></div><video data-k="video" playsinline muted hidden></video><img data-k="img" alt="Ảnh vừa chụp" hidden><input class="glass cap-input" data-k="cap" type="text" maxlength="80" placeholder="Thêm ghi chú lên ảnh…" hidden></div>
       <div class="shutter-row">
