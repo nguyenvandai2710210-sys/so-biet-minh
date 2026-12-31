@@ -8,12 +8,13 @@ const S = B.state;
 B.defData("batDau", d => ({ xong: int(d && d.xong, 0, 9e15, 0), phim: int(d && d.phim, 0, 9e15, 0), thu: str(d && d.thu, 12), mucDich: str(d && d.mucDich, 20) }));
 
 /* đáp án là kiến thức phổ thông đã được kiểm chứng rộng rãi */
+/* năm tình huống đời thường, đi từ thông hiểu (hai câu đầu) tới vận dụng (ba câu sau) */
 const CAU = [
-  ["Trong 23 người bất kỳ, khả năng có ít nhất hai người trùng ngày sinh là hơn 50%.", true, "Khoảng 50,7%. Có 23 người nhưng tới 253 cặp, mỗi cặp là một cơ hội trùng."],
-  ["Mùa hè nóng hơn vì khi đó Trái Đất ở gần Mặt Trời hơn.", false, "Mùa sinh ra do trục Trái Đất nghiêng. Trái Đất gần Mặt Trời nhất vào đầu tháng 1."],
-  ["Nguyên bản Truyện Kiều được viết bằng chữ Nôm.", true, "Nguyễn Du viết Truyện Kiều bằng chữ Nôm, theo thể lục bát, 3.254 câu."],
-  ["Thuỷ tinh ở nhiệt độ phòng là chất lỏng chảy rất chậm, nên kính nhà thờ cổ dày hơn ở phía dưới.", false, "Thuỷ tinh là chất rắn vô định hình. Tấm kính cổ dày mỏng không đều là do cách làm kính thời đó."],
-  ["Cleopatra sống gần thời điểm con người lên Mặt Trăng hơn là thời điểm xây Đại kim tự tháp Giza.", true, "Đại kim tự tháp xây khoảng 2.500 năm trước thời Cleopatra, còn chuyến Apollo 11 cách bà khoảng 2.000 năm."]
+  ["Ngâm rau sống trong nước muối đặc, rau bị mềm đi vì nước trong tế bào thoát ra ngoài.", true, "Nước muối đặc hơn dịch trong tế bào, nên nước thẩm thấu từ trong rau ra ngoài."],
+  ["Trong cùng một phòng, sờ vào sắt thấy lạnh hơn gỗ vì sắt có nhiệt độ thấp hơn.", false, "Để lâu trong phòng thì sắt và gỗ cùng nhiệt độ. Sắt dẫn nhiệt tốt hơn, lấy nhiệt từ tay nhanh hơn nên ta thấy lạnh."],
+  ["Áo giảm giá 20%, tới quầy được giảm thêm 30% trên giá đã giảm. Vậy là áo giảm một nửa.", false, "Còn 80% rồi lấy 70% của số đó là 56% giá gốc. Áo chỉ giảm 44%."],
+  ["Cùng một chiếc xe, lực phanh như nhau, chạy nhanh gấp đôi thì quãng đường phanh dài gấp bốn.", true, "Động năng tăng theo bình phương vận tốc: nhanh gấp 2 thì cần quãng đường phanh gấp 4."],
+  ["Một bệnh hiếm, 1.000 người có 1 người mắc. Xét nghiệm đúng 99%. Ai dương tính thì gần như chắc chắn mắc bệnh.", false, "Trong 1.000 người có 1 người mắc thật, nhưng khoảng 10 người khoẻ cũng dương tính nhầm. Dương tính thì khả năng mắc chỉ khoảng 9%, nên cần xét nghiệm lại."]
 ];
 /* Nơ chỉ báo đã ghi, không để lộ đúng sai: biết ngay thì các câu sau sẽ bị chỉnh theo */
 const DA_GHI = ["Mình ghi rồi. Đúng hay sai thì lát nữa mới nói nhé.", "Ghi rồi. Cái bóng nhúc nhích kìa.", "Quá nửa rồi đấy.", "Ghi rồi. Còn đúng một câu.", "Đủ năm câu. Ra trước gương thôi."];
@@ -93,7 +94,7 @@ function taoCanh(host, H) {
 }
 
 /* ================= HƯỚNG DẪN ================= */
-const KDO = "sbm-hd-do", ai = () => S.khach ? "khach" : S.uid || "may", khoDo = () => S.khach ? sessionStorage : localStorage;
+const KDO = "sbm-hd-do2", ai = () => S.khach ? "khach" : S.uid || "may", khoDo = () => S.khach ? sessionStorage : localStorage;
 const docDo = () => { try { const d = JSON.parse(khoDo().getItem(KDO)); return d && d.ai === ai() && Array.isArray(d.tl) ? d : null; } catch (e) { return null; } };
 const xoaDo = () => { try { khoDo().removeItem(KDO); } catch (e) {} };
 let el = null, daLam = null, daPhim = false, goPhim = null;
@@ -155,7 +156,7 @@ async function mo(lai, sauKhiHien) {
       const x = T.tl[k] || { d: null, c: 75 }, hop = h("div", { class: "hd-chac", hidden: true }), so = h("p", { class: "hd-so", "aria-live": "polite" });
       const chon = [true, false].map(v => { const b = h("button", { type: "button", class: "hd-chon", role: "radio", "aria-checked": String(x.d === v), text: v ? "Đúng" : "Sai" }); b.onclick = () => { x.d = v; keu(TIENG.chon); chon.forEach(o => o.setAttribute("aria-checked", String(o === b))); moThanh(); }; return b; });
       let mt = false; const moThanh = () => { if (mt) return; mt = true; hop.hidden = false; hop.append(so, keoThanh({ min: 50, max: 100, step: 5, dau: x.c, cham: !!T.tl[k], nhan: "Bạn chắc đến đâu, từ 50 đến 100 phần trăm", trai: "Đoán mò", phai: "Chắc hoàn toàn", doi(v, da, r) { x.c = v; so.replaceChildren(...(da ? [h("b", { text: v + "%" }), h("span", { text: chacChu(v) })] : [h("span", { text: "Bạn chắc đến đâu? Kéo thử nhé." })])); r.setAttribute("aria-valuetext", v + "%, " + chacChu(v)); if (C && da) { st.b = v / 100; st.nb = "chắc " + v + "%"; st.mat = v >= 90 ? "o" : "cuoi"; } nut.disabled = !da; } })); if (!B.reduced) hop.animate([{ opacity: 0, transform: "translateY(14px)" }, { opacity: 1, transform: "none" }], { duration: 300, easing: "cubic-bezier(.2,.9,.25,1.1)" }); cuon.scrollTop = 9999; };
-      if (C) st.b = T.tl[k] ? x.c / 100 : .5; than.append(h("div", { class: "hd-chons", role: "radiogroup", "aria-label": "Câu này đúng hay sai" }, ...chon), hop); vaoTung(chon); if (T.tl[k]) moThanh();
+      if (C) st.b = T.tl[k] ? x.c / 100 : .5; than.append(h("p", { class: "hd-dem", text: "Câu " + (k + 1) + " trên " + CAU.length }), h("div", { class: "hd-chons", role: "radiogroup", "aria-label": "Câu này đúng hay sai" }, ...chon), hop); vaoTung(chon); if (T.tl[k]) moThanh();
       return { noi: c[0], nut: "Chốt", san: !!T.tl[k], tiep: async () => {
         T.tl[k] = { d: x.d, c: x.c }; luu(); keu(TIENG.ghi); nhay(); if (C) st.vach.push({ v: x.c / 100, t: C.gio() });
         ghi.replaceChildren(h("p", null, h("b", { text: (x.d ? "Đúng" : "Sai") + ", chắc " + x.c + "%" }), h("span", { text: DA_GHI[k] }))); ghi.classList.add("len"); const p = phien; await cho(1500); if (con(p)) ghi.classList.remove("len"); await cho(120);
