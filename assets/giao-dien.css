@@ -72,6 +72,7 @@ body[data-l="san"] .tranh{height:clamp(310px,28vw,420px)}
 @media (min-width:860px){
   body[data-l="san"] .view.on .sec-head{max-width:min(520px,41vw)!important;min-height:clamp(140px,14.5vw,216px)!important;margin-bottom:26px}
   body[data-l="san"]:not([data-v="uoc-mo"]) .view.on .sec-head h2{font-size:clamp(30px,2.8vw,42px)}
+  body[data-v="thu-cung"] .view.on .sec-head .lede{max-width:min(460px,33vw)}
   body[data-l="san"] #main .view.on .band:first-child{padding-top:36px}
   body[data-l="san"]:not([data-ln="1"]) #main .view.on .band:first-child{padding-top:72px}
   body[data-l="san"] .view.on .sec-head{gap:10px}
@@ -111,6 +112,15 @@ body[data-l="doc"] .tranh{height:196px}
 body[data-l="doc"] .tranh i{background-position:50% 62%}
 body[data-l="doc"] .tranh[data-t="hoc-tap"] i{background-position:50% 77%}
 body[data-l="doc"] .tranh i::after{display:none}
+/* máy tính bảng: chữ nhỏ lại một bậc và tranh cao hơn để lời dẫn không chạm mép giấy */
+@media (min-width:860px) and (max-width:1200px){
+  body[data-l="san"]:not([data-v="uoc-mo"]) .tranh{height:338px}
+  body[data-l="san"]:not([data-v="uoc-mo"]) #main .view.on .band:first-child{padding-top:26px}
+  body[data-l="san"]:not([data-v="uoc-mo"]):not([data-ln="1"]) #main .view.on .band:first-child{padding-top:52px}
+  body[data-l="san"]:not([data-v="uoc-mo"]) .view.on .sec-head{min-height:200px!important}
+  body[data-l="san"]:not([data-v="uoc-mo"]) .view.on .sec-head .lede{font-size:15.5px;line-height:1.5}
+  body[data-v="thu-cung"] .view.on .sec-head .lede{max-width:37vw}
+}
 @media (min-width:860px){body[data-l="doc"] .view.on .band:first-child{padding-top:124px!important}}
 body[data-l="doc"] .view.on .sec-head{max-width:760px!important;min-height:0!important;margin:0 auto 34px;align-items:center;text-align:center;gap:12px}
 body[data-l="doc"] .view.on .sec-head h2{font-size:clamp(30px,4.3vw,58px);line-height:1.08}
