@@ -57,20 +57,10 @@ function xepCanh() {
   C.troi.style.cssText = ngang ? `width:${d}px;left:${the.left + the.width * .5}px;top:${Math.max(8, tr - d * .8)}px` : `width:${d}px;right:12px;top:${H * .34}px`;
   C.may.style.cssText = `width:${ngang ? Math.min(200, W * .14) : 84}px;left:${ngang ? W * .035 : 12}px;top:${H * (ngang ? .37 : .33)}px`;
 }
-/* cảnh làm biểu đồ: bóng cao bằng mức chắc chắn, người cao bằng tỉ lệ đúng, cùng một thang 0–100%. Chỉ đổi biến CSS nên chạy êm. */
-B.canhDo = host => {
-  const vach = [0, 50, 100].map(p => h("div", { class: "cd-vach" + (p === 50 ? " doan" : ""), style: "--p:" + p / 100 }, h("span", { text: p === 50 ? "50% đoán mò" : p + "%" })));
-  const bong = h("div", { class: "cd-hinh cd-bong" }, ...ngayDem("", "bong")), nguoi = h("div", { class: "cd-hinh cd-nguoi" }, anh("", "nguoi"));
-  const nb = h("span", { class: "cd-nhan b" }), nn = h("span", { class: "cd-nhan n" }), e = h("div", { class: "cd", "aria-hidden": "true" }, ...vach, bong, nguoi, nb, nn);
-  const xep = () => { const W = host.clientWidth, H = host.clientHeight; if (!W || !H) return; const san = H * .86, cao = san - Math.max(H * .1, 26), rong = Math.min(W, 640), giua = W / 2 + rong * .04;
-    e.style.setProperty("--san", san + "px"); e.style.setProperty("--cao", cao + "px"); datNguoi(bong, giua + Math.min(rong * .11, cao * .2), san, cao); datNguoi(nguoi, giua - Math.min(rong * .2, cao * .34), san, cao); e.style.setProperty("--xb", giua + Math.min(rong * .11, cao * .2) + "px"); e.style.setProperty("--xn", giua - Math.min(rong * .2, cao * .34) + "px"); };
-  host.append(e); new ResizeObserver(xep).observe(host); xep();
-  return { dat(b, n, tb, tn, nhanh) { e.classList.toggle("nhanh", !!nhanh); e.style.setProperty("--b", b); e.style.setProperty("--n", n); nb.textContent = tb || ""; nn.textContent = tn || ""; } };
-};
 /* bản nhỏ ở trang chủ: bóng cao thấp theo độ lệch tự tin của chính bạn */
 B.canhNho = g => {
   const k = g == null ? 1.9 : clamp(1 + g * .42, .55, 2.1), cao = 104, san = 224, fx = 118, e = h("div", { class: "nho", "aria-hidden": "true" }), bong = h("div", { class: "n-bong" }, ...ngayDem("", "bong")), nguoi = anh("", "nguoi");
-  datNguoi(bong, fx + 46, san, cao * 2.1); bong.style.setProperty("--cao", (k / 2.1).toFixed(3)); datNguoi(nguoi, fx, san, cao); e.append(bong, nguoi); return e;
+  datNguoi(bong, fx + 46, san, cao * 2.1); bong.style.setProperty("--cao", (k / 2.1).toFixed(3)); datNguoi(nguoi, fx, san, cao); e.append(bong, nguoi); const thu = B.data.batDau && B.data.batDau.thu; if (thu && B.SPECIES && B.SPECIES[thu]) e.append(h("div", { class: "n-thu" }, B.petSVG(thu, "happy"))); return e;
 };
 
 /* ================= Ô ĐĂNG NHẬP ================= */

@@ -1,4 +1,4 @@
-# Hướng dẫn cài đặt Sổ Biết Mình 5.3
+# Hướng dẫn cài đặt Sổ Biết Mình 6.0
 
 Bộ file gồm:
 
@@ -130,6 +130,13 @@ Một số nhà văn chưa có ảnh chân dung được phép dùng tự do tr�
 - Gói miễn phí của Firebase Hosting cho tải 10 GB mỗi tháng. Vượt mức thì địa chỉ chính tạm tắt đến đầu tháng sau, khi đó dùng địa chỉ dự phòng. Xem mức đã dùng ở Firebase → Hosting → Usage.
 - `firebase/cap-quyen.sh` đã chạy một lần trong Cloud Shell để cho phép kho này đăng trang; không cần chạy lại.
 - Dữ liệu gắn với tài khoản nên dùng chung ở cả hai địa chỉ.
+
+## Có gì mới ở 6.0
+
+- **Phim mở đầu "Người lạ quen nhất"** (1 phút 53 giây) hiện một lần cho mỗi tài khoản, ngay sau khi vào sổ. Có nút Bỏ qua, tạm dừng, tắt tiếng. Hình vẽ bằng mã trong `assets/phim.js`, tiếng ở `assets/am/phim.mp3`.
+- **Hướng dẫn năm chặng** với bé nơ-ron Nơ: đo cái bóng, soi gương, tập một vòng dự đoán, đi một vòng trang, dọn vào sổ. Thoát giữa chừng thì lần sau vào tiếp đúng chỗ. Xu trong phần này là xu tập, không vào ví.
+- Xem lại phim và hướng dẫn ở **Cài đặt → Trợ giúp**.
+- Kết quả năm câu đo thử chỉ nằm trên máy người dùng, không gửi lên máy chủ và không tính vào số liệu nghiên cứu.
 
 ## Có gì mới ở 5.3
 

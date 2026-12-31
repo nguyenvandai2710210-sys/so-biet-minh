@@ -83,6 +83,7 @@ const focusSec = () => P.focusDone + (P.mode === "hoc" ? (Date.now() - P.start) 
 const stageAt = f => { let i = 0; STAGES.forEach(([, a], k) => { if (f >= a) i = k; }); return Math.min(i, 9); };
 let ui = null, pick = { loai: "meo" }, lastSceneKey = "";
 function petInit(root) {
+  if (SPECIES[B.data.batDau.thu]) pick.loai = B.data.batDau.thu;
   root.append(frag(`<section class="band"><div class="in">
     <header class="sec-head reveal"><p class="kicker g">Thú cưng tập trung</p><h2>Ấp một quả trứng. Nuôi nó bằng thời gian tự học.</h2>
     <p class="lede">Chọn một bạn nhỏ và thời gian học. Bạn càng tập trung, bé càng lớn. Nếu bạn rời trang quá <b>5 phút</b>, bé sẽ không qua khỏi.</p></header>
