@@ -138,7 +138,7 @@ Một số nhà văn chưa có ảnh chân dung được phép dùng tự do tr�
   - Trang tự đo màn hình rồi chọn bản hợp máy, và tự đổi từ 120 xuống 60 nếu máy bị rớt hình.
   - Trên so-biet-minh.web.app, video được lấy từ địa chỉ dự phòng github.io để không tốn 10 GB miễn phí mỗi tháng của Firebase. Vì vậy đừng tắt GitHub Pages.
   - Máy không đọc được video hoặc mạng quá chậm sẽ xem bản vẽ trực tiếp bằng mã trong `assets/phim.js`, tiếng ở `assets/am/phim.mp3`.
-- **Hướng dẫn năm chặng** với bé nơ-ron Nơ: đo cái bóng, soi gương, tập một vòng dự đoán, đi một vòng trang, dọn vào sổ. Thoát giữa chừng thì lần sau vào tiếp đúng chỗ. Xu trong phần này là xu tập, không vào ví.
+- **Hướng dẫn năm chặng** với bé nơ-ron Nơ: đo cái bóng, soi gương, tập một vòng dự đoán, đi một vòng trang, dọn vào sổ. Năm câu ở chặng đầu là tình huống đời thường, từ thông hiểu tới vận dụng, nằm ở đầu `assets/chao.js`. Thoát giữa chừng thì lần sau vào tiếp đúng chỗ. Xu trong phần này là xu tập, không vào ví.
 - Xem lại phim và hướng dẫn ở **Cài đặt → Trợ giúp**.
 - Kết quả năm câu đo thử chỉ nằm trên máy người dùng, không gửi lên máy chủ và không tính vào số liệu nghiên cứu.
 
