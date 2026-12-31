@@ -572,7 +572,7 @@ B.signInButton = () => {
   return b;
 };
 B.gate = (title, text) => h("div", { class: "card gate" }, hinh("ban-be", "to"), h("h3", { text: title }), h("p", { class: "hint", style: "max-width:46ch", text: text }),
-  S.fbReady ? B.signInButton() : h("p", { class: "hint", html: "Trang chưa kết nối máy chủ Firebase. Quản trị viên cần làm theo hướng dẫn cài đặt để bật phần này." }));
+  S.fbReady ? B.signInButton() : h("p", { class: "hint", html: "Phần này cần máy chủ của sổ, hiện chưa kết nối được. Bạn thử tải lại trang sau ít phút nhé." }));
 /* thanh dưới trên điện thoại: năm mục cố định cho cả trang. Các trang trong nhóm nằm ở một hàng chữ phía trên nội dung. */
 const TABS = [["trang-chu", "Trang chủ", "home"], ["g-nghien-cuu", "Nghiên cứu", "target"], ["g-cong-dong", "Tin nhắn", "chat"], ["g-tu-luc", "Tự lực", "flame"], ["", "Thêm", "grid"]];
 const lastIn = {}; // trang xem gần nhất trong mỗi nhóm
@@ -973,7 +973,7 @@ B.start = () => {
   const canVT = !!document.startViewTransition && !reduce;
   if (canVT) document.documentElement.classList.add("vt");
   addEventListener("hashchange", () => {
-    if (canVT && S.view && !document.hidden) {
+    if (canVT && S.view && !document.hidden && !document.querySelector(".hd,.phim,.hd-quet")) {
       try { const vt = document.startViewTransition(() => route()); [vt.ready, vt.finished, vt.updateCallbackDone].forEach(pr => pr && pr.catch(() => {})); return; } catch (e) {}
     }
     route();
