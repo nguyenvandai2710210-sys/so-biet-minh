@@ -1,4 +1,4 @@
-/* Nhóm Học tập (thẻ ghi nhớ, kiểm tra, kỳ thi, văn học, tư liệu) và trang Cảm hứng. */
+/* Nhóm Học tập (thẻ ghi nhớ, kiểm tra, kỳ thi, văn học, tư liệu). */
 (() => {
 "use strict";
 const B = window.SBM, ND = window.ND, { $, h, frag, num, signed, clamp, dmy, todayKey, addDays, parseKey, isKey, newId, msg, toast, armed, mmss, str, int, arr, pad, shuffle, gapClass, ttntLabel, parseScore } = B;
@@ -423,7 +423,6 @@ B.on("auth", () => { GOP.mine = null; GOP.list = null; });
 B.view("van-hoc", { show: vhShow });
 B.vhOpen = tab => { VH.tab = tab; if (B.state.view === "van-hoc") B.rerender(); else B.go("van-hoc"); };
 B.openDeck = id => { FS.screen = "deck"; FS.deck = id; if (B.state.view === "the-ghi-nho") renderF(); else B.go("the-ghi-nho"); };
-B.openWriter = (k, id) => { const x = (ND.nhaVan[k] || []).find(w => w.id === id); CH.the = "nha-van"; CH.ky = k; B.go("nha-van-" + k); if (x) setTimeout(() => writerOpen(x), 280); };
 
 /* ================= TƯ LIỆU ================= */
 B.defData("tuLieuXem", d => ({ ds: arr(d, "ds").filter(x => typeof x === "string").slice(0, 200) }));
@@ -453,81 +452,6 @@ function tlShow(root) {
 }
 B.view("tu-lieu", { show: tlShow });
 
-/* ================= CẢM HỨNG ================= */
-const CH = { the: "tat-ca", ky: "trung-dai", arg: undefined };
-const CH_TABS = [["tat-ca", "Tất cả"], ["hien-dai", "Hiện đại"], ["lich-su", "Lịch sử"], ["the-gioi", "Thế giới"]];
-function chSetHash() {
-  const hs = CH.the === "nha-van" ? "nha-van-" + CH.ky : "cam-hung";
-  history.replaceState(null, "", "#" + hs); B.state.arg = CH.the === "nha-van" ? hs : null; CH.arg = B.state.arg; if (B.refreshLnav) B.refreshLnav();
-}
-function chShow(root, arg) {
-  if (arg !== CH.arg) {
-    CH.arg = arg;
-    if (arg && /^nha-van/.test(arg)) { CH.the = "nha-van"; const k = arg.slice(8); if (ND.nhaVan[k]) CH.ky = k; }
-    else if (CH.the === "nha-van") CH.the = "tat-ca";
-  }
-  const w = h("div", { class: "in" }); root.replaceChildren(h("section", { class: "band" }, w));
-  const nhaVan = CH.the === "nha-van", tong = Object.values(ND.nhaVan || {}).reduce((n, x) => n + (Array.isArray(x) ? x.length : 0), 0);
-  w.append(nhaVan ? head("Nhà văn", "Gặp người viết đằng sau tác phẩm.", tong + " tác giả trung đại, hiện đại và thế giới, kèm tiểu sử ngắn và những tác phẩm nên đọc.") : head("Cảm hứng học tập", "Những người đã tự đi hết con đường của mình.", null));
-  // thanh mục: bốn nhóm tấm gương và mục Nhà văn có danh sách con
-  const bar = h("div", { class: "chtabs", role: "tablist" });
-  const go = k => { CH.the = k; chSetHash(); chShow(root, B.state.arg); };
-  for (const [k, t] of CH_TABS) bar.append(h("button", { type: "button", role: "tab", "aria-selected": String(CH.the === k), class: CH.the === k ? "on" : "", onclick: () => go(k), text: t }));
-  if (!nhaVan) w.append(bar);
-  if (CH.the === "nha-van") {
-    const sub = h("div", { class: "subtabs" });
-    ND.nhaVanKy.forEach(([k, t], i) => sub.append(h("button", { type: "button", style: "--i:" + i, class: CH.ky === k ? "on" : "", onclick: () => { CH.ky = k; chSetHash(); chShow(root, B.state.arg); } }, h("span", { text: t }), h("small", { text: String(ND.nhaVan[k].length) }))));
-    w.append(sub);
-    w.append(writerGrid(CH.ky));
-    return;
-  }
-  const grid = h("div", { class: "stories" });
-  B.content("camHung").filter(x => CH.the === "tat-ca" || x.the === CH.the).forEach((x, i) => {
-    const ph = h("div", { class: "photo" });
-    const art = ND.hinh[x.hinh];
-    if (art) ph.innerHTML = art; else ph.append(h("div", { style: `width:100%;height:100%;display:grid;place-items:center;font-size:72px;background:var(--field);color:var(--muted)` }, x.bieuTuong && !/\p{Extended_Pictographic}/u.test(x.bieuTuong) ? x.bieuTuong : B.icon("star")));
-    if (x.nhan && x.nhan[0]) ph.append(h("span", { class: "pill glass top", text: x.nhan[0] }));
-    if (x.nhan && x.nhan[1]) ph.append(h("span", { class: "pill glass", text: x.nhan[1] }));
-    grid.append(h("article", { class: "card story spot lift up cascade", style: "--i:" + Math.min(i, 12) }, ph, h("div", { class: "body" }, h("h3", { text: x.ten }), h("p", { text: x.noiDung }), h("p", { class: "lesson", text: x.baiHoc }))));
-  });
-  w.append(grid);
-  w.append(h("div", { class: "slogan" }, h("p", { class: "big", text: "Tương lai của bạn rộng mở biết bao." }), h("p", { class: "sm", html: "Đừng để vài phút dựa dẫm vào máy lấy đi cả chặng đường phía trước. Hãy dấn thân để trải nghiệm và học hỏi. <b>Trí tuệ nhân tạo không sống thay bạn, cũng không thể tận hưởng thành quả thay bạn.</b>" })));
-}
-const initials = t => t.split(/\s+/).filter(Boolean).slice(-2).map(x => x[0]).join("").toUpperCase();
-function writerPhoto(x, big) {
-  const src = ND.anhNguon[x.id];
-  const ph = h("div", { class: "photo wphoto" + (big ? " big" : "") });
-  if (src) ph.append(h("img", { src: "assets/anh/" + x.id + ".jpg", alt: "Ảnh " + x.ten + (src.chuThich ? " – " + src.chuThich : ""), loading: "lazy", decoding: "async" }));
-  else ph.append(h("div", { class: "mono", text: initials(x.ten) }));
-  if (src && src.chuThich && !big) ph.append(h("span", { class: "pill glass", text: src.chuThich }));
-  return ph;
-}
-function writerGrid(ky) {
-  const list = ND.nhaVan[ky] || [], grid = h("div", { class: "writers" });
-  list.forEach((x, i) => {
-    const card = h("article", { class: "card writer spot lift up cascade", style: "--i:" + Math.min(i, 14), tabindex: "0", role: "button", "aria-label": "Xem tiểu sử " + x.ten },
-      writerPhoto(x), h("div", { class: "body" }, h("h3", { text: x.ten }), h("p", { class: "yrs", text: x.nam }), h("p", { class: "lead", text: x.sangTac.split(". ")[0] + "." }), h("span", { class: "go", text: "Đọc tiểu sử ›" })));
-    const open = () => writerOpen(x);
-    card.onclick = open; card.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } };
-    grid.append(card);
-  });
-  return grid;
-}
-function writerOpen(x) {
-  const src = ND.anhNguon[x.id];
-  const body = h("div", { class: "wdetail" },
-    h("div", { class: "whead" }, writerPhoto(x, true), h("div", null, h("p", { class: "yrs", text: x.nam }), h("p", { class: "que", text: x.que }))),
-    h("h4", { text: "Tiểu sử" }), h("p", { text: x.tieuSu }),
-    h("h4", { text: "Hoạt động sáng tác" }), h("p", { text: x.sangTac }),
-    h("h4", { text: "Tác phẩm tiêu biểu" }), h("ol", { class: "works" }, ...x.tacPham.map((t, i) => h("li", { style: "--i:" + i, text: t }))),
-    x.ghiChu ? h("p", { class: "hint", text: x.ghiChu }) : null,
-    src && src.suuTam ? h("p", { class: "credit", text: (src.chuThich ? src.chuThich + ". " : "") + "Ảnh do nhóm nghiên cứu sưu tầm." })
-    : src ? h("p", { class: "credit" }, (src.chuThich ? src.chuThich + ". " : "") + "Ảnh: " + (src.tacGia || "không rõ tác giả") + " · " + (src.giayPhep || "") + " · ", h("a", { href: src.url, target: "_blank", rel: "noopener noreferrer", text: "Wikimedia Commons ↗" }))
-      : h("p", { class: "credit", text: "Chưa tìm được ảnh chân dung có giấy phép sử dụng tự do, nên trang hiển thị chữ cái đầu tên." }));
-  B.modal(x.ten, body, { wide: true, noFocus: true });
-}
-B.view("cam-hung", { show: chShow });
-
 B.on("data", k => { const v = B.state.view; if ((v === "ky-thi" && (k === "kythi" || !k)) || (v === "van-hoc" && (k === "vi" || !k)) || (v === "tu-lieu" && (k === "tuLieuXem" || !k))) B.rerender(); });
-B.on("cms", () => { if (["van-hoc", "tu-lieu", "cam-hung"].includes(B.state.view)) B.rerender(); });
+B.on("cms", () => { if (["van-hoc", "tu-lieu"].includes(B.state.view)) B.rerender(); });
 })();

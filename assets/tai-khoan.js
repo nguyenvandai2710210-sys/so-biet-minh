@@ -1,7 +1,7 @@
 /* Cài đặt tài khoản, hồ sơ, giao diện, thông báo, dữ liệu; trang Quản trị. */
 (() => {
 "use strict";
-const B = window.SBM, ND = window.ND, { $, h, frag, dmy, isKey, newId, msg, toast, armed, str } = B;
+const B = window.SBM, ND = window.ND, { $, h, frag, dmy, isKey, newId, msg, toast, armed, str, int } = B;
 const S = B.state;
 const F = () => B.fb;
 const cloud = () => S.mode === "cloud" && S.uid && B.fb;
@@ -91,7 +91,7 @@ function setShow(root) {
       } })),
       !cloud() && !S.khach ? armed("Xoá dữ liệu trên máy này", "Xoá dữ liệu", () => { try { Object.keys(localStorage).filter(k => k.startsWith("sbm")).forEach(k => localStorage.removeItem(k)); indexedDB.deleteDatabase("so-biet-minh"); } catch (e) {} toast("Đã xoá. Trang sẽ tải lại."); setTimeout(() => location.reload(), 1000); }, "btn-soft") : null), dataMsg,
     h("p", { class: "hint", text: "Nhật ký, ghi chú cảm xúc và chuỗi ngày của bản trước không còn trong sổ, nhưng dữ liệu bạn đã ghi vẫn được giữ. Bạn có thể tải về thành một tệp để đọc lại." }),
-    h("div", null, h("button", { class: "btn-soft", type: "button", text: "Tải nhật ký và cảm xúc cũ", onclick: ev => { const b = ev.currentTarget; b.disabled = true; msg(dataMsg, "Đang gom dữ liệu…"); taiDuLieuCu().then(n => msg(dataMsg, n ? "Đã tải về " + n + " mục." : "Bạn chưa có nhật ký, cảm xúc hay chuỗi ngày cũ nào.", n ? "ok" : ""), () => msg(dataMsg, "Chưa tải được. Kiểm tra mạng rồi thử lại.", "err")).then(() => { b.disabled = false; }); } }))));
+    h("div", null, h("button", { class: "btn-soft", type: "button", text: "Tải nhật ký, ảnh và cảm xúc cũ", onclick: ev => { const b = ev.currentTarget; b.disabled = true; msg(dataMsg, "Đang gom dữ liệu…"); taiDuLieuCu().then(n => msg(dataMsg, n ? "Đã tải về " + n + " mục." : "Bạn chưa có nhật ký, cảm xúc hay chuỗi ngày cũ nào.", n ? "ok" : ""), () => msg(dataMsg, "Chưa tải được. Kiểm tra mạng rồi thử lại.", "err")).then(() => { b.disabled = false; }); } }))));
 
   main.append(card("s-ph", "Trợ giúp", h("div", null, h("button", { class: "btn-soft", type: "button", onclick: () => B.huongDan() }, B.icon("sparkle"), "Xem lại hướng dẫn"), " ", h("button", { class: "btn-soft", type: "button", onclick: () => B.xemPhim() }, B.icon("cards"), "Xem lại phim")), h("p", { class: "hint", text: "Sổ Biết Mình phiên bản " + ND.phienBan + " · Sản phẩm của đề tài nghiên cứu khoa học do học sinh trung học phổ thông thực hiện." }), h("div", null, h("button", { class: "btn-soft", type: "button", onclick: B.feedback }, B.icon("mail"), "Gửi phản hồi qua Gmail"))));
 }
@@ -118,11 +118,11 @@ function matKhau(doi) {
   } }, cu, moi, lai, m1, nut);
   const md = B.modal(doi ? "Đổi mật khẩu" : "Đặt mật khẩu cho mã " + S.profile.ma, f);
 }
-/* gom nhật ký, cảm xúc, chuỗi ngày của bản trước thành một tệp HTML đọc được ngay, ảnh nằm luôn trong tệp */
+/* gom nhật ký, khoảnh khắc, cảm xúc, chuỗi ngày của các bản trước thành một tệp HTML đọc được ngay, ảnh nằm luôn trong tệp */
 async function taiDuLieuCu() {
   const doc = async k => { if (cloud()) { const d = await F().getDoc(F().doc(F().db, "users", S.uid, "rieng", k)); return d.exists() ? d.data() : {}; } try { return JSON.parse(localStorage.getItem("sbm2-" + k)) || {}; } catch (e) { return {}; } };
-  const [nk, cx] = await Promise.all([doc("nhatky"), doc("camxuc")]), ngay = (B.data.nc && B.data.nc.ngay) || {}, bai = Array.isArray(nk.bai) ? nk.bai : [], gc = Array.isArray(cx.ghiChu) ? cx.ghiChu : [], ks = Object.keys(ngay).filter(isKey).sort();
-  if (!bai.length && !gc.length && !ks.length) return 0;
+  const [nk, cx, al] = await Promise.all([doc("nhatky"), doc("camxuc"), doc("album")]), anh = Array.isArray(al.anh) ? al.anh.filter(x => x && B.fid(x.tep)) : [], ngay = (B.data.nc && B.data.nc.ngay) || {}, bai = Array.isArray(nk.bai) ? nk.bai : [], gc = Array.isArray(cx.ghiChu) ? cx.ghiChu : [], ks = Object.keys(ngay).filter(isKey).sort();
+  if (!bai.length && !gc.length && !ks.length && !anh.length) return 0;
   const CX = { vui: "Rất vui", on: "Ổn", thuong: "Bình thường", lo: "Lo lắng", buon: "Buồn, mệt" }, w = h("main", null, h("h1", { text: "Những trang cũ của " + (B.data.hoSo.ten || "bạn") })), khi = x => (isKey(x.ngay) ? dmy(x.ngay) : "") + (x.gio ? " · " + str(x.gio, 5) : "");
   if (bai.length) w.append(h("h2", { text: "Nhật ký" }));
   for (const b of bai) {
@@ -130,16 +130,17 @@ async function taiDuLieuCu() {
     for (const t of (Array.isArray(b.tep) ? b.tep : [])) { let u = ""; try { if (/^image\//.test(t.loai || "")) { const bl = await B.files.blob(t.id); if (bl) u = await B.dataUrl(bl); } } catch (e) {} a.append(u ? h("img", { src: u, alt: str(t.ten, 120) }) : h("p", null, h("small", { text: "Tệp đính kèm: " + str(t.ten, 120) }))); }
     w.append(a);
   }
+  if (anh.length) { w.append(h("h2", { text: "Khoảnh khắc" }));
+    for (const x of anh) { let u = ""; try { const bl = await B.files.blob(x.tep); if (bl) u = await B.dataUrl(bl); } catch (e) {} w.append(h("article", null, h("small", { text: khi(x) }), x.ghiChu ? h("p", { text: str(x.ghiChu, 80) }) : null, u ? h("img", { src: u, alt: str(x.ghiChu, 80) || "Ảnh đã lưu" }) : h("p", null, h("small", { text: "Không đọc được ảnh này." })))); } }
   if (gc.length) { w.append(h("h2", { text: "Cảm xúc" })); for (const g of gc) w.append(h("article", null, h("small", { text: khi(g) }), h("h3", { text: CX[g.camXuc] || "" }), h("p", { text: str(g.noiDung, 280) }))); }
   if (ks.length) w.append(h("h2", { text: "Chuỗi ngày" }), h("p", { text: "Phần trăm việc học có dùng trí tuệ nhân tạo mà bạn đã ghi:" }), h("ul", null, ...ks.map(k => { const v = ngay[k], n = typeof v === "number" ? v : v && (v.ttnt != null ? v.ttnt : v.pt); return h("li", { text: dmy(k) + (n != null ? ": " + n + "%" : "") }); })));
   B.saveFile("so-biet-minh-nhung-trang-cu.html", '<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Những trang cũ</title><style>body{font:17px/1.6 system-ui,sans-serif;max-width:720px;margin:40px auto;padding:0 20px;color:#1a2636;background:#fffaf0}article{padding:14px 0;border-bottom:1px solid #ddd}p{white-space:pre-wrap}img{max-width:100%;border-radius:12px}small{color:#5b6472}h3{margin:4px 0}</style>' + w.outerHTML + "</html>", "text/html;charset=utf-8");
-  return bai.length + gc.length + ks.length;
+  return bai.length + anh.length + gc.length + ks.length;
 }
 
 /* ================= QUẢN TRỊ ================= */
 const SCHEMA = {
   tuLieu: { ten: "Tư liệu “Dùng quá mức thì sao?”", tit: x => x.tieuDe, f: [["loai", "Loại", "select", [["video", "Video"], ["nghiencuu", "Nghiên cứu"], ["bao", "Báo chí"]]], ["tieuDe", "Tiêu đề"], ["nguon", "Nguồn"], ["y", "Tóm tắt", "area"], ["tie", "Liên hệ với đề tài (không bắt buộc)"], ["url", "Đường dẫn (https://…)"]] },
-  camHung: { ten: "Cảm hứng học tập", tit: x => x.ten, f: [["ten", "Tên"], ["the", "Nhóm", "select", [["hien-dai", "Việt Nam hiện đại"], ["lich-su", "Lịch sử"], ["the-gioi", "Thế giới"]]], ["nhan0", "Nhãn trên ảnh"], ["nhan1", "Nhãn dưới ảnh"], ["noiDung", "Câu chuyện", "area"], ["baiHoc", "Bài học"], ["hinh", "Hình minh hoạ có sẵn", "select", [["", "Không dùng (dùng biểu tượng)"], ...Object.keys(ND.hinh).map(k => [k, k])]], ["bieuTuong", "Biểu tượng (khi không có hình)"]] },
   danChung: { ten: "Văn học · Dẫn chứng", tit: x => x.tieuDe, f: [["chuDe", "Chủ đề"], ["tieuDe", "Tiêu đề"], ["noiDung", "Nội dung", "area"], ["dung", "Cách dùng"], ["hinh", "Hình minh hoạ", "select", [["", "Không có hình"], ...Object.keys(ND.hinh).map(k => [k, k])]]] },
   trichDan: { ten: "Văn học · Trích dẫn", tit: x => x.cau, f: [["loai", "Nhóm (để trống: nghị luận xã hội; vh: lí luận văn học)"], ["chuDe", "Chủ đề"], ["cau", "Câu trích dẫn", "area"], ["tacGia", "Tác giả"], ["xuatXu", "Xuất xứ"]] },
   baiBao: { ten: "Văn học · Bài báo", tit: x => x.tieuDe, f: [["tieuDe", "Tiêu đề"], ["nguon", "Nguồn"], ["y", "Tóm tắt", "area"], ["url", "Đường dẫn (https://…)"]] },
@@ -161,7 +162,18 @@ async function admTong(box) {
   const tiles = h("div", { class: "tiles4" }); box.append(tiles);
   const items = [["users", "Tài khoản"], ["nghienCuu", "Bạn có dữ liệu nghiên cứu"], ["baiDang", "Bài viết"], ["baoCao", "Báo cáo chờ xử lý"], ["gopY", "Ý tưởng văn học đã gửi"]];
   for (const [c, t] of items) { const v = h("span", { class: "v", text: "…" }); tiles.append(h("div", { class: "tile lift" }, h("span", { class: "t", text: t }), v)); count(c).then(n => { v.textContent = String(n); }); }
-  box.append(h("div", { class: "card stack" }, h("h3", { text: "Việc nên làm" }), h("ul", { class: "hist" }, h("li", null, h("span", { text: "Phát mã học sinh cho các bạn tham gia" }), h("a", { href: "javascript:void 0", text: "Mở", onclick: () => { AD.tab = "ma"; B.rerender(); } })), h("li", null, h("span", { text: "Xem báo cáo vi phạm" }), h("a", { href: "javascript:void 0", text: "Mở", onclick: () => { AD.tab = "kiemduyet"; B.rerender(); } })), h("li", null, h("span", { text: "Cập nhật thông báo chung, tư liệu, câu chuyện" }), h("a", { href: "javascript:void 0", text: "Mở", onclick: () => { AD.tab = "noidung"; B.rerender(); } })))));
+  box.append(h("div", { class: "card stack" }, h("h3", { text: "Việc nên làm" }), h("ul", { class: "hist" }, h("li", null, h("span", { text: "Phát mã học sinh cho các bạn tham gia" }), h("a", { href: "javascript:void 0", text: "Mở", onclick: () => { AD.tab = "ma"; B.rerender(); } })), h("li", null, h("span", { text: "Xem báo cáo vi phạm" }), h("a", { href: "javascript:void 0", text: "Mở", onclick: () => { AD.tab = "kiemduyet"; B.rerender(); } })), h("li", null, h("span", { text: "Cập nhật thông báo chung, tư liệu, văn học" }), h("a", { href: "javascript:void 0", text: "Mở", onclick: () => { AD.tab = "noidung"; B.rerender(); } })))));
+  admNguon(box);
+}
+/* số đếm câu "biết tới sổ qua đâu": chỉ có tổng, không có tên */
+async function admNguon(box) {
+  const f = F(), ds = B.NGUON || [], o = h("div", { class: "adm-nguon" }, h("p", { class: "hint", text: "Đang tải…" })); box.append(h("div", { class: "card stack" }, h("h3", { text: "Mọi người biết tới sổ qua đâu" }), o));
+  let d; try { const sn = await f.getDoc(f.doc(f.db, "thongKe", "nguonBiet")); d = sn.exists() ? sn.data() : {}; } catch (e) { return o.replaceChildren(h("p", { class: "hint", text: "Chưa đọc được. Hãy dán lại quy tắc Firestore bản mới rồi tải lại trang." })); }
+  const so = k => int(d[k], 0, 1e9, 0), tong = ds.reduce((a, [k]) => a + so(k), 0);
+  if (!tong) return o.replaceChildren(h("p", { class: "hint", text: "Chưa có câu trả lời nào." }));
+  const mx = Math.max(...ds.map(([k]) => so(k)));
+  o.replaceChildren(h("table", null, h("tbody", null, ...ds.slice().sort((a, b) => so(b[0]) - so(a[0])).map(([k, t]) => h("tr", null, h("th", { scope: "row", text: t }), h("td", { class: "cot", "aria-hidden": "true" }, h("i", { style: "width:" + Math.max(so(k) ? 1.5 : 0, 100 * so(k) / mx) + "%" })), h("td", { text: so(k) + " người" }), h("td", { text: Math.round(100 * so(k) / tong) + "%" }))))),
+    h("p", { class: "hint", text: tong + " tài khoản đã trả lời. Mỗi tài khoản đếm một lần, không lưu tên. Tài khoản khách không được đếm." }));
 }
 function admNoiDung(box, root) {
   const f = F();

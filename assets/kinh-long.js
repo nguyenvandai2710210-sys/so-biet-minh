@@ -1,5 +1,5 @@
 /* Kính lỏng 3 – học theo cách Apple dựng vật liệu Liquid Glass trên iOS 26 / macOS 26.
-   Mỗi thanh chọn (thanh mục, nút chọn, tab Cảm hứng, thanh mục dưới đáy trên điện thoại) có một "giọt kính".
+   Mỗi thanh chọn (thanh mục, nút chọn, thanh mục dưới đáy trên điện thoại) có một "giọt kính".
    Để mượt ở 60–120 khung hình/giây, giọt kính KHÔNG đổi bố cục trang khi chạy:
    - lớp kính phủ cả thanh và chỉ được "cắt" thành viên thuốc bằng clip-path (chỉ vẽ lại, không tính lại bố cục);
    - viền sáng, ánh gương và viền cầu vồng là một hình SVG nhỏ, chỉ đổi toạ độ;
@@ -11,7 +11,7 @@
 "use strict";
 const B = window.SBM;
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const HOSTS = "#lnavTabs, .tabbar .tb-in, .seg, .chtabs";
+const HOSTS = "#lnavTabs, .tabbar .tb-in, .seg";
 const NS = "http://www.w3.org/2000/svg";
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 let uid = 0;

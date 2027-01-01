@@ -9,9 +9,7 @@ body{--nhom:#8fd0f5;--nhom2:#ffd98a}
 body[data-g="g-nghien-cuu"]{--nhom:#7cc8f5;--nhom2:#ffe08c}
 body[data-g="g-tu-luc"]{--nhom:#a5dc82;--nhom2:#ffc2d2}
 body[data-g="g-hoc-tap"]{--nhom:#ffd257;--nhom2:#ffb48f}
-body[data-g="g-nhat-ky"]{--nhom:#ffa9c0;--nhom2:#ffd98a}
 body[data-g="g-cong-dong"]{--nhom:#ffb27d;--nhom2:#8fd8cf}
-body[data-g="g-cam-hung"]{--nhom:#86d8c2;--nhom2:#ffcf8a}
 /* trang con: một màu nền loang từ trên xuống, bỏ lưới ô để thẻ và nền không tranh nhau */
 html[data-nen="mac-dinh"] body:not([data-l="nha"])::after{background:linear-gradient(color-mix(in srgb,var(--nhom) 40%,var(--bg)),color-mix(in srgb,var(--nhom) 15%,var(--bg)) 46vh,color-mix(in srgb,var(--nhom2) 12%,var(--bg)))}
 html[data-theme="dark"][data-nen="mac-dinh"] body:not([data-l="nha"])::after{background:linear-gradient(color-mix(in srgb,var(--nhom) 20%,var(--bg)),color-mix(in srgb,var(--nhom) 5%,var(--bg)) 52vh,var(--bg))}
@@ -125,8 +123,7 @@ body[data-l="doc"] .tranh i::after{display:none}
 body[data-l="doc"] .view.on .sec-head{max-width:760px!important;min-height:0!important;margin:0 auto 34px;align-items:center;text-align:center;gap:12px}
 body[data-l="doc"] .view.on .sec-head h2{font-size:clamp(30px,4.3vw,58px);line-height:1.08}
 body[data-l="doc"] .sec-head .lede{font-size:18px;max-width:56ch}
-body[data-l="doc"] .seg.filters,body[data-l="doc"] .chtabs{margin-inline:auto}
-body[data-l="doc"] .subtabs{justify-content:center}
+body[data-l="doc"] .seg.filters{margin-inline:auto}
 body[data-l="doc"] .chips:not(.card .chips){justify-content:center}
 #v-cach-dung .more-info{max-width:760px;margin-inline:auto}
 
@@ -134,15 +131,16 @@ body[data-l="doc"] .chips:not(.card .chips){justify-content:center}
 .nha-chao{min-height:300px;margin-bottom:48px}
 .nc-chu{padding-left:44px}.nc-chu h1{font-size:clamp(36px,4.8vw,60px)}.nc-loi{font-size:17.5px}
 #homeBento{gap:40px 30px}
+@media (min-width:901px){#homeBento{grid-template-columns:repeat(4,minmax(0,1fr));gap:40px 22px}#homeBento .tile{grid-column:span 1}.bento .tile.anh-dan h3{font-size:23px}}
 .bento .tile.anh-dan .v{top:22px;right:22px;transform:none;height:auto;padding:5px 13px 2px;border-radius:99px;font-size:24px;line-height:1.3;background:var(--card);box-shadow:0 4px 14px rgba(20,50,100,.25)}
 
 /* ===== phản hồi khi chạm: nhún như lò xo ===== */
 .btn,.btn-soft{transition:transform .45s var(--lo),box-shadow .3s,background .25s,border-color .25s}
 .fx .btn:not(:disabled):hover,.fx .btn-soft:not(:disabled):hover{transform:translateY(-2px)}
 .btn:not(:disabled):active,.btn-soft:not(:disabled):active,.fx .btn:not(:disabled):active,.fx .btn-soft:not(:disabled):active{transform:scale(.95);transition-duration:.09s}
-.deck,.writer,.story{transition:transform .5s var(--lo),box-shadow .3s}
-.fx .deck:hover,.fx .writer:hover{transform:translateY(-5px)}
-.deck:active,.writer:active,.fx .deck:active,.fx .writer:active{transform:scale(.97);transition-duration:.09s}
+.deck{transition:transform .5s var(--lo),box-shadow .3s}
+.fx .deck:hover{transform:translateY(-5px)}
+.deck:active,.fx .deck:active{transform:scale(.97);transition-duration:.09s}
 :where(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline:3px solid color-mix(in srgb,var(--troi) 65%,transparent);outline-offset:3px}
 /* mở trang mới: đầu trang rồi tới nội dung lần lượt nổi lên */
 @keyframes vaoTrang{from{opacity:0;transform:translateY(16px)}}
@@ -193,9 +191,8 @@ body[data-v="tin-nhan"].vao-trang .view.on *{animation:none}
   .lnav .tabs .hinh,.lnav .dai{display:none}.lnav .gon{display:inline}
   .lnav .tabs a{flex:1 0 auto;justify-content:center;padding:6px 10px;font-size:14.5px}
 }
-@media (prefers-reduced-motion:reduce){.l-con i,.l-con a,.btn,.btn-soft,.deck,.writer,.xu-shop .item{transition:none}.pet-xem svg{animation:none}}
+@media (prefers-reduced-motion:reduce){.l-con i,.l-con a,.btn,.btn-soft,.deck,.xu-shop .item{transition:none}.pet-xem svg{animation:none}}
 /* bộ thẻ trông như một chồng thẻ thật */
 #v-the-ghi-nho .deck:not(:first-child){box-shadow:0 0 0 1px var(--line),0 7px 0 -3px var(--card),0 7px 0 -2px var(--line),0 14px 0 -7px var(--card),0 14px 0 -6px var(--line),0 24px 30px color-mix(in srgb,var(--nhom) 26%,transparent)}
 body[data-l="doc"] .sec-head .lede{text-wrap:balance}
 /* câu kết của trang Tấm gương: một dải màu ở cuối thay cho hộp trắng chắn đầu trang */
-.slogan{margin-top:48px;background:linear-gradient(120deg,color-mix(in srgb,var(--nhom) 58%,var(--card)),color-mix(in srgb,var(--nhom2) 46%,var(--card)));box-shadow:none}

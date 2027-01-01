@@ -61,7 +61,7 @@ const FLOWERS = {
   tuyet: (g, r, col) => { g.strokeStyle = col; g.lineCap = "round"; g.lineWidth = Math.max(1, r * .12); for (let i = 0; i < 6; i++) { g.save(); g.rotate(i * Math.PI / 3); g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -r); g.moveTo(0, -r * .55); g.lineTo(r * .28, -r * .78); g.moveTo(0, -r * .55); g.lineTo(-r * .28, -r * .78); g.stroke(); g.restore(); } },
   bong: (g, r, col) => { g.fillStyle = radial(g, r, col, "rgba(255,255,255,0)"); g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill(); }
 };
-const GROUP_FLOWER = { "": "mai", "g-nghien-cuu": "camtucau", "g-tu-luc": "huongduong", "g-hoc-tap": "sen", "g-nhat-ky": "oaihuong", "g-cong-dong": "bocongan", "g-cam-hung": "anhdao" };
+const GROUP_FLOWER = { "": "mai", "g-nghien-cuu": "camtucau", "g-tu-luc": "huongduong", "g-hoc-tap": "sen", "g-cong-dong": "bocongan" };
 const dark = () => root.dataset.theme === "dark";
 
 /* ---------- cảnh, lớp chuyển động và vòng lặp ---------- */
@@ -142,9 +142,7 @@ const AUR = {
   "g-nghien-cuu": [[64, 156, 255], [94, 231, 223], [129, 140, 248]],
   "g-tu-luc": [[255, 159, 10], [255, 99, 132], [255, 210, 80]],
   "g-hoc-tap": [[48, 209, 88], [0, 199, 190], [163, 230, 53]],
-  "g-nhat-ky": [[191, 90, 242], [255, 128, 200], [110, 130, 255]],
-  "g-cong-dong": [[100, 210, 255], [10, 132, 255], [52, 211, 153]],
-  "g-cam-hung": [[255, 95, 158], [200, 107, 255], [255, 180, 107]]
+  "g-cong-dong": [[100, 210, 255], [10, 132, 255], [52, 211, 153]]
 };
 // ba màn sáng (bố cục như mẫu bạn chọn). Độ gợn tính theo điểm ảnh thật (dải mẫu rộng 1200 px),
 // nên trên điện thoại chỉ cắt phần giữa của dải, không bị nén lại thành cục.

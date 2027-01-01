@@ -1,4 +1,4 @@
-# Hướng dẫn cài đặt Sổ Biết Mình 6.1
+# Hướng dẫn cài đặt Sổ Biết Mình 6.2
 
 Bộ file gồm:
 
@@ -8,7 +8,6 @@ Bộ file gồm:
 - `assets/anh/ve/` – tranh sáp màu của cảnh mở đầu và đầu mỗi phần. Khi tải trang lên nơi khác, nhớ tải cả thư mục này
 - `assets/theme-ghibli.css` – **toàn bộ màu, gradient, bóng và ánh sáng** của trang, nạp ngay sau `app.css`. Muốn đổi màu chỉ sửa tệp này
 - `assets/giao-dien.css` – **bố cục của các trang chính**, nạp sau cùng: ba kiểu trang, hàng mục con, khoảng thở và phản hồi khi chạm
-- `assets/nha-van.js` – tiểu sử 49 nhà văn; `assets/anh/` – ảnh chân dung thật lấy từ Wikimedia Commons (nguồn và giấy phép ghi trong từng hồ sơ nhà văn)
 - `assets/bau-troi.js` – Bầu trời ước mơ 3D (WebGL) cùng các đoạn phim: phóng sao, thành công, sao rơi, tua nhanh đêm. `bau-troi-sao.js` là dữ liệu 19.000 ngôi sao, `bau-troi-2d.js` là bản dự phòng cho máy không chạy được 3D. Ảnh nằm trong `assets/anh/troi/`
 - `assets/anh/thu/` – tranh thú cưng: thân, đuôi, dáng ăn, trứng, phụ kiện và đồ chơi
 - `assets/kinh-long.js` – hiệu ứng kính lỏng phiên bản 3, chỉ dùng phép biến đổi nên mượt trên điện thoại yếu (giọt kính trượt trên các thanh chọn, thanh mục nổi dưới đáy trên điện thoại)
@@ -114,15 +113,6 @@ Xu **chỉ** đến từ độ khớp giữa điểm dự đoán và điểm th�
 - **Phiếu đồng ý**: điểm số gắn với một người là dữ liệu cá nhân (Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15). Cần phiếu đồng ý của học sinh hoặc cha mẹ ghi rõ thu gì, dùng làm gì, ai xem, giữ đến bao giờ và quyền rút lui.
 - Vì có trẻ vị thành niên tham gia mạng xã hội nội bộ, nên xin phép nhà trường và thông báo cho phụ huynh trước khi mở cho cả trường.
 
-## Thêm hoặc thay ảnh nhà văn
-
-Một số nhà văn chưa có ảnh chân dung được phép dùng tự do trên Wikimedia Commons, nên trang hiện chữ cái đầu tên. Muốn thêm ảnh:
-
-1. Chỉ dùng ảnh bạn có quyền sử dụng (ảnh tự chụp, ảnh được tác giả cho phép, hoặc ảnh có giấy phép tự do). Không dùng ảnh do trí tuệ nhân tạo tạo ra.
-2. Đặt ảnh vào thư mục `assets/anh/`, tên tệp trùng mã nhà văn trong `assets/nha-van.js` (ví dụ `thach-lam.jpg`).
-3. Mở `assets/nha-van.js`, thêm một dòng vào `ND.anhNguon`, ví dụ:
-   `"thach-lam": { "tacGia": "Tên người chụp", "giayPhep": "Giấy phép", "url": "đường dẫn nguồn" },`
-
 ## Hai địa chỉ của trang
 
 - **Chính:** https://so-biet-minh.web.app (Firebase Hosting).
@@ -131,6 +121,14 @@ Một số nhà văn chưa có ảnh chân dung được phép dùng tự do tr�
 - Gói miễn phí của Firebase Hosting cho tải 10 GB mỗi tháng. Vượt mức thì địa chỉ chính tạm tắt đến đầu tháng sau, khi đó dùng địa chỉ dự phòng. Xem mức đã dùng ở Firebase → Hosting → Usage.
 - `firebase/cap-quyen.sh` đã chạy một lần trong Cloud Shell để cho phép kho này đăng trang; không cần chạy lại.
 - Dữ liệu gắn với tài khoản nên dùng chung ở cả hai địa chỉ.
+
+## Có gì mới ở 6.2
+
+- **Bỏ hai mục Cảm hứng (tấm gương, nhà văn) và Khoảnh khắc** cho trang gọn hơn. Đường dẫn cũ tự dẫn về Văn học và Cài đặt. Ảnh Khoảnh khắc học sinh đã lưu **không bị xoá**: vào **Cài đặt → Dữ liệu**, bấm *Tải nhật ký, ảnh và cảm xúc cũ*.
+- **Năm câu mở đầu mới**: biết tới sổ qua đâu, kì vọng gì vào năm nay, 1 + 1, một câu xác suất phỏng theo bài 6 IMO 1989 (đáp án khoảng 63%), và "mình có thể gọi bạn là gì". Nội dung ở đầu tệp `assets/chao.js`. Năm trong câu hai tự đổi; từ tháng 11 thì hỏi về năm sau.
+- Điều kì vọng thành vì sao đầu tiên trong Bầu trời ước mơ, hạn 31/12, chỉ người đó thấy.
+- Màn soi gương đặt hai cái bóng cạnh nhau (câu dễ, câu khó) và không kết luận ai quá tự tin. Kết quả này không đưa vào số liệu nghiên cứu.
+- **Quản trị → Tổng quan** có bảng *Mọi người biết tới sổ qua đâu*. Máy chủ chỉ giữ số đếm, không kèm tên; mỗi tài khoản đếm một lần, khách không được đếm. **Phải dán lại `firebase/firestore.rules` vào Firebase** thì bảng này mới chạy; trước khi dán, các phần khác vẫn dùng bình thường.
 
 ## Có gì mới ở 6.1
 

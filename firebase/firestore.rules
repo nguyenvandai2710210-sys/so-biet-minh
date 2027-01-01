@@ -24,6 +24,23 @@ service cloud.firestore {
     match /cauHinh/{id} { allow read: if true; allow write: if isAdmin(); }
     match /biCam/{uid} { allow read: if me(uid) || isAdmin(); allow write: if isAdmin(); }
 
+    // Số đếm "biết tới sổ qua đâu": chỉ có tổng, không có tên. Mỗi tài khoản cộng được đúng một lần, kèm dấu đã đếm
+    match /thongKe/nguonBiet {
+      function tang(m, c, k) { return m.get(k, 0) == c.get(k, 0) || m.get(k, 0) == c.get(k, 0) + 1; }
+      function themMot(c) {
+        let m = request.resource.data; let d = m.diff(c).affectedKeys();
+        return d.size() == 1 && d.hasOnly(['banBe', 'thayCo', 'mangXaHoi', 'tuTim', 'khac'])
+          && tang(m, c, 'banBe') && tang(m, c, 'thayCo') && tang(m, c, 'mangXaHoi') && tang(m, c, 'tuTim') && tang(m, c, 'khac');
+      }
+      function lanDau() {
+        return signedIn() && !exists(/databases/$(database)/documents/users/$(request.auth.uid)/daDem/nguon)
+          && existsAfter(/databases/$(database)/documents/users/$(request.auth.uid)/daDem/nguon);
+      }
+      allow read, delete: if isAdmin();
+      allow create: if lanDau() && themMot({});
+      allow update: if lanDau() && themMot(resource.data);
+    }
+
     // Mã học sinh
     match /maHopLe/{ma} {
       allow read, write: if isAdmin();
@@ -49,6 +66,8 @@ service cloud.firestore {
         || getAfter(/databases/$(database)/documents/maHocSinh/$(request.resource.data.ma)).data.uid == request.auth.uid));
       allow delete: if isAdmin();
       match /rieng/{doc} { allow read, write: if me(uid); }
+      // Dấu "đã trả lời câu biết tới sổ qua đâu": chỉ ghi được một lần, không chứa câu trả lời
+      match /daDem/{id} { allow get: if me(uid); allow create: if me(uid) && id == 'nguon' && request.resource.data == {'co': true}; }
       match /thongBao/{id} {
         allow read, update, delete: if me(uid);
         allow create: if signedIn() && request.resource.data.tu == request.auth.uid && notBanned();

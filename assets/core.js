@@ -134,8 +134,8 @@ const GOOGLE = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107"
 const LOGO = '<svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="var(--btn)"/><path d="M16 11.4c-2.9-2-6-2.6-9.5-2.1v12.2c3.5-.5 6.6.1 9.5 2.1M16 11.4c2.9-2 6-2.6 9.5-2.1v12.2c-3.5-.5-6.6.1-9.5 2.1M16 11.4v12.2" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 Object.assign(B, { icon, ficon, GOOGLE, LOGO });
 /* biểu tượng nhiều màu (bieu-tuong.js); tên nào chưa có hình màu thì dùng nét mảnh */
-const NHOM_HINH = { "g-nghien-cuu": "du-doan", "g-tu-luc": "thu-cung", "g-hoc-tap": "van-hoc", "g-nhat-ky": "khoanh-khac", "g-cong-dong": "tin-nhan", "g-cam-hung": "cam-hung" };
-const NET_HINH = { "quet-so": "khoanh-khac", "so-giay": "nhat-ky", pen: "nha-van", star: "cam-hung", book: "van-hoc", chat: "hoi-nguoc", flask: "tong-quan", news: "bang-tin", search: "tu-lieu", cards: "the-ghi-nho", people: "ban-be" };
+const NHOM_HINH = { "g-nghien-cuu": "du-doan", "g-tu-luc": "thu-cung", "g-hoc-tap": "van-hoc", "g-cong-dong": "tin-nhan" };
+const NET_HINH = { "quet-so": "khoanh-khac", "so-giay": "nhat-ky", pen: "van-hoc", star: "uoc-mo", book: "van-hoc", chat: "hoi-nguoc", flask: "tong-quan", news: "bang-tin", search: "tu-lieu", cards: "the-ghi-nho", people: "ban-be" };
 const hinh = (k, cls) => { const H = window.SBM_HINH, n = NHOM_HINH[k] || NET_HINH[k] || k; return H && H.co(n) ? h("span", { class: "hinh" + (cls ? " " + cls : ""), "aria-hidden": "true", html: H(n, 60) }) : h("span", { class: "hinh net" + (cls ? " " + cls : ""), "aria-hidden": "true" }, icon(k)); };
 B.hinh = hinh;
 
@@ -147,12 +147,12 @@ B.emit = (ev, d) => { (bus[ev] || []).forEach(f => { try { f(d); } catch (e) { c
 /* ---------- ngôn ngữ ---------- */
 const LANG = {
   en: {
-    "Nghiên cứu": "Research", "Tự lực": "Self-reliance", "Học tập": "Study", "Cộng đồng": "Community", "Cảm hứng": "Inspiration",
+    "Nghiên cứu": "Research", "Tự lực": "Self-reliance", "Học tập": "Study", "Cộng đồng": "Community",
     "Cách dùng": "How it works", "Bảng của bạn": "Your dashboard", "Bảng kết quả": "Results", "Kết quả": "Results", "Sổ giấy": "Notebook", "Có tính xu": "For coins", "Tự ghi": "My own log", "Của bạn": "Yours", "Cả nhóm": "Everyone", "Chọn sổ": "Choose", "Quét trang": "Scan", "Bốn bước": "Four steps", "Dự đoán": "Predict", "Thú cưng": "Pets", "Bầu trời": "Sky", "Ví xu": "Wallet", "Thẻ nhớ": "Cards", "Tư liệu": "Sources", "Bài kiểm tra": "Tests", "Tổng quan": "Overview",
     "Thú cưng tập trung": "Focus pet", "Bầu trời ước mơ": "Wish sky", "Ví xu và quà": "Coins & gifts",
     "Thẻ ghi nhớ": "Flashcards", "Kỳ thi": "Exams", "Văn học": "Literature", "Dùng quá mức thì sao?": "What if we overuse it?",
-    "Khoảnh khắc": "Moments", "Bảng tin": "Feed", "Tin nhắn": "Messages", "Tấm gương": "Role models",
-    "Nhà văn": "Writers", "Hồ sơ": "Profile", "Cài đặt": "Settings", "Quản trị": "Admin", "Phản hồi": "Feedback", "Đăng nhập bằng Google": "Sign in with Google", "Đăng xuất": "Sign out",
+    "Bảng tin": "Feed", "Tin nhắn": "Messages",
+    "Hồ sơ": "Profile", "Cài đặt": "Settings", "Quản trị": "Admin", "Phản hồi": "Feedback", "Đăng nhập bằng Google": "Sign in with Google", "Đăng xuất": "Sign out",
     "Trang chủ": "Home", "Khám phá": "Explore", "Xem tất cả": "See all", "Mở": "Open", "Ví xu": "Wallet"
   }
 };
@@ -171,21 +171,17 @@ const GROUPS = [
     views: [["thu-cung", "Thú cưng tập trung", "Học tập trung, bé phản ánh độ tự biết mình"], ["uoc-mo", "Bầu trời ước mơ", "Đặt mục tiêu có hạn chót"], ["vi-xu", "Ví xu và thưởng", "Xu từ độ khớp, đổi tài nguyên học tập"]] },
   { id: "g-hoc-tap", ten: "Học tập", mo: "Học để nhớ, kiểm tra để biết mình thật sự ở đâu.", icon: "book",
     views: [["the-ghi-nho", "Thẻ ghi nhớ", "Học thuộc và tạo bài kiểm tra"], ["ky-thi", "Kỳ thi", "Đếm ngược ngày thi quan trọng"], ["van-hoc", "Văn học", "Dẫn chứng, trích dẫn, nghiên cứu"], ["tu-lieu", "Dùng quá mức thì sao?", "Video, nghiên cứu, báo chí"]] },
-  { id: "g-nhat-ky", ten: "Khoảnh khắc", mo: "Album ảnh hành trình học tập, chỉ mình bạn xem được.", icon: "camera",
-    views: [["khoanh-khac", "Khoảnh khắc", "Mỗi ngày một khung hình"]] },
   { id: "g-cong-dong", ten: "Cộng đồng", mo: "Nơi các bạn cùng học trao đổi với nhau.", icon: "people",
-    views: [["tin-nhan", "Tin nhắn", "Diễn đàn trường, nhóm và bạn bè"], ["bang-tin", "Bảng tin", "Bài viết của cả trường"]] },
-  { id: "g-cam-hung", ten: "Cảm hứng", mo: "Những người đã tự đi hết con đường của mình.", icon: "bulb",
-    views: [["cam-hung", "Tấm gương", "Danh nhân Việt Nam và thế giới"], ["nha-van", "Nhà văn", "Trung đại, hiện đại và thế giới"]] }
+    views: [["tin-nhan", "Tin nhắn", "Diễn đàn trường, nhóm và bạn bè"], ["bang-tin", "Bảng tin", "Bài viết của cả trường"]] }
 ];
 const EXTRA = { "trang-chu": "Trang chủ", "ho-so": "Hồ sơ", "cai-dat": "Cài đặt", "quan-tri": "Quản trị", "lich-kiem-tra": "Lịch kiểm tra", "doi-chieu": "Đối chiếu điểm" };
 /* trang cũ đã gộp hoặc bỏ: đường dẫn và thông báo cũ vẫn dẫn tới đúng chỗ */
-const DOI = { "chuoi-ngay": "thu-cung", "ca-chua": "thu-cung", "nhat-ky": "khoanh-khac", "cam-xuc": "khoanh-khac", "dien-dan": "tin-nhan", "ban-be": "tin-nhan" };
+const DOI = { "chuoi-ngay": "thu-cung", "ca-chua": "thu-cung", "nhat-ky": "cai-dat", "cam-xuc": "cai-dat", "khoanh-khac": "cai-dat", "dien-dan": "tin-nhan", "ban-be": "tin-nhan", "cam-hung": "van-hoc", "nha-van": "van-hoc" };
 /* mục nào có hai trang con thì phần tử thứ tư liệt kê chúng; hàng mục con hiện thêm một công tắc hai bên */
 const mucCua = v => { for (const g of GROUPS) for (const x of g.views) if (x[0] === v || (x[3] && x[3].some(c => c[0] === v))) return { g, x }; return null; };
 const groupOf = v => { const m = mucCua(v); return m ? m.g : undefined; };
 /* ba kiểu trang: bàn làm việc (công cụ lên trước), sân khấu (tranh hoặc cảnh lớn), trang đọc (chữ ở giữa) */
-const KIEU = { "thu-cung": "san", "uoc-mo": "san", "vi-xu": "san", "khoanh-khac": "san", "van-hoc": "doc", "tu-lieu": "doc", "cam-hung": "doc", "cach-dung": "doc", "hoi-nguoc": "doc" };
+const KIEU = { "thu-cung": "san", "uoc-mo": "san", "vi-xu": "san", "van-hoc": "doc", "tu-lieu": "doc", "cach-dung": "doc", "hoi-nguoc": "doc" };
 /* tên ngắn cho hàng mục con trên điện thoại, để cả hàng nằm vừa một màn hình */
 const NGAN = { "du-doan": "Dự đoán", "bang-cua-ban": "Kết quả", "thu-cung": "Thú cưng", "uoc-mo": "Bầu trời", "vi-xu": "Ví xu", "the-ghi-nho": "Thẻ nhớ", "tu-lieu": "Tư liệu" };
 B.GROUPS = GROUPS;
@@ -487,8 +483,6 @@ function searchIndex() {
   const out = [], add = (nhom, ten, mo, run, icn) => out.push({ nhom, ten, mo: mo || "", run, icn, k: fold(ten + " " + (mo || "")) });
   for (const g of GROUPS) g.views.forEach(([v, t, d, con]) => { add("Trang", B.t(t), B.t(g.ten) + " · " + d, () => B.go(v), v); (con || []).slice(1).forEach(([c, ct]) => add("Trang", B.t(TEN_CON[c] || ct), B.t(g.ten) + " · " + B.t(t), () => B.go(c), c)); });
   [["ho-so", "Hồ sơ", "user"], ["cai-dat", "Cài đặt", "gear"], ["phan-hoi", "Phản hồi", "chat"]].concat(S.isAdmin ? [["quan-tri", "Quản trị", "flag"]] : []).forEach(([v, t, ic]) => add("Trang", t, "Tài khoản và cài đặt", () => B.go(v), v));
-  if (ND.nhaVan) for (const [k, t] of ND.nhaVanKy || []) (ND.nhaVan[k] || []).forEach(x => add("Nhà văn", x.ten, t + " · " + (x.nam || "") + " · " + (x.tacPham || []).slice(0, 3).join(", "), () => B.openWriter && B.openWriter(k, x.id), "pen"));
-  (B.content("camHung") || []).forEach(x => add("Tấm gương", x.ten, x.baiHoc || "", () => B.go("cam-hung"), "star"));
   const v = B.data.vi || { moKhoa: [] };
   (B.content("danChung") || []).filter(x => (v.moKhoa || []).includes(x.id)).forEach(x => add("Dẫn chứng", x.tieuDe, x.chuDe + " · " + (x.noiDung || "").slice(0, 90), () => B.vhOpen && B.vhOpen("danChung"), "book"));
   (B.content("trichDan") || []).filter(x => (v.moKhoa || []).includes(x.id)).forEach(x => add("Trích dẫn", "“" + x.cau.slice(0, 90) + (x.cau.length > 90 ? "…" : "") + "”", x.tacGia, () => B.vhOpen && B.vhOpen("trichDan"), "chat"));
@@ -503,13 +497,13 @@ function openSearch() {
   if (searchEl) return;
   closeFly(true);
   const idx = searchIndex();
-  const inp = h("input", { type: "search", placeholder: "Tìm trang, nhà văn, dẫn chứng, nghiên cứu…", "aria-label": "Tìm kiếm", autocomplete: "off", spellcheck: "false" });
+  const inp = h("input", { type: "search", placeholder: "Tìm trang, dẫn chứng, nghiên cứu…", "aria-label": "Tìm kiếm", autocomplete: "off", spellcheck: "false" });
   const list = h("div", { class: "sr-list", role: "listbox" });
   const box = h("div", { class: "srch", role: "dialog", "aria-modal": "true", "aria-label": "Tìm kiếm" },
     h("div", { class: "sr-panel" }, h("div", { class: "sr-bar" }, icon("search"), inp, h("button", { class: "sr-x", type: "button", text: "Huỷ", onclick: () => closeSearch() })), list));
   box.addEventListener("click", e => { if (e.target === box) closeSearch(); });
   let sel = 0, rows = [];
-  const quick = ["Dự đoán điểm", "Tin nhắn", "Thẻ ghi nhớ", "Thú cưng tập trung", "Bầu trời ước mơ", "Nhà văn"];
+  const quick = ["Dự đoán điểm", "Tin nhắn", "Thẻ ghi nhớ", "Thú cưng tập trung", "Bầu trời ước mơ", "Văn học"];
   const draw = () => {
     const q = fold(inp.value.trim()), words = q.split(/\s+/).filter(Boolean);
     list.replaceChildren(); rows = [];
@@ -622,11 +616,11 @@ function veTranh(v, g) {
 }
 function buildLnav(v) {
   const g = groupOf(v); const ln = $("lnav");
-  if (g) lastIn[g.id] = S.arg && /^nha-van/.test(S.arg) ? S.arg : v;
+  if (g) lastIn[g.id] = v;
   buildTabbar(); document.body.dataset.con = g && mucCua(v).x[3] ? "1" : ""; document.body.dataset.ln = g && g.views.length > 1 ? "1" : "";
   if (!g || g.views.length < 2) { ln.hidden = true; return; }
   ln.hidden = false; $("lnavTitle").textContent = B.t(g.ten);
-  const cur = S.arg && /^nha-van/.test(S.arg) ? "nha-van" : mucCua(v).x[0], con = mucCua(v).x[3];
+  const cur = mucCua(v).x[0], con = mucCua(v).x[3];
   const tabs = $("lnavTabs"); tabs.replaceChildren();
   for (const [id, t] of g.views) tabs.append(h("a", { href: "#" + id, class: id === cur ? "on" : "" }, hinh(id), NGAN[id] ? h("span", null, h("span", { class: "dai", text: B.t(t) }), h("span", { class: "gon", text: B.t(NGAN[id]) })) : h("span", { text: B.t(t) })));
   const on = tabs.querySelector(".on"); if (on) tabs.scrollLeft = on.offsetLeft - 40;
@@ -639,12 +633,11 @@ function buildLnav(v) {
 }
 function route(force) {
   if (!S.trong) return;
-  let hsh = decodeURIComponent(location.hash.slice(1)) || "trang-chu"; S.tu = "";
+  let hsh = decodeURIComponent(location.hash.slice(1)) || "trang-chu"; S.tu = ""; if (/^nha-van/.test(hsh)) hsh = "nha-van";
   if (DOI[hsh]) { S.tu = hsh; hsh = DOI[hsh]; history.replaceState(null, "", "#" + hsh); force = force || hsh === S.view; }
   if (hsh === "phan-hoi") { B.feedback(); history.replaceState(null, "", "#" + (S.view || "trang-chu") + (S.arg ? "-" + S.arg : "")); hsh = S.view || "trang-chu"; if (!force) return; }
   let v = hsh, arg = null;
   if (hsh.startsWith("ho-so-")) { v = "ho-so"; arg = hsh.slice(6); }
-  if (/^nha-van/.test(hsh)) { v = "cam-hung"; arg = hsh; }
   if (!$("v-" + v)) v = "trang-chu";
   if (v === S.view && arg === S.arg && !force) return;
   closeFly();
@@ -699,9 +692,7 @@ function renderHome() {
     "g-nghien-cuu": [g == null ? "" : signed(g), g == null ? "Đoán trước giờ kiểm tra để biết mình đang ở đâu." : "Độ lệch tự tin · " + gapWord(g).toLowerCase(), g == null ? "" : gapClass(g)],
     "g-tu-luc": ["", "Học cùng thú cưng, gửi ước mơ lên trời.", ""],
     "g-hoc-tap": [nx ? String(daysTo) : "", nx ? "ngày nữa đến " + nx.ten : "Thẻ ghi nhớ, kỳ thi và tư liệu.", ""],
-    "g-nhat-ky": ["", "Mỗi ngày một khung hình, chỉ mình bạn xem.", ""],
-    "g-cong-dong": [n ? String(n) : "", n ? "đoạn chat có tin mới" : "Diễn đàn trường, nhóm và bạn bè.", ""],
-    "g-cam-hung": ["", "Những người đã tự đi hết con đường của mình.", ""]
+    "g-cong-dong": [n ? String(n) : "", n ? "đoạn chat có tin mới" : "Diễn đàn trường, nhóm và bạn bè.", ""]
   };
   box.replaceChildren();
   for (const gr of GROUPS) {
@@ -821,7 +812,7 @@ async function onAuth(u) {
     B.users.put(u.uid, S.profile);
     const ban = await F.getDoc(F.doc(F.db, "biCam", u.uid)).catch(() => null); S.banned = !!(ban && ban.exists());
     const local = {}; for (const k in DEFS) local[k] = DEFS[k].norm(lget(k));
-    if (thu) for (const k in thu) if (k in local && k !== "album" && JSON.stringify(thu[k]) !== JSON.stringify(DEFS[k].norm())) local[k] = DEFS[k].norm(thu[k]);
+    if (thu) for (const k in thu) if (k in local && JSON.stringify(thu[k]) !== JSON.stringify(DEFS[k].norm())) local[k] = DEFS[k].norm(thu[k]);
     const missing = [];
     await Promise.all(Object.keys(DEFS).map(async k => {
       const d = await F.getDoc(F.doc(F.db, DEFS[k].cloudPath(u.uid))).catch(() => null);
@@ -836,19 +827,15 @@ async function onAuth(u) {
   } catch (e) { console.error(e); toast("Đăng nhập được nhưng chưa tải được dữ liệu. Kiểm tra quy tắc bảo mật Firestore."); B.emit("cong", "mang"); }
 }
 function offerMigrate(keys, local, tuKhach) {
-  /* Ảnh album gắn với tệp nằm trong IndexedDB của máy này nên không chuyển được; nói rõ trước khi người dùng chọn. */
-  const oLai = local.album && local.album.anh.length ? local.album.anh.length + " ảnh trong album" : "";
-  keys = keys.filter(k => k !== "batDau" && k !== "album");
-  const giuLai = oLai ? h("div", { class: "notice" }, h("p", { style: "margin:0" }, h("b", { text: "Không chuyển: " + oLai + ". " }), "Phần này vẫn nằm nguyên trong trình duyệt của máy này.")) : null;
-  if (!keys.length) { if (oLai) toast("Đã đăng nhập. " + oLai[0].toUpperCase() + oLai.slice(1) + " ghi trước đó vẫn nằm trong trình duyệt của máy này.", 9000); return; }
-  const box = h("div", { class: "stack" }, h("p", { class: "hint", text: tuKhach ? "Bạn có ghi vài thứ khi dùng tài khoản khách. Đưa vào tài khoản này để giữ lại không?" : "Trình duyệt này đang có dữ liệu bạn ghi trước khi đăng nhập: bài tự ghi, thẻ ghi nhớ và các mục khác. Bạn có muốn đưa lên tài khoản không?" }), giuLai);
+  keys = keys.filter(k => k !== "batDau" && JSON.stringify(local[k]) !== JSON.stringify(B.data[k])); if (!keys.length) return;
+  const box = h("div", { class: "stack" }, h("p", { class: "hint", text: tuKhach ? "Bạn có ghi vài thứ khi dùng tài khoản khách. Đưa vào tài khoản này để giữ lại không?" : "Trình duyệt này đang có dữ liệu bạn ghi trước khi đăng nhập: bài tự ghi, thẻ ghi nhớ và các mục khác. Bạn có muốn đưa lên tài khoản không?" }));
   const go = h("button", { class: "btn", type: "button", text: "Đưa dữ liệu lên tài khoản" });
   go.onclick = async () => {
     go.disabled = true;
     for (const k of keys) {
       B.data[k] = DEFS[k].norm(JSON.parse(JSON.stringify(local[k]))); await B.save(k);
     }
-    m.close(); toast("Đã đưa dữ liệu lên tài khoản." + (oLai ? " Ảnh cũ vẫn nằm trong trình duyệt này." : "")); B.rerender();
+    m.close(); toast("Đã đưa dữ liệu lên tài khoản."); B.rerender();
   };
   box.append(go, h("button", { class: "btn-soft", type: "button", text: tuKhach ? "Không cần, bỏ đi" : "Để sau", onclick: () => m.close() }));
   const m = B.modal(tuKhach ? "Giữ lại phần vừa thử?" : "Dữ liệu trên máy này", box);
